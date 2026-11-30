@@ -280,7 +280,7 @@
   padding: 6px 10px;
   color: #FFFFFF;
   font-size: 0.78rem;
-  font-family: monospace;
+  font-family: var(--font-family);
 }
 
 .hk-chatbot-settings-input:focus {
@@ -526,7 +526,7 @@
 }
 
 .hk-chat-tracking-code {
-  font-family: monospace;
+  font-family: var(--font-family);
   font-weight: 700;
   font-size: 0.8rem;
   background-color: rgba(255, 255, 255, 0.08);
