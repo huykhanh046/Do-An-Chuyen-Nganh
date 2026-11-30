@@ -32,12 +32,21 @@
       <form id="login-form" novalidate>
         <div class="form-group">
           <label class="form-label" for="login-email">Địa chỉ Email <span class="required">*</span></label>
-          <input type="email" id="login-email" class="form-control" autocomplete="email" required placeholder="name@example.com" />
+          <input type="email" id="login-email" class="form-control" autocomplete="email" required />
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="login-password">Mật khẩu <span class="required">*</span></label>
-          <input type="password" id="login-password" class="form-control" autocomplete="current-password" required placeholder="Nhập mật khẩu" />
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label class="form-label" for="login-password" style="margin-bottom: 0;">Mật khẩu <span class="required">*</span></label>
+            <button
+              type="button"
+              id="btn-forgot-password"
+              style="font-size: 0.82rem; font-weight: 600; color: var(--color-muted); text-decoration: underline; padding: 0; transition: color 200ms ease;"
+            >
+              Quên mật khẩu?
+            </button>
+          </div>
+          <input type="password" id="login-password" class="form-control" autocomplete="current-password" required />
         </div>
 
         <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: var(--space-lg);">
@@ -58,16 +67,16 @@
 
   <script src="assets/js/seed.js"></script>
   <script src="assets/js/storage.js"></script>
-  <script src="assets/js/mysql-client.js?v=20261130v3"></script>
-  <script src="assets/js/auth.js"></script>
-  <script src="assets/js/email-service.js?v=20261110v15"></script>
+  <script src="assets/js/mysql-client.js?v=20261130v4"></script>
+  <script src="assets/js/auth.js?v=20261130v4"></script>
+  <script src="assets/js/email-service.js?v=20261130v4"></script>
   <script src="assets/js/media-storage.js?v=20261110v15"></script>
   <script src="assets/js/products.js"></script>
   <script src="assets/js/cart.js"></script>
   <script src="assets/js/orders.js"></script>
   <script src="assets/js/fashion-features.js"></script>
-  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/ui.js?v=20261130v4"></script>
   <script src="assets/js/chatbot.js?v=20261110v15"></script>
-  <script src="assets/js/pages/login-page.js"></script>
+  <script src="assets/js/pages/login-page.js?v=20261130v4"></script>
 </body>
 </html>

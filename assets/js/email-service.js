@@ -519,6 +519,44 @@ window.HKStore = window.HKStore || {};
     },
 
     /**
+     * 1A-2. Gửi mã OTP đặt lại mật khẩu (Quên mật khẩu) về Gmail
+     */
+    sendPasswordResetOTPEmail: async function ({ toEmail, toName, otpCode, expiresInMinutes = 5 }) {
+      const subject = "[" + otpCode + "] Mã xác minh đặt lại mật khẩu HK Store";
+      const htmlBody = [
+        '<div style="font-family: Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e5e5e5; padding: 32px; background: #ffffff; color: #111111;">',
+        '  <div style="border-bottom: 2px solid #111111; padding-bottom: 16px; margin-bottom: 24px;">',
+        '    <h2 style="margin: 0; font-size: 22px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: #111111;">HK STORE</h2>',
+        '    <p style="margin: 4px 0 0; color: #c83e2b; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;">Khôi phục mật khẩu tài khoản</p>',
+        '  </div>',
+        '  <p style="font-size: 15px; line-height: 1.6; margin: 0 0 12px;">Xin chào <strong>' + escapeHtml(toName || "Quý khách") + '</strong>,</p>',
+        '  <p style="font-size: 15px; line-height: 1.6; margin: 0 0 20px;">Vui lòng nhập mã xác minh gồm 6 chữ số dưới đây để đặt lại mật khẩu tài khoản <strong>HK Store</strong>:</p>',
+        '  <div style="margin: 24px 0; padding: 20px; background: #f7f7f5; border: 2px dashed #111111; text-align: center; border-radius: 4px;">',
+        '    <span style="font-size: 34px; font-weight: 900; letter-spacing: 10px; color: #111111; font-family: monospace;">' + escapeHtml(otpCode) + '</span>',
+        '  </div>',
+        '  <p style="font-size: 13px; color: #555555; line-height: 1.6; margin: 0 0 24px;">Mã xác minh có hiệu lực trong vòng <strong>' + (expiresInMinutes || 5) + ' phút</strong>. Tuyệt đối không chia sẻ mã này cho bất kỳ ai.</p>',
+        '  <div style="border-top: 1px solid #eeeeee; padding-top: 16px; font-size: 12px; color: #888888;">HK Store Streetwear · Hotline: 0965 811 846</div>',
+        '</div>'
+      ].join("");
+
+      const res = await dispatchRawEmail({
+        toEmail,
+        toName,
+        subject,
+        htmlBody,
+        type: "password_reset_otp",
+        extraParams: {
+          otpCode: otpCode,
+          expiryMinutes: expiresInMinutes
+        }
+      });
+      if (res.success) {
+        res.message = "Mã xác minh 6 chữ số đã được gửi về Gmail: " + toEmail;
+      }
+      return res;
+    },
+
+    /**
      * 1B. Gửi Email Chào mừng thành viên sau khi xác thực OTP thành công
      */
     sendWelcomeEmail: async function ({ toEmail, toName }) {

@@ -12,6 +12,14 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 const SESSION_SECRET = process.env.SESSION_SECRET || "hk_store_secure_session_key_2026";
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const GOOGLE_MAIL_SCRIPT_URL =
+  process.env.GOOGLE_MAIL_SCRIPT_URL ||
+  "https://script.google.com/macros/s/AKfycbzmP_ihBU_BbwizaRyeeI49PoOAhc3N7J3RSELv6d7ZanoVA8ThIm8XKhjBa1f7-9yF/exec";
+
+// Bộ nhớ lưu mã OTP đặt lại mật khẩu (băm SHA-256, hiệu lực 5 phút, tối đa 5 lần thử)
+const passwordResetStore = new Map();
+const RESET_OTP_TTL_MS = 5 * 60 * 1000;
+const MAX_RESET_OTP_ATTEMPTS = 5;
 
 // -----------------------------------------------------------------------------
 // 1. BẢO MẬT: SECURITY HEADERS, CORS ALLOWLIST & CHẶN FILE NHẠY CẢM
@@ -711,6 +719,194 @@ app.post("/api/auth/register", async (req, res) => {
 
 app.get("/api/auth/me", attachOptionalAuth, requireAuth, (req, res) => {
   res.json({ status: "ok", user: mapUserRow(req.user) });
+});
+
+function buildResetPasswordHtml({ fullName, otpCode, expiresInMinutes }) {
+  const safeName = String(fullName || "Quý khách")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return [
+    '<div style="font-family: Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e5e5e5; padding: 32px; background: #ffffff; color: #111111;">',
+    '  <div style="border-bottom: 2px solid #111111; padding-bottom: 16px; margin-bottom: 24px;">',
+    '    <h2 style="margin: 0; font-size: 22px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: #111111;">HK STORE</h2>',
+    '    <p style="margin: 4px 0 0; color: #c83e2b; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;">Khôi phục mật khẩu tài khoản</p>',
+    '  </div>',
+    '  <p style="font-size: 15px; line-height: 1.6; margin: 0 0 12px;">Xin chào <strong>' + safeName + '</strong>,</p>',
+    '  <p style="font-size: 15px; line-height: 1.6; margin: 0 0 20px;">Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản HK Store của bạn. Vui lòng nhập mã xác minh gồm 6 chữ số dưới đây:</p>',
+    '  <div style="margin: 24px 0; padding: 20px; background: #f7f7f5; border: 2px dashed #111111; text-align: center; border-radius: 4px;">',
+    '    <span style="font-size: 34px; font-weight: 900; letter-spacing: 10px; color: #111111; font-family: monospace;">' + otpCode + '</span>',
+    '  </div>',
+    '  <p style="font-size: 13px; color: #555555; line-height: 1.6; margin: 0 0 24px;">',
+    '    Mã xác minh có hiệu lực trong <strong>' + expiresInMinutes + ' phút</strong>. Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này và không chia sẻ mã cho bất kỳ ai.',
+    '  </p>',
+    '  <div style="border-top: 1px solid #eeeeee; padding-top: 16px; font-size: 12px; color: #888888;">',
+    '    HK Store Streetwear · 126 Thanh Vinh 10, Hoà Khánh Bắc, Đà Nẵng · Hotline: 0965 811 846',
+    '  </div>',
+    '</div>'
+  ].join("");
+}
+
+/**
+ * Yêu cầu gửi mã xác minh 6 chữ số về Gmail để đặt lại mật khẩu
+ */
+app.post("/api/auth/forgot-password/request", async (req, res) => {
+  const { email } = req.body || {};
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return res.status(400).json({ status: "error", message: "Vui lòng nhập địa chỉ Gmail hợp lệ." });
+  }
+
+  const rlKey = `forgot_req:${req.ip}:${normalizedEmail}`;
+  if (!checkRateLimit(rlKey, 5, 15 * 60 * 1000)) {
+    return res.status(429).json({
+      status: "error",
+      message: "Bạn đã yêu cầu gửi mã xác minh quá nhiều lần. Vui lòng đợi 15 phút rồi thử lại."
+    });
+  }
+
+  try {
+    const users = await db.query("SELECT id, full_name, email, status FROM users WHERE email = ? LIMIT 1", [normalizedEmail]);
+    if (!users || users.length === 0) {
+      return res.status(404).json({
+        status: "error",
+        message: "Email này chưa được đăng ký tài khoản tại HK Store."
+      });
+    }
+
+    const user = users[0];
+    if (user.status === "banned") {
+      return res.status(403).json({ status: "error", message: "Tài khoản này đang bị tạm khóa." });
+    }
+
+    const otpCode = String(crypto.randomInt(100000, 1000000));
+    const codeHash = crypto.createHash("sha256").update(`${otpCode}:${normalizedEmail}`).digest("hex");
+    passwordResetStore.set(normalizedEmail, {
+      codeHash,
+      expiresAt: Date.now() + RESET_OTP_TTL_MS,
+      attempts: 0
+    });
+
+    const subject = `[${otpCode}] Mã xác minh đặt lại mật khẩu HK Store`;
+    const htmlBody = buildResetPasswordHtml({
+      fullName: user.full_name,
+      otpCode,
+      expiresInMinutes: 5
+    });
+
+    const mailRes = await fetch(GOOGLE_MAIL_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        toEmail: normalizedEmail,
+        toName: user.full_name || "Quý khách",
+        subject,
+        htmlBody
+      })
+    });
+
+    if (!mailRes.ok) {
+      passwordResetStore.delete(normalizedEmail);
+      return res.status(502).json({
+        status: "error",
+        message: "Không thể gửi email xác minh lúc này. Vui lòng thử lại sau."
+      });
+    }
+
+    return res.json({
+      status: "ok",
+      expiresInMinutes: 5,
+      message: `Mã xác minh 6 chữ số đã được gửi về Gmail ${normalizedEmail}. Vui lòng kiểm tra hộp thư (kể cả mục Thư rác/Spam).`
+    });
+  } catch (err) {
+    sendServerError(res, "POST /api/auth/forgot-password/request", err);
+  }
+});
+
+/**
+ * Xác minh mã OTP và cập nhật mật khẩu mới trực tiếp vào MySQL
+ */
+app.post("/api/auth/forgot-password/reset", async (req, res) => {
+  const { email, otp, newPassword } = req.body || {};
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  const cleanOtp = String(otp || "").trim();
+  const cleanPass = String(newPassword || "");
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return res.status(400).json({ status: "error", message: "Email không hợp lệ." });
+  }
+  if (!/^\d{6}$/.test(cleanOtp)) {
+    return res.status(400).json({ status: "error", message: "Vui lòng nhập đầy đủ mã xác minh gồm 6 chữ số." });
+  }
+  if (cleanPass.length < 8) {
+    return res.status(400).json({ status: "error", message: "Mật khẩu mới phải có tối thiểu 8 ký tự." });
+  }
+
+  const rlKey = `forgot_reset:${req.ip}:${normalizedEmail}`;
+  if (!checkRateLimit(rlKey, 10, 15 * 60 * 1000)) {
+    return res.status(429).json({
+      status: "error",
+      message: "Bạn đã thử xác minh quá nhiều lần. Vui lòng đợi ít phút."
+    });
+  }
+
+  const entry = passwordResetStore.get(normalizedEmail);
+  if (!entry) {
+    return res.status(400).json({
+      status: "error",
+      message: "Chưa có yêu cầu đặt lại mật khẩu hoặc mã đã được sử dụng. Vui lòng yêu cầu gửi lại mã mới."
+    });
+  }
+  if (Date.now() > entry.expiresAt) {
+    passwordResetStore.delete(normalizedEmail);
+    return res.status(400).json({
+      status: "error",
+      expired: true,
+      message: "Mã xác minh đã hết hiệu lực (quá 5 phút). Vui lòng bấm 'Gửi lại mã'."
+    });
+  }
+  if (entry.attempts >= MAX_RESET_OTP_ATTEMPTS) {
+    passwordResetStore.delete(normalizedEmail);
+    return res.status(400).json({
+      status: "error",
+      message: "Bạn đã nhập sai mã quá 5 lần. Vui lòng yêu cầu gửi lại mã xác minh mới."
+    });
+  }
+
+  const inputHash = crypto.createHash("sha256").update(`${cleanOtp}:${normalizedEmail}`).digest("hex");
+  const isMatch = crypto.timingSafeEqual(Buffer.from(inputHash, "hex"), Buffer.from(entry.codeHash, "hex"));
+  if (!isMatch) {
+    entry.attempts += 1;
+    const remaining = MAX_RESET_OTP_ATTEMPTS - entry.attempts;
+    return res.status(400).json({
+      status: "error",
+      message:
+        remaining > 0
+          ? `Mã xác minh không chính xác. Bạn còn ${remaining} lần thử.`
+          : "Bạn đã nhập sai mã quá 5 lần. Vui lòng bấm 'Gửi lại mã' mới."
+    });
+  }
+
+  try {
+    const newHash = hashPasswordScrypt(cleanPass);
+    const result = await db.query("UPDATE users SET password_hash = ?, updated_at = NOW() WHERE email = ?", [
+      newHash,
+      normalizedEmail
+    ]);
+    if (!result || result.affectedRows === 0) {
+      return res.status(404).json({ status: "error", message: "Không tìm thấy tài khoản tương ứng." });
+    }
+
+    passwordResetStore.delete(normalizedEmail);
+    clearRateLimit(`login:${req.ip}:${normalizedEmail}`);
+
+    return res.json({
+      status: "ok",
+      message: "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ."
+    });
+  } catch (err) {
+    sendServerError(res, "POST /api/auth/forgot-password/reset", err);
+  }
 });
 
 app.put("/api/auth/profile", attachOptionalAuth, requireAuth, async (req, res) => {

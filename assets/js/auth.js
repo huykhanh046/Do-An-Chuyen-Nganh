@@ -794,6 +794,119 @@ window.HKStore = window.HKStore || {};
         }
       }
       return Auth.deleteUser(userId);
+    },
+
+    // Yêu cầu gửi mã xác minh đặt lại mật khẩu về Gmail (ưu tiên MySQL Backend, fallback localStorage)
+    requestPasswordResetAsync: async function (email) {
+      const normalizedEmail = String(email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return { success: false, message: "Vui lòng nhập địa chỉ Gmail hợp lệ." };
+      }
+
+      if (HK.MySQL) {
+        const res = await HK.MySQL.requestPasswordReset(normalizedEmail);
+        if (!res.networkError) {
+          if (res.ok && res.data && res.data.status === "ok") {
+            return {
+              success: true,
+              viaBackend: true,
+              expiresInMinutes: res.data.expiresInMinutes || 5,
+              message: res.data.message || `Mã xác minh đã gửi tới ${normalizedEmail}.`
+            };
+          }
+          return {
+            success: false,
+            message: (res.data && res.data.message) || "Không thể gửi mã xác minh lúc này."
+          };
+        }
+      }
+
+      // Fallback chế độ Offline (localStorage + EmailService)
+      const users = Storage.get(Storage.KEYS.USERS, []);
+      const targetUser = users.find((u) => u.email.trim().toLowerCase() === normalizedEmail);
+      if (!targetUser) {
+        return { success: false, message: "Email này chưa được đăng ký tài khoản tại HK Store." };
+      }
+
+      const otpRes = Auth.generateOTP(normalizedEmail);
+      if (!otpRes.success) return otpRes;
+
+      if (!HK.EmailService || !HK.EmailService.isConfigured()) {
+        return { success: false, message: "Dịch vụ gửi email hiện chưa sẵn sàng." };
+      }
+
+      const mailRes = await HK.EmailService.sendPasswordResetOTPEmail({
+        toEmail: normalizedEmail,
+        toName: targetUser.fullName,
+        otpCode: otpRes.otp,
+        expiresInMinutes: 2
+      });
+      if (!mailRes.success) {
+        return { success: false, message: mailRes.message || "Không thể gửi email xác minh." };
+      }
+
+      return {
+        success: true,
+        viaBackend: false,
+        expiresInMinutes: 2,
+        message: `Mã xác minh 6 chữ số đã được gửi về Gmail ${normalizedEmail}.`
+      };
+    },
+
+    // Xác nhận mã OTP và đặt lại mật khẩu mới (ưu tiên MySQL Backend, fallback localStorage)
+    resetPasswordAsync: async function ({ email, otp, newPassword }) {
+      const normalizedEmail = String(email || "").trim().toLowerCase();
+      const cleanOtp = String(otp || "").trim();
+      const cleanPass = String(newPassword || "");
+
+      if (!/^\d{6}$/.test(cleanOtp)) {
+        return { success: false, field: "otp", message: "Vui lòng nhập đầy đủ 6 chữ số mã xác minh." };
+      }
+      if (cleanPass.length < 8) {
+        return { success: false, field: "password", message: "Mật khẩu mới phải có tối thiểu 8 ký tự." };
+      }
+
+      if (HK.MySQL) {
+        const res = await HK.MySQL.confirmPasswordReset({
+          email: normalizedEmail,
+          otp: cleanOtp,
+          newPassword: cleanPass
+        });
+        if (!res.networkError) {
+          if (res.ok && res.data && res.data.status === "ok") {
+            clearLoginRateLimit(normalizedEmail);
+            return {
+              success: true,
+              message: res.data.message || "Đặt lại mật khẩu thành công!"
+            };
+          }
+          return {
+            success: false,
+            message: (res.data && res.data.message) || "Không thể đặt lại mật khẩu."
+          };
+        }
+      }
+
+      // Fallback chế độ Offline (localStorage)
+      const verifyRes = Auth.verifyOTP(normalizedEmail, cleanOtp);
+      if (!verifyRes.success) return verifyRes;
+
+      const users = Storage.get(Storage.KEYS.USERS, []);
+      const idx = users.findIndex((u) => u.email.trim().toLowerCase() === normalizedEmail);
+      if (idx === -1) {
+        return { success: false, message: "Không tìm thấy tài khoản tương ứng." };
+      }
+
+      const salt = generateSalt();
+      users[idx].passwordHash = salt + "$" + hashPassword(cleanPass, salt);
+      delete users[idx].password;
+      Storage.set(Storage.KEYS.USERS, users);
+      clearLoginRateLimit(normalizedEmail);
+
+      return {
+        success: true,
+        message: "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới."
+      };
     }
   };
 

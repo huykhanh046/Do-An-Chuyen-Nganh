@@ -252,6 +252,20 @@ window.HKStore = window.HKStore || {};
       return await apiFetch(`/users/${encodeURIComponent(userId)}`, { method: "DELETE" });
     },
 
+    requestPasswordReset: async function (email) {
+      return await apiFetch("/auth/forgot-password/request", {
+        method: "POST",
+        body: JSON.stringify({ email })
+      });
+    },
+
+    confirmPasswordReset: async function ({ email, otp, newPassword }) {
+      return await apiFetch("/auth/forgot-password/reset", {
+        method: "POST",
+        body: JSON.stringify({ email, otp, newPassword })
+      });
+    },
+
     // --- PRODUCTS ---
     saveProduct: async function (productData) {
       const isEdit = Boolean(productData && productData.id && /^\d+$/.test(String(productData.id)));
