@@ -374,7 +374,6 @@ window.HKStore = window.HKStore || {};
       const navItems = [
         { key: "home", label: "trang chủ", href: "index.html" },
         { key: "products", label: "bộ sưu tập", href: "products.html" },
-        { key: "bestseller", label: "bán chạy", href: "products.html?sort=rating" },
         { key: "ao-thun", label: "áo thun", href: "products.html?category=ao-thun" },
         { key: "hoodie-sweater", label: "hoodie & sweater", href: "products.html?category=hoodie-sweater" },
         { key: "quan", label: "quần", href: "products.html?category=quan" },
