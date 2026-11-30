@@ -3,20 +3,115 @@
  * CSS Các Trang Khách hàng (Home, Catalog, Product Detail, Cart, Checkout, Auth, Account)
  */
 
-/* 1. TRANG CHỦ (HOME PAGE - Accessible Streetwear Editorial DNA) */
+/* 1. TRANG CHỦ (HOME PAGE - SWE Streetwear Editorial Style) */
 .hero-banner {
   position: relative;
   background-color: #111111;
   color: #FFFFFF;
-  height: calc(100vh - 72px - 4.2cm);
-  min-height: 520px;
-  max-height: calc(780px - 1.5cm);
+  height: clamp(460px, calc(100vh - 205px), 600px);
   overflow: hidden;
   display: flex;
   align-items: center;
   isolation: isolate;
   --hero-veil-opacity: 0.06;
   --hero-sheen-x: -40%;
+}
+
+.hero-carousel-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 640ms var(--ease-out), visibility 0ms linear 640ms;
+  display: block;
+}
+
+.hero-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  z-index: 1;
+  transition: opacity 640ms var(--ease-out), visibility 0ms linear 0ms;
+}
+
+/* Nút mũi tên tròn trắng trái/phải chuẩn SWE */
+.hero-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  color: #111111;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  transition: transform 220ms var(--ease-out), background-color 180ms ease, box-shadow 220ms ease;
+}
+
+.hero-arrow svg {
+  width: 17px;
+  height: 17px;
+}
+
+.hero-arrow-prev {
+  left: 18px;
+}
+
+.hero-arrow-next {
+  right: 18px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-arrow:hover {
+    transform: translateY(-50%) scale(1.08);
+    background-color: #FFFFFF;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  }
+}
+
+.hero-arrow:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+/* Thanh chỉ báo slide mảnh ở đáy banner */
+.hero-carousel-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-dot-btn {
+  width: 26px;
+  height: 3.5px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.42);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 220ms ease, width 240ms var(--ease-out);
+}
+
+.hero-dot-btn.is-active {
+  width: 40px;
+  background-color: #FFFFFF;
 }
 
 /* Lớp ánh sáng lướt chéo tinh tế theo nhịp cuộn trang */
@@ -273,8 +368,8 @@
 
 .category-card {
   position: relative;
-  background-color: #1A1A18;
-  border-radius: var(--radius-md);
+  background-color: #F4F4F4;
+  border-radius: 14px;
   overflow: hidden;
   aspect-ratio: 4 / 5;
   display: flex;

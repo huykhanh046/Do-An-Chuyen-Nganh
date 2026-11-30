@@ -15,7 +15,7 @@ window.HKStore = window.HKStore || {};
       position: "hero_banner",
       title: "HK STORE EDITORIAL COLLECTION",
       subtitle: "Bộ sưu tập Streetwear tối giản mới nhất 2026",
-      imageUrl: "https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/Group-photo-editorial.jpg?w=3840&q=100",
+      imageUrl: "assets/images/hero-streetwear-1.jpg",
       linkUrl: "products.html",
       ctaText: "Khám phá ngay",
       isActive: true,
@@ -27,7 +27,7 @@ window.HKStore = window.HKStore || {};
       title: "CITY WANDERER LOOKBOOK",
       subtitle:
         "Gợi ý bản phối nhiều lớp (Layering) đề cao sự phóng khoáng trong từng chuyển động: kết hợp áo khoác form Boxy, áo thun Cotton Heavyweight và quần ống rộng giúp tôn tỉ lệ cơ thể và thoải mái suốt ngày dài.",
-      imageUrl: "https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg?w=3840&q=100",
+      imageUrl: "assets/images/lookbook-streetwear.jpg",
       linkUrl: "products.html",
       ctaText: "Khám phá trọn bộ sưu tập",
       isActive: true,

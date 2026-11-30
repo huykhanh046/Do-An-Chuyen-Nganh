@@ -1313,3 +1313,251 @@
     height: 60px;
   }
 }
+
+
+/* ============================================================================
+ * SWE-INSPIRED 2-TIER STREETWEAR HEADER & CRISP MINIMALIST UI
+ * ============================================================================ */
+.navbar.navbar-swe {
+  background-color: #FFFFFF;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid #EFEFEF;
+}
+
+.navbar.navbar-swe.navbar-scrolled {
+  background-color: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.navbar-top-row {
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 460px) 1fr;
+  align-items: center;
+  height: 68px;
+  gap: 20px;
+}
+
+.navbar-left-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Logo streetwear nét viền đậm lấy cảm hứng từ SWE */
+.brand-logo.swe-brand-logo {
+  font-family: var(--font-heading);
+  font-size: 1.55rem;
+  font-weight: 900;
+  text-transform: lowercase;
+  letter-spacing: -0.04em;
+  color: #FFFFFF;
+  -webkit-text-stroke: 1.8px #111111;
+  text-shadow: 0 1px 0 rgba(17, 17, 17, 0.08);
+  padding: 2px 4px;
+  line-height: 1;
+}
+
+@supports not (-webkit-text-stroke: 1px #111111) {
+  .brand-logo.swe-brand-logo {
+    color: #111111;
+  }
+}
+
+/* Thanh tìm kiếm trung tâm + nút đen vuông chuẩn SWE */
+.swe-search-box {
+  width: 100%;
+  max-width: 460px;
+  justify-self: center;
+}
+
+.swe-search-form {
+  display: flex;
+  align-items: stretch;
+  background-color: #FAFAFA;
+  border: 1px solid #E5E5E5;
+  border-radius: 3px;
+  padding: 0;
+  height: 40px;
+  overflow: hidden;
+}
+
+.swe-search-form:focus-within {
+  background-color: #FFFFFF;
+  border-color: #222222;
+  box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.06);
+}
+
+.swe-search-form .search-input {
+  padding: 0 14px;
+  font-size: 0.84rem;
+  color: #111111;
+}
+
+.swe-search-form .search-input::placeholder {
+  color: #8E8E8E;
+}
+
+.swe-search-btn {
+  width: 44px;
+  height: 100%;
+  background-color: #222222;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 0;
+  flex-shrink: 0;
+  padding: 0;
+  transition: background-color 180ms ease;
+}
+
+.swe-search-btn:hover {
+  background-color: #000000;
+  color: #FFFFFF;
+}
+
+.swe-search-btn .icon {
+  width: 17px;
+  height: 17px;
+}
+
+/* Cụm Tài khoản + Yêu thích + Giỏ hàng bên phải */
+.swe-header-actions {
+  justify-self: end;
+  gap: 12px;
+}
+
+.swe-account-btn {
+  gap: 9px;
+  padding: 4px 8px;
+  min-height: 40px;
+  text-align: left;
+}
+
+.swe-account-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.swe-account-sub {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: #6E6E6E;
+  max-width: 135px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.swe-account-main {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #111111;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.swe-chevron {
+  font-size: 0.68rem;
+  color: #555555;
+}
+
+.swe-cart-btn {
+  gap: 8px;
+  padding: 4px 8px;
+  min-height: 40px;
+}
+
+.swe-cart-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.swe-cart-badge {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  background-color: #111111;
+  color: #FFFFFF;
+  border-radius: 999px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.swe-cart-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #222222;
+}
+
+/* Tầng 2: Thanh danh mục căn giữa tinh gọn */
+.navbar-nav-row {
+  background-color: #FFFFFF;
+  border-top: 1px solid #F5F5F5;
+}
+
+.navbar-nav-inner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+}
+
+.swe-nav-menu {
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.swe-nav-menu .nav-link {
+  font-size: 0.84rem;
+  font-weight: 400;
+  text-transform: lowercase;
+  letter-spacing: 0.01em;
+  color: #3A3A3A;
+  padding: 8px 13px;
+}
+
+.swe-nav-menu .nav-link:hover,
+.swe-nav-menu .nav-link.active {
+  color: #111111;
+  font-weight: 600;
+}
+
+.swe-nav-menu .nav-link.active::after {
+  bottom: 2px;
+  height: 1.5px;
+}
+
+/* Product cards sạch sắc nét trên nền trắng */
+.product-card {
+  background-color: #FFFFFF;
+  border: 1px solid #F0F0F0;
+  border-radius: 12px;
+}
+
+.product-card-img-wrap {
+  background-color: #F6F6F6;
+  border-radius: 11px 11px 0 0;
+}
+
+@media (max-width: 1024px) {
+  .navbar-top-row {
+    display: flex;
+    justify-content: space-between;
+    height: 60px;
+  }
+
+  .swe-search-box {
+    display: none;
+  }
+}

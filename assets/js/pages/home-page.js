@@ -32,29 +32,89 @@
     });
   }
 
-  // Áp dụng cấu hình Hero Banner, Lookbook & Promo Bar động từ CMS (MySQL)
+  let heroCarouselTimer = null;
+  let heroCurrentSlide = 0;
+  let heroSlideCount = 1;
+
+  function resolveSafeBannerUrl(url, fallback) {
+    if (!url || /6ae2d7c9faf5cc20900f415a\.imgix\.net/i.test(url)) return fallback;
+    return url;
+  }
+
+  // Áp dụng cấu hình Hero Banner Carousel, Lookbook & Promo Bar động từ CMS (MySQL)
   function applyCmsBanners() {
     const CMS = HKStore.CMS;
     if (!CMS) return;
 
-    const hero = CMS.getActiveBannerByPosition("hero_banner");
-    const heroImg = document.querySelector(".hero-banner-img");
-    if (hero && heroImg && hero.imageUrl) {
-      if (heroImg.getAttribute("src") !== hero.imageUrl) {
-        heroImg.src = hero.imageUrl;
-      }
-      if (hero.title) heroImg.alt = hero.title;
+    // 1. Xây dựng Hero Banner Carousel (kết hợp các slide hero_banner từ CMS)
+    const activeHeroes = CMS.getBanners(true)
+      .filter((b) => b.position === "hero_banner" && b.imageUrl)
+      .map((b, idx) => ({
+        ...b,
+        imageUrl: resolveSafeBannerUrl(b.imageUrl, idx === 0 ? "assets/images/hero-streetwear-1.jpg" : "assets/images/hero-streetwear-2.jpg")
+      }));
+    const slides = activeHeroes.length
+      ? activeHeroes.slice()
+      : [
+          {
+            title: "HK STORE EDITORIAL COLLECTION",
+            imageUrl: "assets/images/hero-streetwear-1.jpg",
+            linkUrl: "products.html"
+          }
+        ];
+
+    // Nếu CMS chỉ có 1 slide Hero, tự bổ sung thêm 1 slide Editorial để nút mũi tên & chuyển slide hoạt động mượt mà
+    if (slides.length === 1) {
+      slides.push({
+        title: "CITY WANDERER STREETWEAR COLLECTION",
+        imageUrl: "assets/images/hero-streetwear-2.jpg",
+        linkUrl: "products.html?sort=newest"
+      });
     }
 
+    const track = document.getElementById("hero-carousel-track");
+    const dotsEl = document.getElementById("hero-carousel-dots");
+    if (track) {
+      heroSlideCount = slides.length;
+      if (heroCurrentSlide >= heroSlideCount) heroCurrentSlide = 0;
+
+      track.innerHTML = slides
+        .map(
+          (s, idx) => `
+          <a href="${Storage.escapeHTML(s.linkUrl || "products.html")}" class="hero-slide ${idx === heroCurrentSlide ? "is-active" : ""}" data-slide-index="${idx}">
+            <img
+              src="${Storage.escapeHTML(s.imageUrl)}"
+              alt="${Storage.escapeHTML(s.title || "Banner HK Store")}"
+              class="hero-banner-img"
+              ${idx === 0 ? 'fetchpriority="high" decoding="sync"' : 'loading="lazy"'}
+            />
+          </a>`
+        )
+        .join("");
+
+      if (dotsEl) {
+        dotsEl.innerHTML = slides
+          .map(
+            (_, idx) =>
+              `<button type="button" class="hero-dot-btn ${idx === heroCurrentSlide ? "is-active" : ""}" data-slide-index="${idx}" aria-label="Slide ${idx + 1}"></button>`
+          )
+          .join("");
+      }
+
+      bindHeroCarouselControls();
+    }
+
+    // 2. Lookbook
     const lookbook = CMS.getActiveBannerByPosition("lookbook");
     if (lookbook) {
       const lbImg = document.querySelector(".lookbook-banner-img");
       const lbTitle = document.querySelector(".lookbook-title");
       const lbDesc = document.querySelector(".lookbook-desc");
       const lbBtn = document.querySelector(".lookbook-section .btn-hero-light");
+      const safeLbUrl = resolveSafeBannerUrl(lookbook.imageUrl, "assets/images/lookbook-streetwear.jpg");
 
-      if (lbImg && lookbook.imageUrl && lbImg.getAttribute("src") !== lookbook.imageUrl) {
-        lbImg.src = lookbook.imageUrl;
+      if (lbImg && safeLbUrl && lbImg.getAttribute("src") !== safeLbUrl) {
+        lbImg.src = safeLbUrl;
       }
       if (lbTitle && lookbook.title) lbTitle.textContent = lookbook.title;
       if (lbDesc && lookbook.subtitle) lbDesc.textContent = lookbook.subtitle;
@@ -64,7 +124,7 @@
       }
     }
 
-    // Thanh thông báo chiến dịch (promo_bar) nếu Admin có bật
+    // 3. Thanh thông báo chiến dịch (promo_bar) nếu Admin có bật
     const promo = CMS.getActiveBannerByPosition("promo_bar");
     let promoBar = document.getElementById("hk-cms-promo-bar");
     if (promo && promo.title) {
@@ -87,6 +147,52 @@
     } else if (promoBar) {
       promoBar.remove();
     }
+  }
+
+  let heroControlsBound = false;
+  function goToHeroSlide(index) {
+    const slides = document.querySelectorAll("#hero-carousel-track .hero-slide");
+    const dots = document.querySelectorAll("#hero-carousel-dots .hero-dot-btn");
+    if (!slides.length) return;
+    heroCurrentSlide = (index + slides.length) % slides.length;
+    slides.forEach((el, i) => el.classList.toggle("is-active", i === heroCurrentSlide));
+    dots.forEach((el, i) => el.classList.toggle("is-active", i === heroCurrentSlide));
+  }
+
+  function resetHeroAutoplay() {
+    if (heroCarouselTimer) clearInterval(heroCarouselTimer);
+    if (heroSlideCount > 1) {
+      heroCarouselTimer = setInterval(() => goToHeroSlide(heroCurrentSlide + 1), 6500);
+    }
+  }
+
+  function bindHeroCarouselControls() {
+    const dots = document.querySelectorAll("#hero-carousel-dots .hero-dot-btn");
+    dots.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        goToHeroSlide(parseInt(btn.getAttribute("data-slide-index"), 10) || 0);
+        resetHeroAutoplay();
+      });
+    });
+
+    if (!heroControlsBound) {
+      heroControlsBound = true;
+      const prevBtn = document.getElementById("hero-prev-btn");
+      const nextBtn = document.getElementById("hero-next-btn");
+      if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+          goToHeroSlide(heroCurrentSlide - 1);
+          resetHeroAutoplay();
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          goToHeroSlide(heroCurrentSlide + 1);
+          resetHeroAutoplay();
+        });
+      }
+    }
+    resetHeroAutoplay();
   }
 
   // Hiệu ứng Animation lướt cuộn Parallax, thu phóng điện ảnh, vệt sáng & chiều sâu cho Hero Banner và Lookbook (Smooth Lerp 60fps)
@@ -195,8 +301,9 @@
         introScaleOffset = 0;
       }
 
-      // 1. Animation cho Hero Banner chính
-      if (heroBanner && heroImg) {
+      // 1. Animation cho Hero Banner Carousel chính
+      if (heroBanner) {
+        const activeHeroImgs = heroBanner.querySelectorAll(".hero-banner-img");
         const bannerHeight = heroBanner.offsetHeight || 640;
         const clampedScroll = Math.max(0, Math.min(currentScroll, bannerHeight * 1.45));
         const progress = Math.min(clampedScroll / bannerHeight, 1);
@@ -205,8 +312,10 @@
         const translateY = clampedScroll * 0.28 + heroPtr.cy;
         const translateX = heroPtr.cx;
         const scale = 1.03 + progress * 0.12 + introScaleOffset;
-
-        heroImg.style.transform = `translate3d(${translateX.toFixed(2)}px, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        const tf = `translate3d(${translateX.toFixed(2)}px, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        activeHeroImgs.forEach((imgEl) => {
+          imgEl.style.transform = tf;
+        });
 
         // Màn chiều sâu đậm dần & vệt sáng trượt chéo theo nhịp cuộn
         const veilOpacity = 0.06 + progress * 0.44;

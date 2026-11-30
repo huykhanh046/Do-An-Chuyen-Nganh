@@ -372,13 +372,15 @@ window.HKStore = window.HKStore || {};
       const isAdmin = user && user.role === "admin";
 
       const navItems = [
-        { key: "home", label: "Trang chủ", href: "index.html" },
-        { key: "products", label: "Tất cả sản phẩm", href: "products.html" },
-        { key: "ao-thun", label: "Áo thun", href: "products.html?category=ao-thun" },
-        { key: "hoodie-sweater", label: "Hoodie & Sweater", href: "products.html?category=hoodie-sweater" },
-        { key: "quan", label: "Quần", href: "products.html?category=quan" },
-        { key: "ao-khoac", label: "Áo khoác", href: "products.html?category=ao-khoac" },
-        { key: "phu-kien", label: "Phụ kiện", href: "products.html?category=phu-kien" }
+        { key: "home", label: "trang chủ", href: "index.html" },
+        { key: "products", label: "bộ sưu tập", href: "products.html" },
+        { key: "newest", label: "sản phẩm mới", href: "products.html?sort=newest" },
+        { key: "bestseller", label: "bán chạy", href: "products.html?sort=rating" },
+        { key: "ao-thun", label: "áo thun", href: "products.html?category=ao-thun" },
+        { key: "hoodie-sweater", label: "hoodie & sweater", href: "products.html?category=hoodie-sweater" },
+        { key: "quan", label: "quần", href: "products.html?category=quan" },
+        { key: "ao-khoac", label: "áo khoác", href: "products.html?category=ao-khoac" },
+        { key: "phu-kien", label: "phụ kiện", href: "products.html?category=phu-kien" }
       ];
 
       const navHtml = navItems
@@ -393,9 +395,12 @@ window.HKStore = window.HKStore || {};
       const userMenuHtml = user
         ? `
         <div class="user-dropdown">
-          <a href="${isAdmin ? "admin.html" : "account.html"}" class="header-action-btn" title="Tài khoản">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span class="user-name-text">${Storage.escapeHTML(user.fullName.split(" ").pop())}</span>
+          <a href="${isAdmin ? "admin.html" : "account.html"}" class="header-action-btn swe-account-btn" title="Tài khoản của tôi">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="swe-account-text desktop-only">
+              <span class="swe-account-sub">${Storage.escapeHTML(user.fullName)}</span>
+              <span class="swe-account-main">Tài khoản của tôi <span class="swe-chevron">▾</span></span>
+            </span>
           </a>
           <div class="dropdown-content">
             <div class="dropdown-header">
@@ -414,70 +419,82 @@ window.HKStore = window.HKStore || {};
         </div>
       `
         : `
-        <a href="login.html" class="header-action-btn" title="Đăng nhập">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span class="desktop-only">Đăng nhập</span>
-        </a>
+        <div class="user-dropdown">
+          <a href="login.html" class="header-action-btn swe-account-btn" title="Đăng nhập / Đăng ký">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="swe-account-text desktop-only">
+              <span class="swe-account-sub">Đăng nhập / Đăng ký</span>
+              <span class="swe-account-main">Tài khoản của tôi <span class="swe-chevron">▾</span></span>
+            </span>
+          </a>
+          <div class="dropdown-content">
+            <a href="login.html" class="dropdown-item">Đăng nhập</a>
+            <a href="register.html" class="dropdown-item">Đăng ký tài khoản</a>
+          </div>
+        </div>
       `;
 
       headerContainer.innerHTML = `
-        <header class="navbar">
-          <div class="container navbar-inner">
-            <!-- Mobile Menu Toggle Button -->
-            <button type="button" class="mobile-toggle-btn js-mobile-menu-toggle" aria-label="Mở menu điều hướng">
-              <span class="hamburger-bar"></span>
-              <span class="hamburger-bar"></span>
-              <span class="hamburger-bar"></span>
-            </button>
+        <header class="navbar navbar-swe">
+          <!-- Tầng 1: Logo + Thanh tìm kiếm trung tâm + Tài khoản / Giỏ hàng -->
+          <div class="container navbar-top-row">
+            <div class="navbar-left-group">
+              <button type="button" class="mobile-toggle-btn js-mobile-menu-toggle" aria-label="Mở menu điều hướng">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+              </button>
 
-            <!-- Brand Logo -->
-            <a href="index.html" class="brand-logo" aria-label="HK Store Trang chủ">
-              HK STORE
-            </a>
+              <a href="index.html" class="brand-logo swe-brand-logo" aria-label="HK Store Trang chủ">
+                hkstore
+              </a>
+            </div>
 
-            <!-- Desktop Navigation -->
-            <nav class="nav-menu nav-desktop-only" aria-label="Menu chính">
-              ${navHtml}
-            </nav>
+            <!-- Thanh tìm kiếm trung tâm chuẩn SWE -->
+            <div class="search-box swe-search-box nav-desktop-only js-live-search-box">
+              <form action="products.html" method="GET" class="search-form swe-search-form">
+                <input type="text" name="q" autocomplete="off" placeholder="Tìm kiếm sản phẩm..." class="search-input js-live-search-input" />
+                <button type="submit" class="search-btn swe-search-btn" aria-label="Tìm kiếm">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></svg>
+                </button>
+              </form>
+            </div>
 
-            <!-- Header Actions -->
-            <div class="header-actions">
-              <!-- Quick Search Button/Form -->
-              <div class="search-box nav-desktop-only js-live-search-box">
-                <form action="products.html" method="GET" class="search-form">
-                  <input type="text" name="q" autocomplete="off" placeholder="Tìm áo, hoodie, cargo..." class="search-input js-live-search-input" />
-                  <kbd class="search-shortcut-kbd" aria-hidden="true">/</kbd>
-                  <button type="submit" class="search-btn" aria-label="Tìm kiếm">
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                  </button>
-                </form>
-              </div>
-
-              <!-- Mobile/Tablet Search Icon -->
+            <!-- Cụm tiện ích bên phải -->
+            <div class="header-actions swe-header-actions">
               <a href="products.html" class="header-action-btn nav-mobile-only js-mobile-search-trigger" aria-label="Tìm kiếm">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               </a>
 
-              <!-- User Account Menu -->
               ${userMenuHtml}
 
               ${
                 !window.HK_FEATURE_FLAGS || window.HK_FEATURE_FLAGS.wishlist !== false
                   ? `
-              <!-- Wishlist Button -->
               <button type="button" class="header-action-btn wishlist-header-btn js-open-wishlist" aria-label="Danh sách yêu thích" title="Sản phẩm yêu thích">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                 <span class="wishlist-badge js-wishlist-badge" style="display: none;">0</span>
               </button>
               `
                   : ""
               }
 
-              <!-- Cart Button -->
-              <a href="cart.html" class="header-action-btn cart-btn js-header-cart-trigger" aria-label="Giỏ hàng" title="Giỏ hàng">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                <span class="cart-badge js-cart-badge" style="display: none;">0</span>
+              <a href="cart.html" class="header-action-btn cart-btn swe-cart-btn js-header-cart-trigger" aria-label="Giỏ hàng" title="Giỏ hàng">
+                <span class="swe-cart-icon-wrap">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                  <span class="cart-badge swe-cart-badge js-cart-badge">0</span>
+                </span>
+                <span class="swe-cart-label desktop-only">Giỏ hàng</span>
               </a>
+            </div>
+          </div>
+
+          <!-- Tầng 2: Thanh danh mục căn giữa tinh gọn -->
+          <div class="navbar-nav-row nav-desktop-only">
+            <div class="container navbar-nav-inner">
+              <nav class="nav-menu swe-nav-menu" aria-label="Menu chính">
+                ${navHtml}
+              </nav>
             </div>
           </div>
         </header>
