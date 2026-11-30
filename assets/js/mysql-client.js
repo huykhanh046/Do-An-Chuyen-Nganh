@@ -20,17 +20,29 @@ window.HKStore = window.HKStore || {};
 
   const DEFAULT_CONFIG = {
     enabled: true,
-    apiUrl: "http://localhost:3001/api"
+    apiUrl: "https://hk-store-api.onrender.com/api"
   };
 
   function getConfig() {
     try {
-      const origin = typeof window !== "undefined" && window.location ? window.location.origin : "";
+      const loc = typeof window !== "undefined" && window.location ? window.location : null;
+      const origin = loc ? loc.origin : "";
       if (origin === "http://localhost:3001" || origin === "http://127.0.0.1:3001") {
         return { enabled: true, apiUrl: "/api" };
       }
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
+      if (saved) {
+        const parsed = { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
+        if (
+          loc &&
+          loc.protocol === "https:" &&
+          /^http:\/\/(localhost|127\.0\.0\.1):3001\/api/i.test(parsed.apiUrl || "")
+        ) {
+          parsed.apiUrl = DEFAULT_CONFIG.apiUrl;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        }
+        return parsed;
+      }
     } catch (e) {}
     return { ...DEFAULT_CONFIG };
   }
@@ -56,7 +68,7 @@ window.HKStore = window.HKStore || {};
     } catch (e) {}
   }
 
-  async function apiFetch(endpoint, options = {}, timeoutMs = 6000) {
+  async function apiFetch(endpoint, options = {}, timeoutMs = 15000) {
     const cfg = getConfig();
     const url = `${cfg.apiUrl}${endpoint}`;
     const controller = new AbortController();
@@ -117,7 +129,9 @@ window.HKStore = window.HKStore || {};
       if (hydratePromise && !force) return hydratePromise;
 
       hydratePromise = (async () => {
-        const res = await apiFetch("/bootstrap", { method: "GET" }, 2500);
+        const cfg = getConfig();
+        const isRemoteHttps = /^https:\/\//i.test(cfg.apiUrl || "");
+        const res = await apiFetch("/bootstrap", { method: "GET" }, isRemoteHttps ? 8000 : 2500);
         if (!res.ok || !res.data || res.data.status !== "ok") {
           MySQLClient.isOnline = false;
           hydratePromise = null;
@@ -187,12 +201,12 @@ window.HKStore = window.HKStore || {};
      * Kiểm tra trạng thái kết nối tới MySQL Backend
      */
     checkConnection: async function () {
-      const res = await apiFetch("/health", { method: "GET" }, 3500);
+      const res = await apiFetch("/health", { method: "GET" }, 15000);
       if (res.networkError) {
         return {
           ok: false,
           status: 0,
-          error: "Không thể kết nối đến máy chủ Backend (Port 3001). Vui lòng chạy lệnh: npm start"
+          error: "Không thể kết nối đến máy chủ Backend REST API. Nếu dùng Render gói Free, vui lòng đợi ~20 giây để server thức dậy rồi thử lại."
         };
       }
       return {
@@ -433,7 +447,7 @@ window.HKStore = window.HKStore || {};
                   <input type="text" id="input-mysql-api-url" class="form-control" value="${getConfig().apiUrl}" style="flex:1; padding:6px 10px; font-size:0.85rem;" />
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-save-mysql-api-url">Lưu URL</button>
                 </div>
-                <small style="color:#64748b; font-size:0.75rem;">Mặc định: <code>http://localhost:3001/api</code> (hoặc <code>/api</code> khi mở tại port 3001)</small>
+                <small style="color:#64748b; font-size:0.75rem;">Mặc định: <code>https://hk-store-api.onrender.com/api</code> (hoặc <code>/api</code> khi mở tại port 3001)</small>
               </div>
 
               <div id="mysql-table-stats-container" style="display:none; margin-bottom:12px;">
