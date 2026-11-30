@@ -26,8 +26,8 @@
     <div class="auth-wrapper" style="max-width: 540px;">
       <!-- Tiêu đề Header -->
       <div class="auth-header">
-        <h1 class="auth-title" id="auth-main-title">ĐĂNG KÝ THÀNH VIÊN</h1>
-        <p class="text-muted" id="auth-main-desc">Gia nhập cộng đồng Streetwear HK Store</p>
+        <h1 class="auth-title" id="auth-main-title">ĐĂNG KÝ TÀI KHOẢN</h1>
+        <p class="text-muted" id="auth-main-desc" style="display: none;"></p>
       </div>
 
       <!-- Stepper 2 bước -->
@@ -50,12 +50,12 @@
         <form id="register-form" novalidate>
           <div class="form-group">
             <label class="form-label" for="reg-name">Họ và tên <span class="required">*</span></label>
-            <input type="text" id="reg-name" class="form-control" autocomplete="name" required placeholder="Nguyễn Văn A" />
+            <input type="text" id="reg-name" class="form-control" autocomplete="name" required />
           </div>
 
           <div class="form-group">
             <label class="form-label" for="reg-email">Địa chỉ Email (Gmail) <span class="required">*</span></label>
-            <input type="email" id="reg-email" class="form-control" autocomplete="email" required placeholder="name@gmail.com" />
+            <input type="email" id="reg-email" class="form-control" autocomplete="email" required />
             <small class="form-hint" style="color: var(--color-text-muted); font-size: 0.8rem; margin-top: 4px; display: block;">
               Mã xác thực OTP 6 chữ số sẽ được gửi trực tiếp về hộp thư Gmail này.
             </small>
@@ -64,22 +64,22 @@
           <div class="form-row-2col">
             <div class="form-group">
               <label class="form-label" for="reg-password">Mật khẩu <span class="required">*</span></label>
-              <input type="password" id="reg-password" class="form-control" autocomplete="new-password" minlength="8" required placeholder="Tối thiểu 8 ký tự" />
+              <input type="password" id="reg-password" class="form-control" autocomplete="new-password" minlength="8" required />
             </div>
             <div class="form-group">
               <label class="form-label" for="reg-confirm-password">Xác nhận mật khẩu <span class="required">*</span></label>
-              <input type="password" id="reg-confirm-password" class="form-control" autocomplete="new-password" minlength="8" required placeholder="Nhập lại mật khẩu" />
+              <input type="password" id="reg-confirm-password" class="form-control" autocomplete="new-password" minlength="8" required />
             </div>
           </div>
 
           <div class="form-group">
             <label class="form-label" for="reg-phone">Số điện thoại</label>
-            <input type="tel" id="reg-phone" class="form-control" autocomplete="tel" inputmode="tel" placeholder="0901 234 567" />
+            <input type="tel" id="reg-phone" class="form-control" autocomplete="tel" inputmode="tel" />
           </div>
 
           <div class="form-group">
             <label class="form-label" for="reg-address">Địa chỉ nhận hàng mặc định</label>
-            <textarea id="reg-address" class="form-control" rows="2" autocomplete="street-address" placeholder="Số nhà, tên đường, phường/xã, quận/huyện..."></textarea>
+            <textarea id="reg-address" class="form-control" rows="2" autocomplete="street-address"></textarea>
           </div>
 
           <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-step1" style="margin-top: var(--space-lg);">

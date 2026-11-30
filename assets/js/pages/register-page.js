@@ -232,7 +232,10 @@
       if (stepInd2) stepInd2.classList.add("active");
 
       if (authTitle) authTitle.textContent = "XÁC THỰC TÀI KHOẢN";
-      if (authDesc) authDesc.textContent = "Bảo vệ tài khoản với lớp xác thực mã OTP qua Gmail";
+      if (authDesc) {
+        authDesc.textContent = "Bảo vệ tài khoản với lớp xác thực mã OTP qua Gmail";
+        authDesc.style.display = "block";
+      }
 
       if (otpDisplayEmail) otpDisplayEmail.textContent = email;
 
@@ -264,8 +267,11 @@
         stepInd1.classList.add("active");
       }
 
-      if (authTitle) authTitle.textContent = "ĐĂNG KÝ THÀNH VIÊN";
-      if (authDesc) authDesc.textContent = "Gia nhập cộng đồng Streetwear HK Store";
+      if (authTitle) authTitle.textContent = "ĐĂNG KÝ TÀI KHOẢN";
+      if (authDesc) {
+        authDesc.textContent = "";
+        authDesc.style.display = "none";
+      }
 
       if (fieldMap.email) {
         setTimeout(() => fieldMap.email.focus(), 100);
