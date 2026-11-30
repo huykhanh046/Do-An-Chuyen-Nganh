@@ -290,16 +290,6 @@
     if (searchInput) searchInput.oninput = filterAndRender;
     if (catSelect) catSelect.onchange = filterAndRender;
 
-    // Nút Cấu hình Cloud Media Storage
-    const cloudCfgBtn = document.getElementById("btn-cloud-media-config");
-    if (cloudCfgBtn) {
-      cloudCfgBtn.onclick = () => {
-        if (HKStore.MediaStorage && typeof HKStore.MediaStorage.openConfigModal === "function") {
-          HKStore.MediaStorage.openConfigModal();
-        }
-      };
-    }
-
     // Nút Thêm sản phẩm mới
     const addBtn = document.getElementById("btn-add-product");
     if (addBtn) {
@@ -415,14 +405,11 @@ window.HK_SEED_DATA = {
 
         <div class="form-group">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
-            <label class="form-label" style="margin-bottom: 0;">Hình ảnh sản phẩm (Cloud Media Storage &amp; CDN)</label>
+            <label class="form-label" style="margin-bottom: 0;">Hình ảnh sản phẩm</label>
             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
               <input type="file" id="m-prod-file-input" accept="image/*" multiple style="display: none;" />
               <button type="button" class="btn btn-primary btn-sm" id="btn-trigger-cloud-upload" style="padding: 5px 12px; font-size: 0.78rem;">
                 📤 Tải ảnh từ máy tính
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-config-cloud-in-modal" style="padding: 5px 10px; font-size: 0.75rem;" title="Cấu hình Cloudinary / ImgBB">
-                ⚙️ Cấu hình Cloud
               </button>
             </div>
           </div>
@@ -431,11 +418,11 @@ window.HK_SEED_DATA = {
             id="m-prod-dropzone"
             style="border: 1.5px dashed var(--color-border-dark); background: var(--color-bg); border-radius: 4px; padding: 12px; text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 8px;"
           >
-            <div style="font-size: 0.83rem; font-weight: 700; color: var(--color-primary);">
+            <div style="font-size: 0.83rem; font-weight: 600; color: var(--color-primary);">
               Bấm vào đây để chọn tệp ảnh từ máy tính hoặc Kéo &amp; Thả nhiều ảnh vào khung này
             </div>
             <div class="text-muted" id="m-prod-upload-status" style="font-size: 0.75rem; margin-top: 3px;">
-              Hỗ trợ JPG, PNG, WEBP, AVIF • Tự động đẩy lên Cloud CDN (Cloudinary / ImgBB / Smart HD WebP)
+              Hỗ trợ JPG, PNG, WEBP, AVIF • Tự động tối ưu ảnh tải từ máy tính
             </div>
           </div>
 
@@ -445,9 +432,9 @@ window.HK_SEED_DATA = {
           ></div>
 
           <label class="form-label" style="font-size: 0.75rem; color: var(--color-text-muted); margin-bottom: 4px;">
-            Danh sách Link CDN / URL Ảnh (Mỗi ảnh một dòng hoặc tự động điền khi tải ảnh từ máy):
+            Danh sách URL Ảnh (tự động điền khi tải ảnh từ máy tính hoặc dán link ảnh, mỗi ảnh 1 dòng):
           </label>
-          <textarea id="m-prod-images" class="form-control" rows="2" placeholder="Tải ảnh từ máy tính hoặc dán URL ảnh CDN vào đây...">${prod && prod.images ? prod.images.join("\n") : ""}</textarea>
+          <textarea id="m-prod-images" class="form-control" rows="2" placeholder="Tải ảnh từ máy tính hoặc dán URL ảnh vào đây...">${prod && prod.images ? prod.images.join("\n") : ""}</textarea>
         </div>
 
         <div class="form-group">
@@ -570,7 +557,6 @@ window.HK_SEED_DATA = {
     // =========================================================================
     const fileInput = document.getElementById("m-prod-file-input");
     const uploadBtn = document.getElementById("btn-trigger-cloud-upload");
-    const configCloudBtn = document.getElementById("btn-config-cloud-in-modal");
     const dropzone = document.getElementById("m-prod-dropzone");
     const uploadStatusEl = document.getElementById("m-prod-upload-status");
     const imagesTextarea = document.getElementById("m-prod-images");
@@ -681,11 +667,10 @@ window.HK_SEED_DATA = {
         const existing = getImagesArrayFromTextarea();
         const combined = [...existing, ...res.urls];
         setImagesArrayToTextarea(combined);
-        const providerNames = (res.providers || []).join(", ");
         if (uploadStatusEl) {
-          uploadStatusEl.textContent = `✓ Đã tải thành công ${res.urls.length} ảnh lên ${providerNames || "Cloud CDN"}!`;
+          uploadStatusEl.textContent = `✓ Đã tải thành công ${res.urls.length} ảnh từ máy tính!`;
         }
-        UI.showToast(`Đã tải ${res.urls.length} ảnh từ máy tính lên ${providerNames || "Cloud CDN"}!`, "success");
+        UI.showToast(`Đã tải ${res.urls.length} ảnh từ máy tính thành công!`, "success");
       }
 
       if (res.errors && res.errors.length > 0) {
@@ -721,13 +706,6 @@ window.HK_SEED_DATA = {
         if (fileInput.files && fileInput.files.length > 0) {
           handleSelectedImageFiles(fileInput.files);
           fileInput.value = "";
-        }
-      });
-    }
-    if (configCloudBtn) {
-      configCloudBtn.addEventListener("click", () => {
-        if (HKStore.MediaStorage && typeof HKStore.MediaStorage.openConfigModal === "function") {
-          HKStore.MediaStorage.openConfigModal();
         }
       });
     }
