@@ -180,7 +180,7 @@
 .hero-title {
   font-family: var(--font-heading);
   font-size: clamp(2.75rem, 5.2vw, 4.4rem);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.03;
   color: #FFFFFF;
   margin-bottom: var(--space-md);
@@ -270,7 +270,7 @@
 .value-title {
   font-family: var(--font-heading);
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
   color: var(--color-primary);
   margin-bottom: 3px;
@@ -316,7 +316,7 @@
 .section-title {
   font-family: var(--font-heading);
   font-size: clamp(1.45rem, 2.4vw, 1.9rem);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.025em;
   text-transform: uppercase;
 }
@@ -437,7 +437,7 @@
 .category-card-name {
   font-family: var(--font-heading);
   font-size: 0.98rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
   color: #FFFFFF;
   text-transform: uppercase;
@@ -1123,7 +1123,7 @@
 
 .detail-title {
   font-size: 2rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -1146,7 +1146,7 @@
 
 .detail-price {
   font-size: 1.8rem;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--color-primary);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
@@ -1327,7 +1327,7 @@
 .reviews-avg-num {
   font-family: var(--font-heading);
   font-size: 2.6rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -1430,13 +1430,13 @@
   align-items: center;
   justify-content: center;
   font-size: 0.76rem;
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .checkout-step.is-active {
   color: var(--color-primary);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .checkout-step.is-active .checkout-step-num {
@@ -1539,7 +1539,7 @@
 
 .summary-title {
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 600;
   text-transform: uppercase;
   border-bottom: 1px solid var(--color-border);
   padding-bottom: var(--space-sm);
@@ -1554,7 +1554,7 @@
 .summary-row.total-row {
   border-top: 1px solid var(--color-border);
   padding-top: var(--space-md);
-  font-weight: 900;
+  font-weight: 700;
   font-size: 1.25rem;
   color: var(--color-primary);
 }
@@ -1607,7 +1607,7 @@
 
 .checkout-section-title {
   font-size: 1.22rem;
-  font-weight: 800;
+  font-weight: 600;
   text-transform: none;
   letter-spacing: -0.015em;
   margin-bottom: var(--space-md);
@@ -1723,7 +1723,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-sm);
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.03em;
   line-height: 1.4;
   flex-shrink: 0;
@@ -1944,7 +1944,7 @@
 }
 
 .qr-timer-countdown {
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -2011,7 +2011,7 @@
 
 .auth-title {
   font-size: 1.6rem;
-  font-weight: 900;
+  font-weight: 700;
   text-transform: uppercase;
   margin-bottom: var(--space-xs);
 }
@@ -2277,7 +2277,7 @@
 .demo-credentials-box h2,
 .demo-credentials-box h6 {
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 600;
   margin-bottom: 6px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -2483,7 +2483,7 @@
 
 .stepper-step.active {
   color: var(--color-primary);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .stepper-step.completed {
@@ -2499,7 +2499,7 @@
   border-radius: 50%;
   border: 1.5px solid currentColor;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 600;
   transition: all var(--duration-color) var(--ease-color);
 }
 
@@ -2602,7 +2602,7 @@
 }
 
 .otp-code-highlight {
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 2px;
   font-size: 1.05rem;
   color: #166534;
@@ -2640,7 +2640,7 @@
   height: 56px;
   text-align: center;
   font-size: 1.6rem;
-  font-weight: 800;
+  font-weight: 600;
   font-family: inherit;
   color: var(--color-primary);
   background-color: var(--color-surface);
@@ -2687,7 +2687,7 @@
 }
 
 .otp-timer-highlight {
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-primary);
 }
 
@@ -2747,7 +2747,7 @@
   background-color: var(--color-accent);
   color: #FFFFFF;
   font-size: 0.68rem;
-  font-weight: 800;
+  font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
   letter-spacing: 0.06em;

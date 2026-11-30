@@ -49,7 +49,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-weight: 900;
+  font-weight: 700;
   font-size: 0.85rem;
   letter-spacing: -0.02em;
 }
@@ -82,7 +82,7 @@
 .hk-chatbot-launcher-title {
   font-family: var(--font-heading);
   font-size: 0.86rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #FFFFFF;
@@ -158,7 +158,7 @@
   align-items: center;
   justify-content: center;
   font-family: var(--font-heading);
-  font-weight: 900;
+  font-weight: 700;
   font-size: 0.8rem;
   letter-spacing: -0.02em;
   flex-shrink: 0;
@@ -172,7 +172,7 @@
 .hk-chatbot-header-title {
   font-family: var(--font-heading);
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #FFFFFF;
@@ -492,7 +492,7 @@
 
 .hk-chat-product-price {
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 600;
   color: #10B981;
 }
 
@@ -520,7 +520,7 @@
 }
 
 .hk-chat-tracking-carrier {
-  font-weight: 800;
+  font-weight: 600;
   font-size: 0.78rem;
   color: #60A5FA;
 }

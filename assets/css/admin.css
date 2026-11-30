@@ -35,7 +35,7 @@
 
 .admin-brand-logo {
   font-size: 1.4rem;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.1em;
   color: #FFFFFF;
 }
@@ -134,7 +134,7 @@
 
 .admin-page-title {
   font-size: 1.3rem;
-  font-weight: 800;
+  font-weight: 600;
   text-transform: uppercase;
 }
 
@@ -171,7 +171,7 @@
 
 .stat-value {
   font-size: 1.9rem;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--color-primary);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
@@ -202,7 +202,7 @@
 
 .admin-card-title {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 600;
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;

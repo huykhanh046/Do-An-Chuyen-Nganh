@@ -290,7 +290,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
   background-color: var(--color-accent);
   color: #FFFFFF;
   font-size: 0.68rem;
-  font-weight: 800;
+  font-weight: 600;
   min-width: 18px;
   height: 18px;
   border-radius: 9px;
@@ -354,7 +354,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 .live-search-section-label {
   padding: 10px 14px 6px;
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-muted);
@@ -443,7 +443,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 .live-search-price {
   font-family: var(--font-heading);
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-primary);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -544,7 +544,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 .hk-sheet-title {
   font-family: var(--font-heading);
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   display: flex;
@@ -699,7 +699,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 .hk-sheet-item-price {
   font-family: var(--font-heading);
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -733,7 +733,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 .hk-sheet-subtotal-val {
   font-family: var(--font-heading);
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -822,7 +822,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 .hk-qv-price {
   font-family: var(--font-heading);
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -852,7 +852,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 
 .hk-fit-finder-badge {
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   background-color: var(--color-primary);
@@ -932,7 +932,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 .hk-fit-size-highlight {
   font-family: var(--font-heading);
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-accent);
 }
 
@@ -1009,7 +1009,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 }
 
 .hk-filter-chip button {
-  font-weight: 800;
+  font-weight: 600;
   font-size: 0.95rem;
   line-height: 1;
   color: var(--color-muted);
@@ -1086,7 +1086,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 
 .hk-sticky-title {
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1107,7 +1107,7 @@ body.has-sticky-buy-bar .hk-back-to-top {
 .hk-sticky-price {
   font-family: var(--font-heading);
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
