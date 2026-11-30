@@ -182,9 +182,12 @@ async function ensureCmsTables() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  // Nâng cấp cột image_url lên MEDIUMTEXT (tối đa 16MB) để lưu thoải mái ảnh Banner/Lookbook tải từ máy tính
+  // Nâng cấp cột lưu ảnh lên MEDIUMTEXT (tối đa 16MB) để lưu thoải mái ảnh tải từ máy tính (DataURL WebP)
   try {
     await currentPool.query("ALTER TABLE `cms_banners` MODIFY COLUMN `image_url` MEDIUMTEXT NOT NULL");
+    await currentPool.query("ALTER TABLE `products` MODIFY COLUMN `thumbnail_url` MEDIUMTEXT DEFAULT NULL");
+    await currentPool.query("ALTER TABLE `products` MODIFY COLUMN `images_json` MEDIUMTEXT DEFAULT NULL");
+    await currentPool.query("ALTER TABLE `product_variants` MODIFY COLUMN `variant_image_url` MEDIUMTEXT DEFAULT NULL");
   } catch (alterErr) {
     // Bỏ qua nếu đã là MEDIUMTEXT
   }

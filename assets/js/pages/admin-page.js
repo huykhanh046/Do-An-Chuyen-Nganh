@@ -565,7 +565,7 @@ window.HK_SEED_DATA = {
     function getImagesArrayFromTextarea() {
       if (!imagesTextarea) return [];
       return imagesTextarea.value
-        .split(/[\n,]+/)
+        .split(/\r?\n+/)
         .map((s) => s.trim())
         .filter((s) => s !== "");
     }
@@ -647,7 +647,7 @@ window.HK_SEED_DATA = {
 
       if (uploadBtn) {
         uploadBtn.disabled = true;
-        uploadBtn.textContent = "Đang tải lên Cloud...";
+        uploadBtn.textContent = "Đang xử lý ảnh...";
       }
 
       const res = await HKStore.MediaStorage.uploadFiles(fileList, (statusText) => {
@@ -731,7 +731,7 @@ window.HK_SEED_DATA = {
 
     const rawImages = document.getElementById("m-prod-images").value;
     const images = rawImages
-      .split(/[\n,]+/)
+      .split(/\r?\n+/)
       .map((s) => s.trim())
       .filter((s) => s !== "");
 
