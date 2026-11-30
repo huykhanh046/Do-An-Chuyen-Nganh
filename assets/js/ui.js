@@ -165,13 +165,22 @@ window.HKStore = window.HKStore || {};
       const autoSelectors = [
         ".hero-actions",
         ".values-strip .value-item",
+        ".section-header",
         ".categories-showcase .category-card",
         ".lookbook-image-wrap",
+        ".lookbook-title",
+        ".lookbook-desc",
         ".lookbook-item-row",
         ".product-card",
         ".order-card",
         ".stat-card",
-        ".auth-wrapper"
+        ".auth-wrapper",
+        ".cart-table-wrapper",
+        ".cart-summary-card",
+        ".checkout-section",
+        ".review-card",
+        ".catalog-toolbar",
+        ".footer-col"
       ];
 
       const candidates = root.querySelectorAll(autoSelectors.join(", "));
@@ -521,9 +530,6 @@ window.HKStore = window.HKStore || {};
               <p class="footer-desc">
                 Thương hiệu thời trang đường phố (Streetwear) tối giản, hiện đại và đậm chất cá tính. Tự do thể hiện bản sắc riêng qua từng form dáng.
               </p>
-              <div class="footer-demo-note">
-                <small>* Bản quyền thiết kế HK Store © 2026. Dự án thương mại điện tử mẫu thuần HTML5/CSS3/JS.</small>
-              </div>
             </div>
 
             <!-- Cột 2: Danh mục mua sắm -->
@@ -549,17 +555,12 @@ window.HKStore = window.HKStore || {};
               </ul>
             </div>
 
-                        <!-- Cột 4: Thông tin liên hệ -->
+            <!-- Cột 4: Thông tin liên hệ -->
             <div class="footer-col">
               <h4 class="footer-title">LIÊN HỆ & SHOWROOM</h4>
               <p class="footer-contact-item"><strong>Store:</strong> 126 Thanh Vinh 10, Phường Hoà Khánh Bắc, Thành Phố Đà Nẵng</p>
               <p class="footer-contact-item"><strong>Hotline:</strong> 0965 811 846 (09:00 - 21:00)</p>
               <p class="footer-contact-item"><strong>Email:</strong> support@hkstore.vn</p>
-              <div class="footer-badges">
-                <span class="badge-tag">Streetwear</span>
-                <span class="badge-tag">Minimalist</span>
-                <span class="badge-tag">Original</span>
-              </div>
             </div>
 
             <!-- Cột 5: Fanpage Facebook -->
@@ -599,13 +600,6 @@ window.HKStore = window.HKStore || {};
                   </a>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <div class="footer-bottom">
-            <div class="container footer-bottom-inner">
-              <span>© 2026 HK Store. All rights reserved.</span>
-              <span>Hệ thống bán hàng thời trang online demo chạy trên LocalStorage.</span>
             </div>
           </div>
         </footer>

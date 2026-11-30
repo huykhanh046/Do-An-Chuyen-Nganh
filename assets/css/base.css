@@ -191,6 +191,18 @@ textarea::placeholder {
 
 main {
   flex: 1 0 auto;
+  animation: auiPageFadeIn 320ms var(--ease-out);
+}
+
+@keyframes auiPageFadeIn {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+  }
 }
 
 img, svg {
@@ -299,11 +311,28 @@ code, .tabular-nums {
   outline-offset: 2px;
 }
 
-/* Nút chính tương phản mạnh Đen - Trắng */
+/* Nút chính tương phản mạnh Đen - Trắng + Hiệu ứng ánh sáng lướt (Sheen Sweep) */
 .btn-primary {
   background-color: var(--color-primary);
   color: var(--color-surface);
   border-color: var(--color-primary);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.16) 48%,
+    transparent 76%
+  );
+  transform: translateX(-120%);
+  transition: transform 560ms var(--ease-out);
+  pointer-events: none;
 }
 
 .btn-secondary {
@@ -322,6 +351,11 @@ code, .tabular-nums {
   .btn-primary:hover {
     background-color: var(--color-primary-hover);
     border-color: var(--color-primary-hover);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .btn-primary:hover::before {
+    transform: translateX(120%);
   }
 
   .btn-secondary:hover {
@@ -580,9 +614,27 @@ textarea.form-control {
   pointer-events: none;
 }
 
+/* Animate UI Badge Pop & Tactile Entrance */
+@keyframes auiBadgePop {
+  0% { transform: scale(0.65); }
+  55% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+.badge-pop {
+  animation: auiBadgePop var(--spring-pop);
+}
+
 /* Animate UI Quality Rule A1: Hỗ trợ giảm chuyển động (prefers-reduced-motion)
  * Giữ nguyên hiệu ứng mờ (opacity, filter, color); triệt tiêu hoàn toàn chuyển dịch, phóng thu & xoay */
 @media (prefers-reduced-motion: reduce) {
+  main {
+    animation: none;
+  }
+
+  .btn-primary::before {
+    display: none;
+  }
   :root {
     --scale-press: 1;
     --scale-choice: 1;
