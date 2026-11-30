@@ -257,7 +257,7 @@ CREATE TABLE `cms_banners` (
   `position` ENUM('hero_banner', 'lookbook', 'promo_bar') NOT NULL DEFAULT 'hero_banner' COMMENT 'Vị trí hiển thị trên storefront',
   `title` VARCHAR(200) NOT NULL COMMENT 'Tiêu đề banner / chiến dịch',
   `subtitle` VARCHAR(500) DEFAULT '' COMMENT 'Mô tả ngắn (dùng cho Lookbook hoặc Promo)',
-  `image_url` TEXT NOT NULL COMMENT 'URL ảnh banner',
+  `image_url` MEDIUMTEXT NOT NULL COMMENT 'URL ảnh banner hoặc dữ liệu ảnh nén WebP',
   `link_url` VARCHAR(255) NOT NULL DEFAULT 'products.html' COMMENT 'Đường dẫn đích khi click',
   `cta_text` VARCHAR(80) DEFAULT '' COMMENT 'Nhãn nút hành động',
   `is_active` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 = đang hiển thị, 0 = tạm ẩn',

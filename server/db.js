@@ -170,7 +170,7 @@ async function ensureCmsTables() {
       \`position\` ENUM('hero_banner', 'lookbook', 'promo_bar') NOT NULL DEFAULT 'hero_banner',
       \`title\` VARCHAR(200) NOT NULL,
       \`subtitle\` VARCHAR(500) DEFAULT '',
-      \`image_url\` TEXT NOT NULL,
+      \`image_url\` MEDIUMTEXT NOT NULL,
       \`link_url\` VARCHAR(255) NOT NULL DEFAULT 'products.html',
       \`cta_text\` VARCHAR(80) DEFAULT '',
       \`is_active\` TINYINT(1) NOT NULL DEFAULT 1,
@@ -181,6 +181,13 @@ async function ensureCmsTables() {
       INDEX \`idx_cms_banners_position_active\` (\`position\`, \`is_active\`, \`sort_order\`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
+
+  // Nâng cấp cột image_url lên MEDIUMTEXT (tối đa 16MB) để lưu thoải mái ảnh Banner/Lookbook tải từ máy tính
+  try {
+    await currentPool.query("ALTER TABLE `cms_banners` MODIFY COLUMN `image_url` MEDIUMTEXT NOT NULL");
+  } catch (alterErr) {
+    // Bỏ qua nếu đã là MEDIUMTEXT
+  }
 
   const [bCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM cms_banners");
   if (!bCount[0] || Number(bCount[0].cnt) === 0) {

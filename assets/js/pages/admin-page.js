@@ -1789,8 +1789,41 @@ window.HK_SEED_DATA = {
           <textarea id="cms-b-subtitle" class="form-control" rows="2" placeholder="Mô tả chiến dịch hoặc bản phối...">${Storage.escapeHTML(b.subtitle || "")}</textarea>
         </div>
         <div>
-          <label class="form-label">Đường dẫn ảnh (URL)</label>
-          <input type="url" id="cms-b-image" class="form-control" value="${Storage.escapeHTML(b.imageUrl || "")}" placeholder="https://..." />
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+            <label class="form-label" style="margin-bottom:0;">Hình ảnh Banner / Lookbook</label>
+            <div>
+              <input type="file" id="cms-b-file-input" accept="image/*" style="display:none;" />
+              <button type="button" class="btn btn-primary btn-sm" id="btn-cms-b-upload" style="padding:5px 12px; font-size:0.78rem;">
+                📤 Tải ảnh từ máy tính
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="cms-b-dropzone"
+            style="border:1.5px dashed var(--color-border-dark); background:#FAFAFA; border-radius:8px; padding:10px; text-align:center; cursor:pointer; margin-bottom:8px;"
+          >
+            <div id="cms-b-preview-wrap" style="margin-bottom:6px; ${b.imageUrl ? "" : "display:none;"}">
+              <img
+                id="cms-b-preview-img"
+                src="${Storage.escapeHTML(b.imageUrl || "")}"
+                alt="Xem trước Banner"
+                style="max-height:140px; max-width:100%; object-fit:cover; border-radius:6px; border:1px solid #e2e8f0;"
+                onerror="this.style.display='none'"
+              />
+            </div>
+            <div style="font-size:0.82rem; font-weight:600; color:var(--color-primary);">
+              Bấm vào đây để chọn ảnh từ máy tính hoặc Kéo &amp; Thả ảnh vào khung
+            </div>
+            <div id="cms-b-upload-status" class="text-muted" style="font-size:0.74rem; margin-top:2px;">
+              Hỗ trợ JPG, PNG, WEBP, AVIF • Tự động tối ưu HD &amp; lưu trực tiếp vào MySQL (không bao giờ hết hạn)
+            </div>
+          </div>
+
+          <label class="form-label" style="font-size:0.75rem; color:var(--color-muted); margin-bottom:4px;">
+            Hoặc nhập đường dẫn ảnh (URL / đường dẫn nội bộ):
+          </label>
+          <input type="text" id="cms-b-image" class="form-control" value="${Storage.escapeHTML(b.imageUrl || "")}" placeholder="Tự động điền khi tải ảnh từ máy tính hoặc dán URL..." />
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <div>
@@ -1844,6 +1877,119 @@ window.HK_SEED_DATA = {
         }
       }
     });
+
+    // Gắn sự kiện Tải ảnh từ máy tính & Kéo-Thả cho Banner / Lookbook
+    const bFileInput = document.getElementById("cms-b-file-input");
+    const bUploadBtn = document.getElementById("btn-cms-b-upload");
+    const bDropzone = document.getElementById("cms-b-dropzone");
+    const bImageInput = document.getElementById("cms-b-image");
+    const bPreviewWrap = document.getElementById("cms-b-preview-wrap");
+    const bPreviewImg = document.getElementById("cms-b-preview-img");
+    const bStatusEl = document.getElementById("cms-b-upload-status");
+
+    function updateBannerPreview(src) {
+      if (!bPreviewWrap || !bPreviewImg) return;
+      if (src) {
+        bPreviewImg.src = src;
+        bPreviewImg.style.display = "inline-block";
+        bPreviewWrap.style.display = "block";
+      } else {
+        bPreviewWrap.style.display = "none";
+      }
+    }
+
+    function compressBannerFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Không thể đọc tệp ảnh."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Tệp ảnh không hợp lệ."));
+          img.onload = () => {
+            const pos = (document.getElementById("cms-b-position") || {}).value || "hero_banner";
+            const maxW = pos === "hero_banner" ? 1920 : 1280;
+            const maxH = pos === "hero_banner" ? 1080 : 1600;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            const ratio = Math.min(1, maxW / w, maxH / h);
+            w = Math.max(1, Math.round(w * ratio));
+            h = Math.max(1, Math.round(h * ratio));
+
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+
+            let dataUrl = "";
+            try {
+              dataUrl = canvas.toDataURL("image/webp", 0.84);
+            } catch (e) {}
+            if (!dataUrl || !dataUrl.startsWith("data:image/webp")) {
+              dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+            }
+            resolve({ dataUrl, width: w, height: h });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleBannerFile(file) {
+      if (!file) return;
+      if (!file.type || !file.type.startsWith("image/")) {
+        UI.showToast("Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WEBP, AVIF).", "error");
+        return;
+      }
+      if (bStatusEl) bStatusEl.textContent = "Đang nén & tối ưu ảnh HD...";
+      try {
+        const { dataUrl, width, height } = await compressBannerFile(file);
+        if (bImageInput) bImageInput.value = dataUrl;
+        updateBannerPreview(dataUrl);
+        const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+        if (bStatusEl) {
+          bStatusEl.textContent = `✓ Đã tải ảnh từ máy tính (${width}×${height}px · ~${kb} KB). Nhấn Lưu để áp dụng ngay!`;
+        }
+        UI.showToast("Đã tải ảnh từ máy tính thành công!", "success");
+      } catch (err) {
+        if (bStatusEl) bStatusEl.textContent = "Không thể xử lý ảnh. Vui lòng thử lại ảnh khác.";
+        UI.showToast(err.message || "Lỗi xử lý ảnh.", "error");
+      }
+    }
+
+    if (bUploadBtn && bFileInput) {
+      bUploadBtn.addEventListener("click", () => bFileInput.click());
+    }
+    if (bDropzone && bFileInput) {
+      bDropzone.addEventListener("click", () => bFileInput.click());
+      bDropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        bDropzone.style.borderColor = "#111111";
+        bDropzone.style.background = "#F1F5F9";
+      });
+      bDropzone.addEventListener("dragleave", () => {
+        bDropzone.style.borderColor = "var(--color-border-dark)";
+        bDropzone.style.background = "#FAFAFA";
+      });
+      bDropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        bDropzone.style.borderColor = "var(--color-border-dark)";
+        bDropzone.style.background = "#FAFAFA";
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleBannerFile(file);
+      });
+    }
+    if (bFileInput) {
+      bFileInput.addEventListener("change", () => {
+        const file = bFileInput.files && bFileInput.files[0];
+        if (file) handleBannerFile(file);
+        bFileInput.value = "";
+      });
+    }
+    if (bImageInput) {
+      bImageInput.addEventListener("input", () => updateBannerPreview(bImageInput.value.trim()));
+    }
   }
 
   document.addEventListener("DOMContentLoaded", initAdminPage);
