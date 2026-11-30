@@ -21,6 +21,20 @@
     renderLookbook();
     renderBestSellers();
 
+    // Luôn đồng bộ nền cấu hình Banner mới nhất từ MySQL (không chặn giao diện)
+    if (HKStore.CMS && typeof HKStore.CMS.refreshFromServer === "function") {
+      HKStore.CMS.refreshFromServer(false).then((ok) => {
+        if (ok) applyCmsBanners();
+      });
+    }
+
+    // Đồng bộ tức thì nếu Admin vừa lưu Banner ở tab khác cùng trình duyệt
+    window.addEventListener("storage", (e) => {
+      if (e && e.key === "hkstore_v1_cms_banners") {
+        applyCmsBanners();
+      }
+    });
+
     // Khi dữ liệu MySQL chạy nền đồng bộ xong và có thay đổi, cập nhật lại nội dung & sản phẩm mượt mà
     window.addEventListener("hkstore:mysql-synced", (e) => {
       if (e && e.detail && e.detail.changed) {
@@ -36,23 +50,13 @@
   let heroCurrentSlide = 0;
   let heroSlideCount = 1;
 
-  function resolveSafeBannerUrl(url, fallback) {
-    if (!url || /6ae2d7c9faf5cc20900f415a\.imgix\.net/i.test(url)) return fallback;
-    return url;
-  }
-
   // Áp dụng cấu hình Hero Banner Carousel, Lookbook & Promo Bar động từ CMS (MySQL)
   function applyCmsBanners() {
     const CMS = HKStore.CMS;
     if (!CMS) return;
 
-    // 1. Xây dựng Hero Banner Carousel (kết hợp các slide hero_banner từ CMS)
-    const activeHeroes = CMS.getBanners(true)
-      .filter((b) => b.position === "hero_banner" && b.imageUrl)
-      .map((b, idx) => ({
-        ...b,
-        imageUrl: resolveSafeBannerUrl(b.imageUrl, idx === 0 ? "assets/images/hero-streetwear-1.jpg" : "assets/images/hero-streetwear-2.jpg")
-      }));
+    // 1. Xây dựng Hero Banner Carousel (hiển thị chính xác các ảnh hero_banner mà Admin đã cấu hình)
+    const activeHeroes = CMS.getBanners(true).filter((b) => b.position === "hero_banner" && b.imageUrl);
     const slides = activeHeroes.length
       ? activeHeroes.slice()
       : [
@@ -63,7 +67,7 @@
           }
         ];
 
-    // Nếu CMS chỉ có 1 slide Hero, tự bổ sung thêm 1 slide Editorial để nút mũi tên & chuyển slide hoạt động mượt mà
+    // Nếu CMS chỉ có 1 slide Hero, tự bổ sung thêm 1 slide Editorial phụ để nút mũi tên hoạt động mượt mà
     if (slides.length === 1) {
       slides.push({
         title: "CITY WANDERER STREETWEAR COLLECTION",
@@ -87,6 +91,7 @@
               alt="${Storage.escapeHTML(s.title || "Banner HK Store")}"
               class="hero-banner-img"
               ${idx === 0 ? 'fetchpriority="high" decoding="sync"' : 'loading="lazy"'}
+              onerror="this.onerror=null;this.src='assets/images/hero-streetwear-1.jpg'"
             />
           </a>`
         )
@@ -104,17 +109,16 @@
       bindHeroCarouselControls();
     }
 
-    // 2. Lookbook
+    // 2. Lookbook (hiển thị chính xác ảnh & nội dung Admin đã lưu)
     const lookbook = CMS.getActiveBannerByPosition("lookbook");
     if (lookbook) {
       const lbImg = document.querySelector(".lookbook-banner-img");
       const lbTitle = document.querySelector(".lookbook-title");
       const lbDesc = document.querySelector(".lookbook-desc");
       const lbBtn = document.querySelector(".lookbook-section .btn-hero-light");
-      const safeLbUrl = resolveSafeBannerUrl(lookbook.imageUrl, "assets/images/lookbook-streetwear.jpg");
 
-      if (lbImg && safeLbUrl && lbImg.getAttribute("src") !== safeLbUrl) {
-        lbImg.src = safeLbUrl;
+      if (lbImg && lookbook.imageUrl && lbImg.getAttribute("src") !== lookbook.imageUrl) {
+        lbImg.src = lookbook.imageUrl;
       }
       if (lbTitle && lookbook.title) lbTitle.textContent = lookbook.title;
       if (lbDesc && lookbook.subtitle) lbDesc.textContent = lookbook.subtitle;

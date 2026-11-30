@@ -58,7 +58,11 @@ window.HKStore = window.HKStore || {};
     getBanners: function (onlyActive = true) {
       const list = readList(BANNERS_KEY, DEFAULT_BANNERS);
       const filtered = onlyActive ? list.filter((b) => b.isActive !== false) : list;
-      return filtered.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+      return filtered.sort((a, b) => {
+        const orderDiff = (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0);
+        if (orderDiff !== 0) return orderDiff;
+        return (Number(b.id) || 0) - (Number(a.id) || 0);
+      });
     },
 
     getActiveBannerByPosition: function (position) {
@@ -78,6 +82,9 @@ window.HKStore = window.HKStore || {};
 
     saveBannerAsync: async function (bannerData) {
       const isEdit = Boolean(bannerData && bannerData.id);
+      try {
+        sessionStorage.removeItem("hkstore_v1_last_sync_at");
+      } catch (e) {}
       if (HK.MySQL && HK.MySQL.createCmsBanner) {
         const res = isEdit
           ? await HK.MySQL.updateCmsBanner(bannerData.id, bannerData)
