@@ -112,10 +112,27 @@ window.HKStore = window.HKStore || {};
   }
 
   let hydratePromise = null;
+  const LAST_SYNC_KEY = "hkstore_v1_last_sync_at";
+  const SYNC_TTL_MS = 15000;
+
+  function getLastSyncAt() {
+    try {
+      return Number(sessionStorage.getItem(LAST_SYNC_KEY) || 0);
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function setLastSyncAt(ts) {
+    try {
+      sessionStorage.setItem(LAST_SYNC_KEY, String(ts));
+    } catch (e) {}
+  }
 
   const MySQLClient = {
     isOnline: false,
-    ready: Promise.resolve(false),
+    ready: Promise.resolve(true),
+    syncPromise: Promise.resolve(false),
 
     getConfig: getConfig,
     setConfig: setConfig,
@@ -123,15 +140,22 @@ window.HKStore = window.HKStore || {};
     setToken: setToken,
 
     /**
-     * Đồng bộ toàn bộ dữ liệu từ MySQL xuống bộ nhớ đệm Frontend (HK.Storage)
+     * Đồng bộ dữ liệu từ MySQL xuống bộ nhớ đệm Frontend (HK.Storage) chạy nền (Stale-While-Revalidate).
+     * Không bao giờ chặn việc hiển thị Header/Tabs hay giao diện trang.
      */
     hydrate: async function (force = false) {
       if (hydratePromise && !force) return hydratePromise;
 
+      // Nếu vừa đồng bộ thành công trong vòng 15 giây khi chuyển tab, bỏ qua gọi lại thừa
+      if (!force && getLastSyncAt() && Date.now() - getLastSyncAt() < SYNC_TTL_MS) {
+        MySQLClient.isOnline = true;
+        return true;
+      }
+
       hydratePromise = (async () => {
         const cfg = getConfig();
         const isRemoteHttps = /^https:\/\//i.test(cfg.apiUrl || "");
-        const res = await apiFetch("/bootstrap", { method: "GET" }, isRemoteHttps ? 8000 : 2500);
+        const res = await apiFetch("/bootstrap", { method: "GET" }, isRemoteHttps ? 10000 : 2500);
         if (!res.ok || !res.data || res.data.status !== "ok") {
           MySQLClient.isOnline = false;
           hydratePromise = null;
@@ -139,12 +163,22 @@ window.HKStore = window.HKStore || {};
         }
 
         MySQLClient.isOnline = true;
+        setLastSyncAt(Date.now());
         const payload = res.data;
         const Storage = HK.Storage;
+        let dataChanged = false;
+        let sessionChanged = false;
 
         if (Storage) {
+          const prevProducts = localStorage.getItem(Storage.KEYS.PRODUCTS) || "";
+          const prevSession = localStorage.getItem(Storage.KEYS.SESSION) || "";
+          const prevOrders = localStorage.getItem(Storage.KEYS.ORDERS) || "";
+
           if (Array.isArray(payload.products)) {
             Storage.setRaw(Storage.KEYS.PRODUCTS, payload.products);
+            if ((localStorage.getItem(Storage.KEYS.PRODUCTS) || "") !== prevProducts) {
+              dataChanged = true;
+            }
           }
 
           if (payload.reviews && typeof payload.reviews === "object") {
@@ -154,22 +188,45 @@ window.HKStore = window.HKStore || {};
           if (payload.tokenInvalid) {
             setToken(null);
             Storage.remove(Storage.KEYS.SESSION);
+            if (prevSession) {
+              sessionChanged = true;
+              dataChanged = true;
+            }
           }
 
           if (payload.currentUser) {
-            Storage.setRaw(Storage.KEYS.SESSION, {
+            const existingSession = Storage.get(Storage.KEYS.SESSION, null);
+            const nextSession = {
               ...payload.currentUser,
-              loginAt: new Date().toISOString()
-            });
+              loginAt: (existingSession && existingSession.loginAt) || new Date().toISOString()
+            };
+            Storage.setRaw(Storage.KEYS.SESSION, nextSession);
+            if (
+              !existingSession ||
+              existingSession.id !== nextSession.id ||
+              existingSession.role !== nextSession.role ||
+              existingSession.fullName !== nextSession.fullName
+            ) {
+              sessionChanged = true;
+              dataChanged = true;
+            }
 
             if (Array.isArray(payload.cart)) {
-              Storage.setRaw(Storage.KEYS.USER_CART_PREFIX + payload.currentUser.id, payload.cart);
+              const cartKey = Storage.KEYS.USER_CART_PREFIX + payload.currentUser.id;
+              const prevCart = localStorage.getItem(cartKey) || "";
+              Storage.setRaw(cartKey, payload.cart);
+              if ((localStorage.getItem(cartKey) || "") !== prevCart) {
+                dataChanged = true;
+              }
             }
             if (Array.isArray(payload.wishlist)) {
               Storage.setRaw(WISHLIST_KEY, payload.wishlist);
             }
             if (Array.isArray(payload.orders)) {
               Storage.setRaw(Storage.KEYS.ORDERS, payload.orders);
+              if ((localStorage.getItem(Storage.KEYS.ORDERS) || "") !== prevOrders) {
+                dataChanged = true;
+              }
             }
             if (Array.isArray(payload.users)) {
               Storage.setRaw(Storage.KEYS.USERS, payload.users);
@@ -182,18 +239,25 @@ window.HKStore = window.HKStore || {};
         if (HK.Cart && typeof HK.Cart.updateBadge === "function") {
           HK.Cart.updateBadge(false);
         }
+        if (HK.Features && typeof HK.Features.updateWishlistBadge === "function") {
+          HK.Features.updateWishlistBadge();
+        }
 
         MySQLClient.updateStatusBadge(true);
 
         if (typeof window !== "undefined" && typeof CustomEvent === "function") {
-          window.dispatchEvent(new CustomEvent("hkstore:mysql-synced", { detail: { online: true } }));
+          window.dispatchEvent(
+            new CustomEvent("hkstore:mysql-synced", {
+              detail: { online: true, changed: dataChanged, sessionChanged }
+            })
+          );
         }
 
         hydratePromise = null;
         return true;
       })();
 
-      MySQLClient.ready = hydratePromise;
+      MySQLClient.syncPromise = hydratePromise;
       return hydratePromise;
     },
 
@@ -599,8 +663,9 @@ window.HKStore = window.HKStore || {};
 
   HK.MySQL = MySQLClient;
 
-  // Tự động đồng bộ dữ liệu từ MySQL ngay khi nạp script
-  MySQLClient.ready = MySQLClient.hydrate();
+  // Chạy đồng bộ nền (non-blocking): UI hiển thị ngay lập tức từ cache localStorage, không bị khựng 5-10s
+  MySQLClient.ready = Promise.resolve(true);
+  MySQLClient.syncPromise = MySQLClient.hydrate();
 
   document.addEventListener("DOMContentLoaded", () => {
     MySQLClient.updateStatusBadge(MySQLClient.isOnline ? true : null);

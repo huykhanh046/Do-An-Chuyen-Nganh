@@ -67,6 +67,21 @@ window.HKStore = window.HKStore || {};
       if (HK.Chatbot && typeof HK.Chatbot.init === "function") {
         HK.Chatbot.init();
       }
+
+      if (!UI._mysqlSyncBound) {
+        UI._mysqlSyncBound = true;
+        window.addEventListener("hkstore:mysql-synced", (e) => {
+          if (e && e.detail && e.detail.sessionChanged) {
+            UI.renderHeader(activeNavKey);
+          }
+          if (HK.Cart && HK.Cart.updateBadge) {
+            HK.Cart.updateBadge(false);
+          }
+          if (HK.Features && typeof HK.Features.updateWishlistBadge === "function") {
+            HK.Features.updateWishlistBadge();
+          }
+        });
+      }
     },
 
     // Animation đếm số (CountingNumber - spring.number: cuộn mượt không vượt lố, hỗ trợ trình đọc màn hình)

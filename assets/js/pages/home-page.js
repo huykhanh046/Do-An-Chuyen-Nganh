@@ -19,6 +19,15 @@
     renderNewArrivals();
     renderLookbook();
     renderBestSellers();
+
+    // Khi dữ liệu MySQL chạy nền đồng bộ xong và có thay đổi, cập nhật lại danh sách sản phẩm mượt mà
+    window.addEventListener("hkstore:mysql-synced", (e) => {
+      if (e && e.detail && e.detail.changed) {
+        renderNewArrivals();
+        renderLookbook();
+        renderBestSellers();
+      }
+    });
   }
 
   // Hiệu ứng Animation lướt cuộn Parallax, thu phóng điện ảnh, vệt sáng & chiều sâu cho Hero Banner và Lookbook (Smooth Lerp 60fps)
