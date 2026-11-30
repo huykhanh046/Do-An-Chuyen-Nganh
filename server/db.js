@@ -8,6 +8,8 @@ const path = require("path");
 const fs = require("fs");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 
+const useSSL = String(process.env.DB_SSL || "").toLowerCase() === "true";
+
 const dbConfig = {
   host: process.env.DB_HOST || "localhost",
   port: parseInt(process.env.DB_PORT, 10) || 3306,
@@ -19,7 +21,8 @@ const dbConfig = {
   queueLimit: 0,
   charset: "utf8mb4",
   dateStrings: true,
-  multipleStatements: true
+  multipleStatements: true,
+  ...(useSSL ? { ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true } } : {})
 };
 
 let pool = null;
@@ -171,7 +174,8 @@ async function runSetupScript() {
     user: dbConfig.user,
     password: dbConfig.password,
     multipleStatements: true,
-    charset: "utf8mb4"
+    charset: "utf8mb4",
+    ...(useSSL ? { ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true } } : {})
   });
 
   try {
