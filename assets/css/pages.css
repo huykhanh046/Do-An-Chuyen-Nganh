@@ -1997,6 +1997,50 @@
   margin-left: 4px;
 }
 
+/* Đồng bộ viền bo góc hiện đại cho trang Đăng ký (khớp với trang Đăng nhập) */
+.auth-register-card {
+  background-color: #FFFFFF;
+  border: 1px solid #ECECEC;
+  border-radius: 20px;
+  padding: 36px 34px;
+  box-shadow: 0 12px 32px rgba(17, 17, 17, 0.06);
+}
+
+.auth-register-card .form-control {
+  border: 1.5px solid #ECEDEC;
+  border-radius: 10px;
+  min-height: 48px;
+  padding: 11px 14px;
+  background-color: #FFFFFF;
+  transition: border-color var(--duration-color) var(--ease-color),
+              box-shadow var(--duration-color) var(--ease-color);
+}
+
+.auth-register-card textarea.form-control {
+  min-height: 86px;
+  border-radius: 10px;
+}
+
+.auth-register-card .form-control:focus {
+  border-color: #2D79F3;
+  box-shadow: 0 0 0 3px rgba(45, 121, 243, 0.12);
+}
+
+.auth-register-card .form-control.is-invalid,
+.auth-register-card .form-control[aria-invalid="true"] {
+  border-color: var(--color-danger);
+  background-color: #FFFBFB;
+}
+
+.auth-register-card .btn {
+  border-radius: 10px;
+}
+
+.auth-register-card .otp-digit,
+.auth-register-card .otp-target-box {
+  border-radius: 10px;
+}
+
 .demo-credentials-box {
   background-color: var(--color-bg);
   border: 1px dashed var(--color-border-dark);
