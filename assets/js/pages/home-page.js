@@ -21,7 +21,7 @@
     renderBestSellers();
   }
 
-  // Hiệu ứng Animation thu phóng nhẹ & lướt theo nhịp cuộn trang bằng nội suy quán tính (Smooth Lerp 60fps)
+  // Hiệu ứng Animation lướt cuộn Parallax, thu phóng điện ảnh, vệt sáng & chiều sâu cho Hero Banner và Lookbook (Smooth Lerp 60fps)
   function initHeroScrollAnimation() {
     const heroBanner = document.querySelector(".hero-banner");
     const heroImg = document.querySelector(".hero-banner-img");
@@ -34,39 +34,120 @@
       window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReducedMotion) return;
 
+    const canHover =
+      window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    // 1. Hiệu ứng mở màn rèm Editorial cho ảnh Lookbook khi cuộn tới
+    if (lookbookWrap) {
+      lookbookWrap.classList.add("lookbook-reveal-ready");
+      if ("IntersectionObserver" in window) {
+        const lookbookObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                lookbookWrap.classList.add("is-in-view");
+                lookbookObserver.unobserve(lookbookWrap);
+              }
+            });
+          },
+          { rootMargin: "0px 0px -10% 0px", threshold: 0.12 }
+        );
+        lookbookObserver.observe(lookbookWrap);
+      } else {
+        lookbookWrap.classList.add("is-in-view");
+      }
+    }
+
     let targetScroll = window.scrollY || window.pageYOffset || 0;
     let currentScroll = targetScroll;
     let rafId = null;
 
-    // Hiệu ứng thu phóng nhẹ khi vừa mở trang (từ 1.035 về 1.0)
-    let introScaleOffset = 0.035;
+    // Nhịp thu phóng mở màn mượt mà cho Hero Banner (1.105 -> 1.03)
+    let introScaleOffset = 0.075;
+
+    // Nội suy chuột chiều sâu (Desktop Pointer Micro-Parallax)
+    const heroPtr = { tx: 0, ty: 0, cx: 0, cy: 0 };
+    const lookbookPtr = { tx: 0, ty: 0, cx: 0, cy: 0 };
+
+    function requestTick() {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(animateFrame);
+      }
+    }
+
+    if (canHover && heroBanner) {
+      heroBanner.addEventListener("pointermove", (e) => {
+        const rect = heroBanner.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        heroPtr.tx = -nx * 18;
+        heroPtr.ty = -ny * 10;
+        requestTick();
+      });
+      heroBanner.addEventListener("pointerleave", () => {
+        heroPtr.tx = 0;
+        heroPtr.ty = 0;
+        requestTick();
+      });
+    }
+
+    if (canHover && lookbookWrap) {
+      lookbookWrap.addEventListener("pointermove", (e) => {
+        const rect = lookbookWrap.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        lookbookPtr.tx = -nx * 18;
+        lookbookPtr.ty = -ny * 14;
+        requestTick();
+      });
+      lookbookWrap.addEventListener("pointerleave", () => {
+        lookbookPtr.tx = 0;
+        lookbookPtr.ty = 0;
+        requestTick();
+      });
+    }
 
     function animateFrame() {
-      // Nội suy mượt (Lerp damping) tạo cảm giác lướt êm theo nhịp tay cuộn
-      const diff = targetScroll - currentScroll;
-      currentScroll += diff * 0.085;
+      // Nội suy mượt (Lerp damping) tạo cảm giác lướt êm có quán tính theo nhịp tay cuộn
+      const scrollDiff = targetScroll - currentScroll;
+      currentScroll += scrollDiff * 0.09;
 
-      // Giảm dần độ thu phóng mở màn về 0 một cách mượt mà
+      // Nội suy con trỏ mượt cho chiều sâu hover
+      heroPtr.cx += (heroPtr.tx - heroPtr.cx) * 0.08;
+      heroPtr.cy += (heroPtr.ty - heroPtr.cy) * 0.08;
+      lookbookPtr.cx += (lookbookPtr.tx - lookbookPtr.cx) * 0.08;
+      lookbookPtr.cy += (lookbookPtr.ty - lookbookPtr.cy) * 0.08;
+
+      // Giảm dần độ thu phóng mở màn về 0
       if (introScaleOffset > 0.0002) {
-        introScaleOffset *= 0.94;
+        introScaleOffset *= 0.935;
       } else {
         introScaleOffset = 0;
       }
 
       // 1. Animation cho Hero Banner chính
       if (heroBanner && heroImg) {
-        const bannerHeight = heroBanner.offsetHeight || 660;
-        const clampedScroll = Math.max(0, Math.min(currentScroll, bannerHeight * 1.4));
+        const bannerHeight = heroBanner.offsetHeight || 640;
+        const clampedScroll = Math.max(0, Math.min(currentScroll, bannerHeight * 1.45));
         const progress = Math.min(clampedScroll / bannerHeight, 1);
 
-        // Dịch chuyển lướt nhẹ theo chiều dọc (Parallax êm) + Thu phóng nhẹ nhàng (1.0 -> 1.055)
-        const translateY = clampedScroll * 0.16;
-        const scale = 1 + progress * 0.055 + introScaleOffset;
+        // Parallax lướt dọc sâu + thu phóng điện ảnh (1.03 -> 1.15) + micro-parallax theo chuột
+        const translateY = clampedScroll * 0.28 + heroPtr.cy;
+        const translateX = heroPtr.cx;
+        const scale = 1.03 + progress * 0.12 + introScaleOffset;
 
-        heroImg.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        heroImg.style.transform = `translate3d(${translateX.toFixed(2)}px, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+
+        // Màn chiều sâu đậm dần & vệt sáng trượt chéo theo nhịp cuộn
+        const veilOpacity = 0.06 + progress * 0.44;
+        const sheenX = -40 + progress * 165;
+        heroBanner.style.setProperty("--hero-veil-opacity", veilOpacity.toFixed(3));
+        heroBanner.style.setProperty("--hero-sheen-x", `${sheenX.toFixed(1)}%`);
       }
 
-      // 2. Animation cho ảnh Lookbook 4K (thu phóng nhẹ & lướt êm theo nhịp cuộn)
+      // 2. Animation cho ảnh Lookbook (lướt dọc sâu, thu phóng điện ảnh & vệt sáng trượt)
       if (lookbookWrap && lookbookImg) {
         const actualScroll = window.scrollY || window.pageYOffset || 0;
         const rect = lookbookWrap.getBoundingClientRect();
@@ -74,38 +155,51 @@
         const wrapHeight = rect.height || 560;
         const vh = window.innerHeight || 800;
 
-        // Tính tiến trình cuộn qua vùng Lookbook theo vị trí nội suy mượt currentScroll (0 -> 1)
+        // Tiến trình cuộn qua vùng Lookbook theo vị trí nội suy mượt currentScroll (0 -> 1)
         const totalTravel = vh + wrapHeight;
         const rawProgress = (currentScroll + vh - wrapDocTop) / (totalTravel || 1);
         const lookbookProgress = Math.max(0, Math.min(rawProgress, 1));
 
-        // Trượt dọc nhẹ nhàng (-14px -> +14px) kết hợp thu phóng tinh tế (1.045 -> 1.095)
-        const lookbookTranslateY = (lookbookProgress - 0.5) * 28;
-        const lookbookScale = 1.045 + lookbookProgress * 0.05;
+        // Trượt dọc mượt mà (-44px -> +44px) + thu phóng tinh tế (1.14 -> 1.23) + micro-parallax chuột
+        const lookbookTranslateY = (lookbookProgress - 0.5) * 88 + lookbookPtr.cy;
+        const lookbookTranslateX = lookbookPtr.cx;
+        const lookbookScale = 1.14 + lookbookProgress * 0.09;
 
-        lookbookImg.style.transform = `translate3d(0, ${lookbookTranslateY.toFixed(2)}px, 0) scale(${lookbookScale.toFixed(4)})`;
+        lookbookImg.style.transform = `translate3d(${lookbookTranslateX.toFixed(2)}px, ${lookbookTranslateY.toFixed(2)}px, 0) scale(${lookbookScale.toFixed(4)})`;
+
+        // Vệt sáng Editorial trượt ngang ảnh theo nhịp cuộn
+        const lookbookSheenX = -45 + lookbookProgress * 175;
+        lookbookWrap.style.setProperty("--lookbook-sheen-x", `${lookbookSheenX.toFixed(1)}%`);
       }
 
-      if (Math.abs(diff) > 0.15 || introScaleOffset > 0) {
+      const ptrMoving =
+        Math.abs(heroPtr.tx - heroPtr.cx) > 0.08 ||
+        Math.abs(heroPtr.ty - heroPtr.cy) > 0.08 ||
+        Math.abs(lookbookPtr.tx - lookbookPtr.cx) > 0.08 ||
+        Math.abs(lookbookPtr.ty - lookbookPtr.cy) > 0.08;
+
+      if (Math.abs(scrollDiff) > 0.15 || introScaleOffset > 0 || ptrMoving) {
         rafId = window.requestAnimationFrame(animateFrame);
       } else {
         currentScroll = targetScroll;
+        heroPtr.cx = heroPtr.tx;
+        heroPtr.cy = heroPtr.ty;
+        lookbookPtr.cx = lookbookPtr.tx;
+        lookbookPtr.cy = lookbookPtr.ty;
         rafId = null;
       }
     }
 
     function onScroll() {
       targetScroll = window.scrollY || window.pageYOffset || 0;
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(animateFrame);
-      }
+      requestTick();
     }
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
 
     // Khởi chạy nhịp mở màn ngay khi tải trang
-    rafId = window.requestAnimationFrame(animateFrame);
+    requestTick();
   }
 
   // Render thẻ sản phẩm HTML (Sử dụng chuẩn Design DNA dùng chung từ UI.renderProductCard)

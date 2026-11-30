@@ -14,10 +14,44 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  background-image: url("https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/Group-photo-editorial.jpg?w=3840&q=100");
-  background-size: cover;
-  background-position: center 48%;
-  background-repeat: no-repeat;
+  isolation: isolate;
+  --hero-veil-opacity: 0.06;
+  --hero-sheen-x: -40%;
+}
+
+/* Lớp ánh sáng lướt chéo tinh tế theo nhịp cuộn trang */
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(255, 255, 255, 0.04) 54%,
+    transparent 64%
+  );
+  transform: translate3d(var(--hero-sheen-x), 0, 0);
+  pointer-events: none;
+  z-index: 2;
+  will-change: transform;
+}
+
+/* Màn chiều sâu đậm dần khi cuộn rời Hero Banner */
+.hero-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(10, 10, 10, 0.1) 0%,
+    rgba(10, 10, 10, 0.42) 60%,
+    rgba(10, 10, 10, 0.85) 100%
+  );
+  opacity: var(--hero-veil-opacity);
+  pointer-events: none;
+  z-index: 3;
+  will-change: opacity;
 }
 
 .hero-banner-img {
@@ -27,10 +61,20 @@
   object-position: center 48%;
   display: block;
   image-rendering: -webkit-optimize-contrast;
-  will-change: transform;
+  will-change: transform, opacity;
   transform-origin: center center;
-  transform: translate3d(0, 0, 0) scale(1.035);
+  transform: translate3d(0, 0, 0) scale(1.1);
   backface-visibility: hidden;
+  animation: heroImgFadeIn 780ms var(--ease-out) both;
+}
+
+@keyframes heroImgFadeIn {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .hero-content {
@@ -350,8 +394,70 @@
   position: relative;
   border-radius: var(--radius-md);
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   background-color: #1A1A18;
+  isolation: isolate;
+  --lookbook-sheen-x: -45%;
+  box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.65);
+  transition: box-shadow 420ms var(--ease-out),
+              border-color 320ms var(--ease-out);
+}
+
+/* Hiệu ứng mở màn rèm Editorial khi cuộn tới Lookbook */
+.lookbook-image-wrap.lookbook-reveal-ready {
+  opacity: 0;
+  transform: translate3d(0, 32px, 0) scale(0.97);
+  clip-path: inset(12% 0 0 0 round var(--radius-md));
+  transition: opacity 720ms var(--ease-out),
+              transform 840ms var(--ease-drawer),
+              clip-path 880ms var(--ease-drawer),
+              box-shadow 420ms var(--ease-out),
+              border-color 320ms var(--ease-out);
+}
+
+.lookbook-image-wrap.lookbook-reveal-ready.is-in-view {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  clip-path: inset(0 0 0 0 round var(--radius-md));
+}
+
+/* Lớp phủ chiều sâu nhẹ ở viền ảnh Lookbook */
+.lookbook-image-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 56%,
+    rgba(0, 0, 0, 0.34) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Vệt sáng Editorial trượt mượt theo nhịp cuộn qua ảnh Lookbook */
+.lookbook-image-wrap::after {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.16) 49%,
+    rgba(255, 255, 255, 0.04) 56%,
+    transparent 66%
+  );
+  transform: translate3d(var(--lookbook-sheen-x), 0, 0);
+  pointer-events: none;
+  z-index: 3;
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lookbook-image-wrap:hover {
+    border-color: rgba(255, 255, 255, 0.28);
+    box-shadow: 0 28px 60px -16px rgba(0, 0, 0, 0.8);
+  }
 }
 
 .lookbook-banner-img {
@@ -363,8 +469,31 @@
   image-rendering: -webkit-optimize-contrast;
   will-change: transform;
   transform-origin: center center;
-  transform: translate3d(0, 0, 0) scale(1.045);
+  transform: translate3d(0, -40px, 0) scale(1.14);
   backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-banner::before,
+  .lookbook-image-wrap::after {
+    display: none;
+  }
+
+  .hero-banner-img {
+    animation: none;
+    transform: none !important;
+  }
+
+  .lookbook-image-wrap.lookbook-reveal-ready {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    transition: none;
+  }
+
+  .lookbook-banner-img {
+    transform: none !important;
+  }
 }
 
 .lookbook-model-caption {
