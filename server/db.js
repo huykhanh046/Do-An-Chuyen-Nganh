@@ -186,9 +186,71 @@ async function ensureCmsTables() {
   if (!bCount[0] || Number(bCount[0].cnt) === 0) {
     await currentPool.query(
       `INSERT INTO cms_banners (position, title, subtitle, image_url, link_url, cta_text, is_active, sort_order) VALUES
-       ('hero_banner', 'HK STORE EDITORIAL COLLECTION', 'Bộ sưu tập Streetwear tối giản mới nhất 2026', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/Group-photo-editorial.jpg?w=3840&q=100', 'products.html', 'Khám phá ngay', 1, 1),
-       ('lookbook', 'CITY WANDERER LOOKBOOK', 'Gợi ý bản phối nhiều lớp (Layering) đề cao sự phóng khoáng trong từng chuyển động: kết hợp áo khoác form Boxy, áo thun Cotton Heavyweight và quần ống rộng giúp tôn tỉ lệ cơ thể và thoải mái suốt ngày dài.', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg?w=3840&q=100', 'products.html', 'Khám phá trọn bộ sưu tập', 1, 1)`
+       ('hero_banner', 'HK STORE EDITORIAL COLLECTION', 'Bộ sưu tập Streetwear tối giản mới nhất 2026', 'assets/images/hero-streetwear-1.jpg', 'products.html', 'Khám phá ngay', 1, 1),
+       ('lookbook', 'CITY WANDERER LOOKBOOK', 'Gợi ý bản phối nhiều lớp (Layering) đề cao sự phóng khoáng trong từng chuyển động: kết hợp áo khoác form Boxy, áo thun Cotton Heavyweight và quần ống rộng giúp tôn tỉ lệ cơ thể và thoải mái suốt ngày dài.', 'assets/images/lookbook-streetwear.jpg', 'products.html', 'Khám phá trọn bộ sưu tập', 1, 1)`
     );
+  }
+
+  // Tự động khắc phục các link imgix.net sandbox đã hết hạn (HTTP 402) trong CSDL sang ảnh hoạt động ổn định
+  try {
+    await currentPool.query(
+      "UPDATE cms_banners SET image_url = 'assets/images/hero-streetwear-1.jpg' WHERE position = 'hero_banner' AND image_url LIKE '%6ae2d7c9faf5cc20900f415a.imgix.net%'"
+    );
+    await currentPool.query(
+      "UPDATE cms_banners SET image_url = 'assets/images/lookbook-streetwear.jpg' WHERE position = 'lookbook' AND image_url LIKE '%6ae2d7c9faf5cc20900f415a.imgix.net%'"
+    );
+
+    const productImageFixes = [
+      {
+        id: 1,
+        thumb: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+        gallery: JSON.stringify([
+          "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+          "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=900&q=85"
+        ])
+      },
+      {
+        id: 3,
+        thumb: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=900&q=85",
+        gallery: JSON.stringify([
+          "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=900&q=85",
+          "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=900&q=85"
+        ])
+      },
+      {
+        id: 4,
+        thumb: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85",
+        gallery: JSON.stringify([
+          "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85",
+          "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=900&q=85"
+        ])
+      },
+      {
+        id: 5,
+        thumb: "https://images.unsplash.com/photo-1542272604-787c3835535d?w=900&q=85",
+        gallery: JSON.stringify([
+          "https://images.unsplash.com/photo-1542272604-787c3835535d?w=900&q=85",
+          "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=900&q=85"
+        ])
+      }
+    ];
+
+    for (const fix of productImageFixes) {
+      await currentPool.query(
+        "UPDATE products SET thumbnail_url = ?, images_json = ? WHERE id = ? AND (thumbnail_url LIKE '%6ae2d7c9faf5cc20900f415a.imgix.net%' OR images_json LIKE '%6ae2d7c9faf5cc20900f415a.imgix.net%')",
+        [fix.thumb, fix.gallery, fix.id]
+      );
+      await currentPool.query(
+        "UPDATE product_variants SET variant_image_url = ? WHERE product_id = ? AND variant_image_url LIKE '%6ae2d7c9faf5cc20900f415a.imgix.net%'",
+        [fix.thumb, fix.id]
+      );
+      await currentPool.query(
+        "UPDATE order_items SET image_snapshot = ? WHERE product_id = ? AND image_snapshot LIKE '%6ae2d7c9faf5cc20900f415a.imgix.net%'",
+        [fix.thumb, fix.id]
+      );
+    }
+  } catch (migErr) {
+    console.error("[MySQL] Image URL auto-repair warning:", migErr.message);
   }
 }
 

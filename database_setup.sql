@@ -297,11 +297,11 @@ INSERT INTO `categories` (`id`, `name`, `slug`, `description`, `parent_id`) VALU
 
 -- 4. Nạp sản phẩm products (8 sản phẩm Streetwear thực tế phủ đủ 5 danh mục)
 INSERT INTO `products` (`id`, `category_id`, `name`, `slug`, `badge`, `description`, `base_price`, `original_price`, `material`, `fit`, `thumbnail_url`, `images_json`, `rating`, `review_count`, `is_active`, `created_at`) VALUES
-(1, 1, 'Áo Thun Boxy Heavyweight Minimalist', 'ao-thun-boxy-heavyweight-minimalist', 'Mới', 'Chất vải 100% Cotton định lượng 260gsm dày dặn, form dáng Boxy tôn dáng, bo cổ dệt 3cm không bai dão sau nhiều lần giặt.', 350000, NULL, '100% Cotton 260gsm', 'Boxy Oversize', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01RhOyGV1pvKazoF0FF_!!2211437675422.webp', '["https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01RhOyGV1pvKazoF0FF_!!2211437675422.webp","https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01wy9qx31pvKaypdPOn_!!2211437675422.webp"]', 5.0, 2, 1, '2026-11-08 09:19:05'),
+(1, 1, 'Áo Thun Boxy Heavyweight Minimalist', 'ao-thun-boxy-heavyweight-minimalist', 'Mới', 'Chất vải 100% Cotton định lượng 260gsm dày dặn, form dáng Boxy tôn dáng, bo cổ dệt 3cm không bai dão sau nhiều lần giặt.', 350000, NULL, '100% Cotton 260gsm', 'Boxy Oversize', 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85', '["https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85","https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=900&q=85"]', 5.0, 2, 1, '2026-11-08 09:19:05'),
 (2, 1, 'Áo Thun Acid Wash Vintage Graphic', 'ao-thun-acid-wash-vintage-graphic', 'Bán chạy', 'Hiệu ứng wash loang xám cổ điển phong cách Grunge đường phố, in lụa thủ công sắc nét bền bỉ.', 390000, 450000, 'Cotton Compact 250gsm', 'Oversize Fit', 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&q=80', '["https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&q=80"]', 4.9, 1, 1, '2026-11-07 09:19:05'),
-(3, 4, 'Áo Khoác Bomber Varsity Phối Tay Da', 'ao-khoac-bomber-varsity-phoi-tay-da', 'Bán chạy', 'Thân dạ ép Hàn Quốc giữ nhiệt tối đa, phối tay da PU cao cấp chống nứt, cúc bấm kim loại đúc nguyên khối cá tính.', 850000, NULL, 'Dạ ép Hàn Quốc & Da PU', 'Boxy Oversize', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/O1CN011RX7QH1pvKYVMc63m_!!2211437675422.webp', '["https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/O1CN011RX7QH1pvKYVMc63m_!!2211437675422.webp","https://6ae2d7c9faf5cc20900f415a.imgix.net/images1/O1CN018uJxB01pvKZXS5KkF_!!2211437675422.webp"]', 5.0, 1, 1, '2026-11-08 09:13:10'),
-(4, 2, 'Áo Hoodie Zip Nỉ Bông Boxy Fit', 'ao-hoodie-zip-ni-bong-boxy-fit', 'Mới', 'Nỉ chân cua cào bông mềm mịn, khóa kéo zip 2 chiều tiện lợi tạo kiểu, mũ 2 lớp đứng form giữ ấm mùa đông.', 550000, NULL, 'Nỉ bông Cotton 380gsm', 'Boxy Oversize', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01ESr5I61pvKacPdlUo_!!2211437675422.webp', '["https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01ESr5I61pvKacPdlUo_!!2211437675422.webp","https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&q=80"]', 5.0, 1, 1, '2026-11-08 09:23:00'),
-(5, 3, 'Quần Jean Baggy Rách Gối Xanh Nhạt', 'quan-jean-baggy-rach-goi-xanh-nhat', 'Giảm giá', 'Denim 14oz không co giãn giữ form suông rộng, wash màu vintage kết hợp rách gối nhẹ tạo điểm nhấn năng động.', 380000, 450000, 'Denim 100% Cotton 14oz', 'Baggy Ống Suông', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01pvbNPp1pvKZ3SqDAO_!!2211437675422.webp', '["https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01pvbNPp1pvKZ3SqDAO_!!2211437675422.webp","https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01PZifYV1pvKZ42qR2l_!!2211437675422.webp"]', 4.9, 1, 1, '2026-11-08 09:21:10'),
+(3, 4, 'Áo Khoác Bomber Varsity Phối Tay Da', 'ao-khoac-bomber-varsity-phoi-tay-da', 'Bán chạy', 'Thân dạ ép Hàn Quốc giữ nhiệt tối đa, phối tay da PU cao cấp chống nứt, cúc bấm kim loại đúc nguyên khối cá tính.', 850000, NULL, 'Dạ ép Hàn Quốc & Da PU', 'Boxy Oversize', 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=900&q=85', '["https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=900&q=85","https://images.unsplash.com/photo-1551028719-00167b16eac5?w=900&q=85"]', 5.0, 1, 1, '2026-11-08 09:13:10'),
+(4, 2, 'Áo Hoodie Zip Nỉ Bông Boxy Fit', 'ao-hoodie-zip-ni-bong-boxy-fit', 'Mới', 'Nỉ chân cua cào bông mềm mịn, khóa kéo zip 2 chiều tiện lợi tạo kiểu, mũ 2 lớp đứng form giữ ấm mùa đông.', 550000, NULL, 'Nỉ bông Cotton 380gsm', 'Boxy Oversize', 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85', '["https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85","https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&q=80"]', 5.0, 1, 1, '2026-11-08 09:23:00'),
+(5, 3, 'Quần Jean Baggy Rách Gối Xanh Nhạt', 'quan-jean-baggy-rach-goi-xanh-nhat', 'Giảm giá', 'Denim 14oz không co giãn giữ form suông rộng, wash màu vintage kết hợp rách gối nhẹ tạo điểm nhấn năng động.', 380000, 450000, 'Denim 100% Cotton 14oz', 'Baggy Ống Suông', 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=900&q=85', '["https://images.unsplash.com/photo-1542272604-787c3835535d?w=900&q=85","https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=900&q=85"]', 4.9, 1, 1, '2026-11-08 09:21:10'),
 (6, 3, 'Quần Cargo Pants 6 Túi Ống Suông', 'quan-cargo-pants-6-tui-ong-suong', 'Bán chạy', 'Vải Kaki Cotton chéo dày dặn đứng dáng, 6 túi nắp gập tiện dụng đựng điện thoại, ví tiền và phụ kiện.', 450000, NULL, 'Kaki Cotton chéo cao cấp', 'Wide Cargo Fit', 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=80', '["https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=80"]', 4.8, 0, 1, '2026-11-06 10:00:00'),
 (7, 5, 'Nón Lưỡi Trai Washed Denim Cap', 'non-luoi-trai-washed-denim-cap', NULL, 'Chất liệu Denim giặt wash xước bụi bặm, khóa cài đồng dập logo chìm, form nón ôm đầu thoải mái.', 190000, NULL, 'Washed Denim Canvas', 'Free Size', 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=800&q=80', '["https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=800&q=80"]', 5.0, 0, 1, '2026-11-05 10:00:00'),
 (8, 5, 'Túi Đeo Chéo Mini Crossbody Bag', 'tui-deo-cheo-mini-crossbody-bag', 'Mới', 'Vải Cordura trượt nước chống bám bụi, nhiều ngăn tiện lợi với khóa kéo chống nước YKK độ bền cao.', 280000, NULL, 'Cordura 1000D Trượt nước', 'Compact Utility', 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=80', '["https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=80"]', 4.9, 0, 1, '2026-11-04 10:00:00');
@@ -309,27 +309,27 @@ INSERT INTO `products` (`id`, `category_id`, `name`, `slug`, `badge`, `descripti
 -- 5. Nạp biến thể chi tiết product_variants (20 biến thể gắn SKU, size, màu, mã màu HEX, giá và tồn kho)
 INSERT INTO `product_variants` (`id`, `product_id`, `sku`, `size`, `color`, `color_code`, `price`, `stock_quantity`, `image_url`) VALUES
 -- Sản phẩm 1: Áo Thun Boxy Heavyweight
-(1, 1, 'AT-BOXY-BLK-M', 'M', 'Đen', '#111111', 350000, 45, 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01RhOyGV1pvKazoF0FF_!!2211437675422.webp'),
-(2, 1, 'AT-BOXY-BLK-L', 'L', 'Đen', '#111111', 350000, 30, 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01RhOyGV1pvKazoF0FF_!!2211437675422.webp'),
-(3, 1, 'AT-BOXY-NVY-L', 'L', 'Xanh Than', '#003366', 350000, 25, 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01wy9qx31pvKaypdPOn_!!2211437675422.webp'),
+(1, 1, 'AT-BOXY-BLK-M', 'M', 'Đen', '#111111', 350000, 45, 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85'),
+(2, 1, 'AT-BOXY-BLK-L', 'L', 'Đen', '#111111', 350000, 30, 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85'),
+(3, 1, 'AT-BOXY-NVY-L', 'L', 'Xanh Than', '#003366', 350000, 25, 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=900&q=85'),
 
 -- Sản phẩm 2: Áo Thun Acid Wash
 (4, 2, 'AT-ACID-GRY-M', 'M', 'Xám Wash', '#6E7278', 390000, 20, 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&q=80'),
 (5, 2, 'AT-ACID-GRY-L', 'L', 'Xám Wash', '#6E7278', 390000, 15, 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&q=80'),
 
 -- Sản phẩm 3: Áo Khoác Bomber Varsity
-(6, 3, 'AK-VARSITY-BLK-L', 'L', 'Đen', '#111111', 850000, 12, 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/O1CN011RX7QH1pvKYVMc63m_!!2211437675422.webp'),
-(7, 3, 'AK-VARSITY-BLK-XL', 'XL', 'Đen', '#111111', 850000, 8, 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/O1CN011RX7QH1pvKYVMc63m_!!2211437675422.webp'),
-(8, 3, 'AK-VARSITY-GRN-L', 'L', 'Xanh Rêu', '#3D5245', 850000, 4, 'https://6ae2d7c9faf5cc20900f415a.imgix.net/images1/O1CN018uJxB01pvKZXS5KkF_!!2211437675422.webp'),
+(6, 3, 'AK-VARSITY-BLK-L', 'L', 'Đen', '#111111', 850000, 12, 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=900&q=85'),
+(7, 3, 'AK-VARSITY-BLK-XL', 'XL', 'Đen', '#111111', 850000, 8, 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=900&q=85'),
+(8, 3, 'AK-VARSITY-GRN-L', 'L', 'Xanh Rêu', '#3D5245', 850000, 4, 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=900&q=85'),
 
 -- Sản phẩm 4: Áo Hoodie Zip Nỉ Bông
-(9, 4, 'HD-ZIP-BLK-M', 'M', 'Đen', '#111111', 550000, 22, 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01ESr5I61pvKacPdlUo_!!2211437675422.webp'),
-(10, 4, 'HD-ZIP-BLK-L', 'L', 'Đen', '#111111', 550000, 18, 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01ESr5I61pvKacPdlUo_!!2211437675422.webp'),
+(9, 4, 'HD-ZIP-BLK-M', 'M', 'Đen', '#111111', 550000, 22, 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85'),
+(10, 4, 'HD-ZIP-BLK-L', 'L', 'Đen', '#111111', 550000, 18, 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85'),
 (11, 4, 'HD-ZIP-GRY-L', 'L', 'Xám Chuột', '#C0C0C0', 550000, 14, 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&q=80'),
 
 -- Sản phẩm 5: Quần Jean Baggy
-(12, 5, 'QJ-BAGGY-BLU-M', 'M', 'Xanh Nhạt', '#66CCFF', 380000, 35, 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01pvbNPp1pvKZ3SqDAO_!!2211437675422.webp'),
-(13, 5, 'QJ-BAGGY-BLU-L', 'L', 'Xanh Nhạt', '#66CCFF', 380000, 40, 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01pvbNPp1pvKZ3SqDAO_!!2211437675422.webp'),
+(12, 5, 'QJ-BAGGY-BLU-M', 'M', 'Xanh Nhạt', '#66CCFF', 380000, 35, 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=900&q=85'),
+(13, 5, 'QJ-BAGGY-BLU-L', 'L', 'Xanh Nhạt', '#66CCFF', 380000, 40, 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=900&q=85'),
 
 -- Sản phẩm 6: Quần Cargo Pants 6 Túi
 (14, 6, 'QC-CARGO-BLK-M', 'M', 'Đen', '#111111', 450000, 25, 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=80'),
@@ -361,15 +361,15 @@ INSERT INTO `orders` (`id`, `order_code`, `user_id`, `customer_name`, `customer_
 -- 8. Nạp chi tiết sản phẩm đơn hàng order_items (Khớp 100% với subtotal của bảng orders)
 INSERT INTO `order_items` (`id`, `order_id`, `product_id`, `variant_id`, `product_name_snapshot`, `variant_info_snapshot`, `sku_snapshot`, `size_snapshot`, `color_name_snapshot`, `image_snapshot`, `quantity`, `unit_price`, `line_total`, `created_at`) VALUES
 -- Đơn 1: 2 x 350,000 = 700,000 VNĐ
-(1, 1, 1, 1, 'Áo Thun Boxy Heavyweight Minimalist', 'SKU: AT-BOXY-BLK-M | Size: M | Màu: Đen', 'AT-BOXY-BLK-M', 'M', 'Đen', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01RhOyGV1pvKazoF0FF_!!2211437675422.webp', 2, 350000, 700000, '2026-11-01 08:30:00'),
+(1, 1, 1, 1, 'Áo Thun Boxy Heavyweight Minimalist', 'SKU: AT-BOXY-BLK-M | Size: M | Màu: Đen', 'AT-BOXY-BLK-M', 'M', 'Đen', 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85', 2, 350000, 700000, '2026-11-01 08:30:00'),
 -- Đơn 2: 390,000 + 190,000 = 580,000 VNĐ
 (2, 2, 2, 4, 'Áo Thun Acid Wash Vintage Graphic', 'SKU: AT-ACID-GRY-M | Size: M | Màu: Xám Wash', 'AT-ACID-GRY-M', 'M', 'Xám Wash', 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&q=80', 1, 390000, 390000, '2026-11-02 10:15:00'),
 (3, 2, 7, 17, 'Nón Lưỡi Trai Washed Denim Cap', 'SKU: PK-CAP-BLK-ONESIZE | Size: One size | Màu: Đen', 'PK-CAP-BLK-ONESIZE', 'One size', 'Đen', 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=800&q=80', 1, 190000, 190000, '2026-11-02 10:15:00'),
 -- Đơn 3: 850,000 + 380,000 = 1,230,000 VNĐ
-(4, 3, 3, 6, 'Áo Khoác Bomber Varsity Phối Tay Da', 'SKU: AK-VARSITY-BLK-L | Size: L | Màu: Đen', 'AK-VARSITY-BLK-L', 'L', 'Đen', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/O1CN011RX7QH1pvKYVMc63m_!!2211437675422.webp', 1, 850000, 850000, '2026-11-03 14:00:00'),
-(5, 3, 5, 13, 'Quần Jean Baggy Rách Gối Xanh Nhạt', 'SKU: QJ-BAGGY-BLU-L | Size: L | Màu: Xanh Nhạt', 'QJ-BAGGY-BLU-L', 'L', 'Xanh Nhạt', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01pvbNPp1pvKZ3SqDAO_!!2211437675422.webp', 1, 380000, 380000, '2026-11-03 14:00:00'),
+(4, 3, 3, 6, 'Áo Khoác Bomber Varsity Phối Tay Da', 'SKU: AK-VARSITY-BLK-L | Size: L | Màu: Đen', 'AK-VARSITY-BLK-L', 'L', 'Đen', 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=900&q=85', 1, 850000, 850000, '2026-11-03 14:00:00'),
+(5, 3, 5, 13, 'Quần Jean Baggy Rách Gối Xanh Nhạt', 'SKU: QJ-BAGGY-BLU-L | Size: L | Màu: Xanh Nhạt', 'QJ-BAGGY-BLU-L', 'L', 'Xanh Nhạt', 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=900&q=85', 1, 380000, 380000, '2026-11-03 14:00:00'),
 -- Đơn 4: 550,000 + 280,000 = 830,000 VNĐ
-(6, 4, 4, 10, 'Áo Hoodie Zip Nỉ Bông Boxy Fit', 'SKU: HD-ZIP-BLK-L | Size: L | Màu: Đen', 'HD-ZIP-BLK-L', 'L', 'Đen', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01ESr5I61pvKacPdlUo_!!2211437675422.webp', 1, 550000, 550000, '2026-11-04 16:20:00'),
+(6, 4, 4, 10, 'Áo Hoodie Zip Nỉ Bông Boxy Fit', 'SKU: HD-ZIP-BLK-L | Size: L | Màu: Đen', 'HD-ZIP-BLK-L', 'L', 'Đen', 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85', 1, 550000, 550000, '2026-11-04 16:20:00'),
 (7, 4, 8, 19, 'Túi Đeo Chéo Mini Crossbody Bag', 'SKU: PK-BAG-BLK-ONESIZE | Size: One size | Màu: Đen', 'PK-BAG-BLK-ONESIZE', 'One size', 'Đen', 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=80', 1, 280000, 280000, '2026-11-04 16:20:00'),
 -- Đơn 5: 1 x 450,000 = 450,000 VNĐ (+ Ship 30,000 = 480,000 VNĐ)
 (8, 5, 6, 15, 'Quần Cargo Pants 6 Túi Ống Suông', 'SKU: QC-CARGO-BLK-L | Size: L | Màu: Đen', 'QC-CARGO-BLK-L', 'L', 'Đen', 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=80', 1, 450000, 450000, '2026-11-05 09:10:00');
@@ -385,8 +385,8 @@ INSERT INTO `wishlists` (`id`, `user_id`, `product_id`, `created_at`) VALUES
 
 -- 11. Nạp cấu hình Banner & Lookbook mặc định (cms_banners)
 INSERT INTO `cms_banners` (`id`, `position`, `title`, `subtitle`, `image_url`, `link_url`, `cta_text`, `is_active`, `sort_order`) VALUES
-(1, 'hero_banner', 'HK STORE EDITORIAL COLLECTION', 'Bộ sưu tập Streetwear tối giản mới nhất 2026', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/Group-photo-editorial.jpg?w=3840&q=100', 'products.html', 'Khám phá ngay', 1, 1),
-(2, 'lookbook', 'CITY WANDERER LOOKBOOK', 'Gợi ý bản phối nhiều lớp (Layering) đề cao sự phóng khoáng trong từng chuyển động: kết hợp áo khoác form Boxy, áo thun Cotton Heavyweight và quần ống rộng giúp tôn tỉ lệ cơ thể và thoải mái suốt ngày dài.', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg?w=3840&q=100', 'products.html', 'Khám phá trọn bộ sưu tập', 1, 1);
+(1, 'hero_banner', 'HK STORE EDITORIAL COLLECTION', 'Bộ sưu tập Streetwear tối giản mới nhất 2026', 'assets/images/hero-streetwear-1.jpg', 'products.html', 'Khám phá ngay', 1, 1),
+(2, 'lookbook', 'CITY WANDERER LOOKBOOK', 'Gợi ý bản phối nhiều lớp (Layering) đề cao sự phóng khoáng trong từng chuyển động: kết hợp áo khoác form Boxy, áo thun Cotton Heavyweight và quần ống rộng giúp tôn tỉ lệ cơ thể và thoải mái suốt ngày dài.', 'assets/images/lookbook-streetwear.jpg', 'products.html', 'Khám phá trọn bộ sưu tập', 1, 1);
 
 -- ------------------------------------------------------------------------------
 -- PHẦN 5: BÁO CÁO TỔNG HỢP KIỂM ĐỊNH SAU KHI NẠP DỮ LIỆU (11 BẢNG)

@@ -17,7 +17,7 @@ window.HK_SEED_DATA = {
     "fit": "Boxy Oversize",
     "description": "",
     "images": [
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01ESr5I61pvKacPdlUo_!!2211437675422.webp"
+      "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85"
     ],
     "variants": [
       {
@@ -87,12 +87,12 @@ window.HK_SEED_DATA = {
     "fit": "Boxy Oversize",
     "description": "",
     "images": [
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01pvbNPp1pvKZ3SqDAO_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01PZifYV1pvKZ42qR2l_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN0196CZiw1pvKYxV1UK2_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN016fSkUQ1pvKZ36NUZ3_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01v70dFK1pvKZ2z6Cp2_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01GpsZCZ1pvKZ42ngY6_!!2211437675422.webp"
+      "https://images.unsplash.com/photo-1542272604-787c3835535d?w=900&q=85",
+      "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85"
     ],
     "variants": [
       {
@@ -138,12 +138,12 @@ window.HK_SEED_DATA = {
     "fit": "Boxy Oversize",
     "description": "",
     "images": [
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01RhOyGV1pvKazoF0FF_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01wy9qx31pvKaypdPOn_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01PdEq2n1pvKb31zx9W_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01DmsI1N1pvKb2N0My4_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01wbIpWh1pvKb30FDOy_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01nJjBCD1pvKb23tRVe_!!2211437675422.webp"
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85"
     ],
     "variants": [
       {
@@ -213,13 +213,13 @@ window.HK_SEED_DATA = {
     "fit": "Boxy Oversize",
     "description": "",
     "images": [
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/O1CN011RX7QH1pvKYVMc63m_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/images1/O1CN018uJxB01pvKZXS5KkF_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/images1/O1CN013gjQXd1pvKZXS4WrC_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/images1/O1CN01wh0apW1pvKZRcKZWj_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/images1/O1CN01cb752p1pvKYUt6LFd_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/images1/O1CN016hRme61pvKYWKbGlr_!!2211437675422.webp",
-      "https://6ae2d7c9faf5cc20900f415a.imgix.net/images1/O1CN01yu3u0E1pvKYYTN0Mc_!!2211437675422.webp"
+      "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=900&q=85",
+      "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85",
+      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85"
     ],
     "variants": [
       {
