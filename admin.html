@@ -47,6 +47,11 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>Dữ liệu Người dùng</span>
         </button>
+
+        <button type="button" class="admin-nav-item js-admin-nav-item" data-tab="cms">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+          <span>Nội dung CMS (Banner &amp; Blog)</span>
+        </button>
       </nav>
 
       <div class="admin-sidebar-footer">
@@ -324,6 +329,72 @@
             </div>
           </div>
         </section>
+
+        <!-- TAB 5: CMS QUẢN LÝ BANNER & BLOG -->
+        <section id="admin-pane-cms" class="js-admin-tab-content" style="display: none;">
+          <!-- Phần A: Quản lý Banner & Lookbook -->
+          <div class="admin-card" style="margin-bottom: var(--space-lg);">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Quản lý Banner &amp; Lookbook Trang chủ</h2>
+                <p style="font-size: 0.8rem; color: var(--color-muted); margin-top: 2px;">
+                  Thay đổi ảnh Hero Banner, Lookbook hoặc bật thanh thông báo chiến dịch ngay lập tức mà không cần sửa code.
+                </p>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="index.html" target="_blank" class="btn btn-secondary btn-sm">Xem Trang chủ &rarr;</a>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-cms-add-banner">+ Thêm Banner mới</button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Ảnh</th>
+                    <th>Vị trí</th>
+                    <th>Tiêu đề &amp; Đường dẫn</th>
+                    <th>Thứ tự</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-cms-banners"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Phần B: Quản lý Blog / Tạp chí Streetwear -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Quản lý Bài viết Blog &amp; Tạp chí</h2>
+                <p style="font-size: 0.8rem; color: var(--color-muted); margin-top: 2px;">
+                  Soạn thảo bài viết phối đồ, cẩm nang chọn size, lưu Bản nháp hoặc Xuất bản kèm sản phẩm gợi ý (Shop the Look).
+                </p>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="blog.html" target="_blank" class="btn btn-secondary btn-sm">Xem trang Blog &rarr;</a>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-cms-add-post">+ Viết bài Blog mới</button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Bài viết</th>
+                    <th>Chuyên mục</th>
+                    <th>Tác giả &amp; Ngày đăng</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-cms-posts"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   </div>
@@ -331,15 +402,16 @@
   <!-- Scripts -->
   <script src="assets/js/seed.js?v=20261110v15"></script>
   <script src="assets/js/storage.js?v=20261110v15"></script>
-  <script src="assets/js/mysql-client.js?v=20261201v1"></script>
+  <script src="assets/js/mysql-client.js?v=20261201v2"></script>
+  <script src="assets/js/cms.js?v=20261201v2"></script>
   <script src="assets/js/auth.js?v=20261110v15"></script>
   <script src="assets/js/email-service.js?v=20261110v15"></script>
   <script src="assets/js/media-storage.js?v=20261110v15"></script>
   <script src="assets/js/products.js?v=20261110v15"></script>
   <script src="assets/js/cart.js?v=20261110v15"></script>
   <script src="assets/js/orders.js?v=20261110v15"></script>
-  <script src="assets/js/ui.js?v=20261201v1"></script>
+  <script src="assets/js/ui.js?v=20261201v2"></script>
   <script src="assets/js/chatbot.js?v=20261110v15"></script>
-  <script src="assets/js/pages/admin-page.js?v=20261110v15"></script>
+  <script src="assets/js/pages/admin-page.js?v=20261201v2"></script>
 </body>
 </html>

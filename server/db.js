@@ -128,7 +128,7 @@ async function query(sql, params = []) {
 }
 
 /**
- * Lấy số lượng chi tiết tất cả 10 bảng trong MySQL
+ * Lấy số lượng chi tiết tất cả 12 bảng trong MySQL
  */
 async function getTableStats() {
   const currentPool = getPool();
@@ -142,7 +142,9 @@ async function getTableStats() {
     "orders",
     "order_items",
     "product_reviews",
-    "wishlists"
+    "wishlists",
+    "cms_banners",
+    "cms_posts"
   ];
 
   const stats = {};
@@ -155,6 +157,71 @@ async function getTableStats() {
     }
   }
   return stats;
+}
+
+/**
+ * Tự động khởi tạo 2 bảng CMS (cms_banners, cms_posts) & dữ liệu mẫu mặc định nếu chưa có
+ * Giúp triển khai liền mạch trên TiDB Cloud / Render / XAMPP mà không cần chạy tay SQL.
+ */
+async function ensureCmsTables() {
+  const currentPool = getPool();
+  await currentPool.query(`
+    CREATE TABLE IF NOT EXISTS \`cms_banners\` (
+      \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`position\` ENUM('hero_banner', 'lookbook', 'promo_bar') NOT NULL DEFAULT 'hero_banner',
+      \`title\` VARCHAR(200) NOT NULL,
+      \`subtitle\` VARCHAR(500) DEFAULT '',
+      \`image_url\` TEXT NOT NULL,
+      \`link_url\` VARCHAR(255) NOT NULL DEFAULT 'products.html',
+      \`cta_text\` VARCHAR(80) DEFAULT '',
+      \`is_active\` TINYINT(1) NOT NULL DEFAULT 1,
+      \`sort_order\` INT NOT NULL DEFAULT 0,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      INDEX \`idx_cms_banners_position_active\` (\`position\`, \`is_active\`, \`sort_order\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  await currentPool.query(`
+    CREATE TABLE IF NOT EXISTS \`cms_posts\` (
+      \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`slug\` VARCHAR(180) NOT NULL,
+      \`title\` VARCHAR(220) NOT NULL,
+      \`category\` VARCHAR(80) NOT NULL DEFAULT 'Phối đồ Streetwear',
+      \`cover_image\` TEXT NOT NULL,
+      \`excerpt\` TEXT NOT NULL,
+      \`content\` LONGTEXT NOT NULL,
+      \`related_product_ids\` TEXT DEFAULT NULL,
+      \`status\` ENUM('draft', 'published') NOT NULL DEFAULT 'published',
+      \`author_name\` VARCHAR(120) NOT NULL DEFAULT 'HK Store Editorial',
+      \`published_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      UNIQUE KEY \`uq_cms_posts_slug\` (\`slug\`),
+      INDEX \`idx_cms_posts_status_pub\` (\`status\`, \`published_at\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  const [bCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM cms_banners");
+  if (!bCount[0] || Number(bCount[0].cnt) === 0) {
+    await currentPool.query(
+      `INSERT INTO cms_banners (position, title, subtitle, image_url, link_url, cta_text, is_active, sort_order) VALUES
+       ('hero_banner', 'HK STORE EDITORIAL COLLECTION', 'Bộ sưu tập Streetwear tối giản mới nhất 2026', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/Group-photo-editorial.jpg?w=3840&q=100', 'products.html', 'Khám phá ngay', 1, 1),
+       ('lookbook', 'CITY WANDERER LOOKBOOK', 'Gợi ý bản phối nhiều lớp (Layering) đề cao sự phóng khoáng trong từng chuyển động: kết hợp áo khoác form Boxy, áo thun Cotton Heavyweight và quần ống rộng giúp tôn tỉ lệ cơ thể và thoải mái suốt ngày dài.', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg?w=3840&q=100', 'products.html', 'Khám phá trọn bộ sưu tập', 1, 1)`
+    );
+  }
+
+  const [pCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM cms_posts");
+  if (!pCount[0] || Number(pCount[0].cnt) === 0) {
+    await currentPool.query(
+      `INSERT INTO cms_posts (slug, title, category, cover_image, excerpt, content, related_product_ids, status, author_name, published_at) VALUES
+       ('bi-quyet-layering-streetwear-toi-gian', 'Bí quyết phối đồ Layering Streetwear tối giản chuẩn tỉ lệ Boxy', 'Phối đồ Streetwear', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg?w=1600&q=85', 'Cách kết hợp áo thun Heavyweight, hoodie zip và quần ống rộng giúp tổng thể gọn gàng, tôn dáng mà vẫn thoải mái cả ngày.', 'Phong cách Streetwear tối giản không nằm ở việc mặc thật nhiều họa tiết, mà nằm ở phom dáng (silhouette) và chất liệu vải.\n\n1. Bắt đầu bằng lớp nền Cotton Heavyweight 260gsm: Một chiếc áo thun form Boxy có độ dày vừa đủ sẽ giữ phom vai đứng và tạo độ rủ tự nhiên khi mặc kèm áo khoác.\n\n2. Cân bằng tỉ lệ trên - dưới: Nếu bạn chọn áo khoác Bomber hoặc Hoodie Zip dáng lửng ngang hông, hãy phối cùng quần Jean Baggy hoặc Cargo ống suông để kéo dài đôi chân.\n\n3. Giữ bảng màu tối đa 3 tông trung tính: Đen Obsidian, Xám Wash và Trắng Alabaster luôn là bộ ba an toàn nhưng cực kỳ hiện đại.', '["1","3","5"]', 'published', 'HK Store Editorial', '2026-11-12 09:00:00'),
+       ('chon-size-ao-thun-boxy-oversize', 'Hướng dẫn chọn size áo thun Boxy & Oversize không bị nuốt dáng', 'Cẩm nang chọn Size', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01trBCBM1pvKb5lAlyB_!!2211437675422.webp', 'Phân biệt rõ form Boxy và Oversize truyền thống để chọn đúng size ngay từ lần đặt hàng đầu tiên.', 'Rất nhiều bạn mới chơi Streetwear thường nhầm lẫn giữa áo Boxy và áo Oversize thông thường.\n\n- Form Boxy có bề ngang rộng thoải mái nhưng chiều dài thân áo được cắt gọn vừa chạm hông, cực kỳ hợp với người có chiều cao từ 1m60 đến 1m78.\n\n- Form Oversize có cả bề ngang lẫn chiều dài đều rộng, phù hợp mặc giấu quần hoặc phối layering phủ ngoài.\n\nMẹo nhỏ từ HK Store: Hãy đo chiều ngang ngực của chiếc áo bạn mặc ưng ý nhất tại nhà, sau đó đối chiếu trực tiếp với bảng thông số trên trang chi tiết sản phẩm.', '["1","2"]', 'published', 'HK Store Stylist', '2026-11-18 14:30:00'),
+       ('cach-bao-quan-ao-ni-bong-va-denim-wash', '5 nguyên tắc bảo quản áo nỉ bông Hoodie & quần Denim Wash bền màu', 'Bảo quản trang phục', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01ESr5I61pvKacPdlUo_!!2211437675422.webp', 'Giữ độ đứng phom, tránh xù lông và bay màu wash chỉ với vài thói quen giặt giũ đơn giản tại nhà.', 'Các sản phẩm vải Heavyweight Cotton, nỉ bông và Denim Acid Wash sẽ bền đẹp nhiều năm nếu bạn áp dụng đúng 5 nguyên tắc sau:\n\n1. Lộn trái sản phẩm trước khi cho vào máy giặt để bảo vệ bề mặt vải và hình in.\n2. Sử dụng nước lạnh dưới 30°C và chế độ giặt nhẹ, tránh nước nóng làm co rút sợi cotton.\n3. Không dùng thuốc tẩy mạnh lên vải đen hoặc vải Acid Wash.\n4. Phơi ngang trên móc vai bản rộng trong bóng râm để áo không bị giãn cổ.\n5. Hạn chế sấy nhiệt cao để giữ bo tay và bo gấu luôn đàn hồi tốt.', '["4","5"]', 'published', 'HK Store Care', '2026-11-25 10:15:00')`
+    );
+  }
 }
 
 /**
@@ -196,5 +263,6 @@ module.exports = {
   query,
   testConnection,
   getTableStats,
+  ensureCmsTables,
   runSetupScript
 };

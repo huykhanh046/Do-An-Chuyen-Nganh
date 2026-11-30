@@ -24,6 +24,8 @@ USE `hk_store`;
 -- ------------------------------------------------------------------------------
 -- PHẦN 2: XÓA CÁC BẢNG CŨ THEO THỨ TỰ RÀNG BUỘC (Bảng con -> Bảng cha)
 -- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS `cms_posts`;
+DROP TABLE IF EXISTS `cms_banners`;
 DROP TABLE IF EXISTS `wishlists`;
 DROP TABLE IF EXISTS `product_reviews`;
 DROP TABLE IF EXISTS `order_items`;
@@ -250,6 +252,43 @@ CREATE TABLE `wishlists` (
   CONSTRAINT `fk_wishlists_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Sản phẩm yêu thích';
 
+-- 11. Bảng cms_banners: Quản trị Hero Banner, Lookbook và thanh thông báo chiến dịch (CMS)
+CREATE TABLE `cms_banners` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Khóa chính banner CMS',
+  `position` ENUM('hero_banner', 'lookbook', 'promo_bar') NOT NULL DEFAULT 'hero_banner' COMMENT 'Vị trí hiển thị trên storefront',
+  `title` VARCHAR(200) NOT NULL COMMENT 'Tiêu đề banner / chiến dịch',
+  `subtitle` VARCHAR(500) DEFAULT '' COMMENT 'Mô tả ngắn (dùng cho Lookbook hoặc Promo)',
+  `image_url` TEXT NOT NULL COMMENT 'URL ảnh banner',
+  `link_url` VARCHAR(255) NOT NULL DEFAULT 'products.html' COMMENT 'Đường dẫn đích khi click',
+  `cta_text` VARCHAR(80) DEFAULT '' COMMENT 'Nhãn nút hành động',
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 = đang hiển thị, 0 = tạm ẩn',
+  `sort_order` INT NOT NULL DEFAULT 0 COMMENT 'Thứ tự ưu tiên hiển thị',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  INDEX `idx_cms_banners_position_active` (`position`, `is_active`, `sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CMS quản lý Banner & Lookbook';
+
+-- 12. Bảng cms_posts: Quản trị bài viết Blog / Tạp chí thời trang Streetwear (CMS)
+CREATE TABLE `cms_posts` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Khóa chính bài viết Blog',
+  `slug` VARCHAR(180) NOT NULL COMMENT 'Đường dẫn thân thiện SEO',
+  `title` VARCHAR(220) NOT NULL COMMENT 'Tiêu đề bài viết',
+  `category` VARCHAR(80) NOT NULL DEFAULT 'Phối đồ Streetwear' COMMENT 'Chuyên mục bài viết',
+  `cover_image` TEXT NOT NULL COMMENT 'Ảnh bìa bài viết',
+  `excerpt` TEXT NOT NULL COMMENT 'Đoạn tóm tắt ngắn',
+  `content` LONGTEXT NOT NULL COMMENT 'Nội dung chi tiết bài viết',
+  `related_product_ids` TEXT DEFAULT NULL COMMENT 'Danh sách ID/slug sản phẩm liên quan (JSON text)',
+  `status` ENUM('draft', 'published') NOT NULL DEFAULT 'published' COMMENT 'Trạng thái: nháp hoặc đã xuất bản',
+  `author_name` VARCHAR(120) NOT NULL DEFAULT 'HK Store Editorial' COMMENT 'Tác giả',
+  `published_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm xuất bản',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_cms_posts_slug` (`slug`),
+  INDEX `idx_cms_posts_status_pub` (`status`, `published_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CMS quản lý Blog thời trang';
+
 -- Kích hoạt lại kiểm tra ràng buộc khóa ngoại
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -365,8 +404,19 @@ INSERT INTO `product_reviews` (`id`, `product_id`, `user_id`, `author_name`, `ra
 INSERT INTO `wishlists` (`id`, `user_id`, `product_id`, `created_at`) VALUES
 (1, 2, 3, '2026-11-08 09:45:00');
 
+-- 11. Nạp cấu hình Banner & Lookbook mặc định (cms_banners)
+INSERT INTO `cms_banners` (`id`, `position`, `title`, `subtitle`, `image_url`, `link_url`, `cta_text`, `is_active`, `sort_order`) VALUES
+(1, 'hero_banner', 'HK STORE EDITORIAL COLLECTION', 'Bộ sưu tập Streetwear tối giản mới nhất 2026', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/Group-photo-editorial.jpg?w=3840&q=100', 'products.html', 'Khám phá ngay', 1, 1),
+(2, 'lookbook', 'CITY WANDERER LOOKBOOK', 'Gợi ý bản phối nhiều lớp (Layering) đề cao sự phóng khoáng trong từng chuyển động: kết hợp áo khoác form Boxy, áo thun Cotton Heavyweight và quần ống rộng giúp tôn tỉ lệ cơ thể và thoải mái suốt ngày dài.', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg?w=3840&q=100', 'products.html', 'Khám phá trọn bộ sưu tập', 1, 1);
+
+-- 12. Nạp bài viết Blog thời trang mẫu (cms_posts)
+INSERT INTO `cms_posts` (`id`, `slug`, `title`, `category`, `cover_image`, `excerpt`, `content`, `related_product_ids`, `status`, `author_name`, `published_at`) VALUES
+(1, 'bi-quyet-layering-streetwear-toi-gian', 'Bí quyết phối đồ Layering Streetwear tối giản chuẩn tỉ lệ Boxy', 'Phối đồ Streetwear', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg?w=1600&q=85', 'Cách kết hợp áo thun Heavyweight, hoodie zip và quần ống rộng giúp tổng thể gọn gàng, tôn dáng mà vẫn thoải mái cả ngày.', 'Phong cách Streetwear tối giản không nằm ở việc mặc thật nhiều họa tiết, mà nằm ở phom dáng (silhouette) và chất liệu vải.\n\n1. Bắt đầu bằng lớp nền Cotton Heavyweight 260gsm: Một chiếc áo thun form Boxy có độ dày vừa đủ sẽ giữ phom vai đứng và tạo độ rủ tự nhiên khi mặc kèm áo khoác.\n\n2. Cân bằng tỉ lệ trên - dưới: Nếu bạn chọn áo khoác Bomber hoặc Hoodie Zip dáng lửng ngang hông, hãy phối cùng quần Jean Baggy hoặc Cargo ống suông để kéo dài đôi chân.\n\n3. Giữ bảng màu tối đa 3 tông trung tính: Đen Obsidian, Xám Wash và Trắng Alabaster luôn là bộ ba an toàn nhưng cực kỳ hiện đại.', '["1","3","5"]', 'published', 'HK Store Editorial', '2026-11-12 09:00:00'),
+(2, 'chon-size-ao-thun-boxy-oversize', 'Hướng dẫn chọn size áo thun Boxy & Oversize không bị nuốt dáng', 'Cẩm nang chọn Size', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01trBCBM1pvKb5lAlyB_!!2211437675422.webp', 'Phân biệt rõ form Boxy và Oversize truyền thống để chọn đúng size ngay từ lần đặt hàng đầu tiên.', 'Rất nhiều bạn mới chơi Streetwear thường nhầm lẫn giữa áo Boxy và áo Oversize thông thường.\n\n- Form Boxy có bề ngang rộng thoải mái nhưng chiều dài thân áo được cắt gọn vừa chạm hông, cực kỳ hợp với người có chiều cao từ 1m60 đến 1m78.\n\n- Form Oversize có cả bề ngang lẫn chiều dài đều rộng, phù hợp mặc giấu quần hoặc phối layering phủ ngoài.\n\nMẹo nhỏ từ HK Store: Hãy đo chiều ngang ngực của chiếc áo bạn mặc ưng ý nhất tại nhà, sau đó đối chiếu trực tiếp với bảng thông số trên trang chi tiết sản phẩm.', '["1","2"]', 'published', 'HK Store Stylist', '2026-11-18 14:30:00'),
+(3, 'cach-bao-quan-ao-ni-bong-va-denim-wash', '5 nguyên tắc bảo quản áo nỉ bông Hoodie & quần Denim Wash bền màu', 'Bảo quản trang phục', 'https://6ae2d7c9faf5cc20900f415a.imgix.net/O1CN01ESr5I61pvKacPdlUo_!!2211437675422.webp', 'Giữ độ đứng phom, tránh xù lông và bay màu wash chỉ với vài thói quen giặt giũ đơn giản tại nhà.', 'Các sản phẩm vải Heavyweight Cotton, nỉ bông và Denim Acid Wash sẽ bền đẹp nhiều năm nếu bạn áp dụng đúng 5 nguyên tắc sau:\n\n1. Lộn trái sản phẩm trước khi cho vào máy giặt để bảo vệ bề mặt vải và hình in.\n2. Sử dụng nước lạnh dưới 30°C và chế độ giặt nhẹ, tránh nước nóng làm co rút sợi cotton.\n3. Không dùng thuốc tẩy mạnh lên vải đen hoặc vải Acid Wash.\n4. Phơi ngang trên móc vai bản rộng trong bóng râm để áo không bị giãn cổ.\n5. Hạn chế sấy nhiệt cao để giữ bo tay và bo gấu luôn đàn hồi tốt.', '["4","5"]', 'published', 'HK Store Care', '2026-11-25 10:15:00');
+
 -- ------------------------------------------------------------------------------
--- PHẦN 5: BÁO CÁO TỔNG HỢP KIỂM ĐỊNH SAU KHI NẠP DỮ LIỆU (10 BẢNG)
+-- PHẦN 5: BÁO CÁO TỔNG HỢP KIỂM ĐỊNH SAU KHI NẠP DỮ LIỆU (12 BẢNG)
 -- ------------------------------------------------------------------------------
 SELECT 'users (Chỉ 2 tài khoản)' AS 'Kiểm tra', COUNT(*) AS 'Tổng số dòng' FROM `users`
 UNION ALL
@@ -386,4 +436,8 @@ SELECT 'order_items', COUNT(*) FROM `order_items`
 UNION ALL
 SELECT 'product_reviews', COUNT(*) FROM `product_reviews`
 UNION ALL
-SELECT 'wishlists', COUNT(*) FROM `wishlists`;
+SELECT 'wishlists', COUNT(*) FROM `wishlists`
+UNION ALL
+SELECT 'cms_banners', COUNT(*) FROM `cms_banners`
+UNION ALL
+SELECT 'cms_posts', COUNT(*) FROM `cms_posts`;

@@ -17,6 +17,8 @@ window.HKStore = window.HKStore || {};
   const TOKEN_KEY = "hkstore_v1_auth_token";
   const REVIEWS_KEY = "hkstore_v1_reviews";
   const WISHLIST_KEY = "hkstore_v1_wishlist";
+  const CMS_BANNERS_KEY = "hkstore_v1_cms_banners";
+  const CMS_POSTS_KEY = "hkstore_v1_cms_posts";
 
   const DEFAULT_CONFIG = {
     enabled: true,
@@ -183,6 +185,22 @@ window.HKStore = window.HKStore || {};
 
           if (payload.reviews && typeof payload.reviews === "object") {
             Storage.setRaw(REVIEWS_KEY, payload.reviews);
+          }
+
+          if (Array.isArray(payload.cmsBanners)) {
+            const prevBanners = localStorage.getItem(CMS_BANNERS_KEY) || "";
+            Storage.setRaw(CMS_BANNERS_KEY, payload.cmsBanners);
+            if ((localStorage.getItem(CMS_BANNERS_KEY) || "") !== prevBanners) {
+              dataChanged = true;
+            }
+          }
+
+          if (Array.isArray(payload.cmsPosts)) {
+            const prevPosts = localStorage.getItem(CMS_POSTS_KEY) || "";
+            Storage.setRaw(CMS_POSTS_KEY, payload.cmsPosts);
+            if ((localStorage.getItem(CMS_POSTS_KEY) || "") !== prevPosts) {
+              dataChanged = true;
+            }
           }
 
           if (payload.tokenInvalid) {
@@ -474,6 +492,32 @@ window.HKStore = window.HKStore || {};
     /**
      * Mở Modal Quản lý Cơ sở dữ liệu MySQL (10 bảng)
      */
+    // --- CMS (BANNERS & BLOG POSTS) ---
+    fetchCmsBanners: async function (includeAll = false) {
+      return apiFetch(`/cms/banners${includeAll ? "?all=1" : ""}`, { method: "GET" });
+    },
+    createCmsBanner: async function (payload) {
+      return apiFetch("/cms/banners", { method: "POST", body: JSON.stringify(payload) });
+    },
+    updateCmsBanner: async function (id, payload) {
+      return apiFetch(`/cms/banners/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(payload) });
+    },
+    deleteCmsBanner: async function (id) {
+      return apiFetch(`/cms/banners/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+    fetchCmsPosts: async function (includeAll = false) {
+      return apiFetch(`/cms/posts${includeAll ? "?all=1" : ""}`, { method: "GET" });
+    },
+    createCmsPost: async function (payload) {
+      return apiFetch("/cms/posts", { method: "POST", body: JSON.stringify(payload) });
+    },
+    updateCmsPost: async function (id, payload) {
+      return apiFetch(`/cms/posts/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(payload) });
+    },
+    deleteCmsPost: async function (id) {
+      return apiFetch(`/cms/posts/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+
     openConfigModal: async function () {
       const existing = document.getElementById("hk-mysql-modal-backdrop");
       if (existing) existing.remove();
@@ -486,7 +530,7 @@ window.HKStore = window.HKStore || {};
                 <span style="font-size:1.5rem;">🐬</span>
                 <div>
                   <h3 style="margin:0; font-size:1.1rem; font-weight:700; color:#fff;">QUẢN LÝ CƠ SỞ DỮ LIỆU MYSQL 8.0+</h3>
-                  <p style="margin:0; font-size:0.75rem; color:#94a3b8;">Hệ quản trị CSDL Quan hệ toàn diện cho HK Store (utf8mb4 / 10 bảng)</p>
+                  <p style="margin:0; font-size:0.75rem; color:#94a3b8;">Hệ quản trị CSDL Quan hệ toàn diện cho HK Store (utf8mb4 / 12 bảng)</p>
                 </div>
               </div>
               <button type="button" id="btn-close-mysql-modal" style="background:transparent; border:none; color:#cbd5e1; font-size:1.5rem; cursor:pointer; line-height:1;">&times;</button>
@@ -632,7 +676,9 @@ window.HKStore = window.HKStore || {};
               ["orders", t.orders],
               ["order_items", t.order_items],
               ["reviews", t.product_reviews],
-              ["wishlists", t.wishlists]
+              ["wishlists", t.wishlists],
+              ["cms_banners", t.cms_banners],
+              ["cms_posts", t.cms_posts]
             ];
             statsContent.innerHTML = cells
               .map(

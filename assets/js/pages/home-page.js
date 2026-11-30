@@ -15,19 +15,122 @@
     }
     UI.initCommonUI("home");
 
+    applyCmsBanners();
     initHeroScrollAnimation();
     renderNewArrivals();
     renderLookbook();
     renderBestSellers();
+    renderBlogPreview();
 
-    // Khi dữ liệu MySQL chạy nền đồng bộ xong và có thay đổi, cập nhật lại danh sách sản phẩm mượt mà
+    // Khi dữ liệu MySQL chạy nền đồng bộ xong và có thay đổi, cập nhật lại nội dung & sản phẩm mượt mà
     window.addEventListener("hkstore:mysql-synced", (e) => {
       if (e && e.detail && e.detail.changed) {
+        applyCmsBanners();
         renderNewArrivals();
         renderLookbook();
         renderBestSellers();
+        renderBlogPreview();
       }
     });
+  }
+
+  // Áp dụng cấu hình Hero Banner, Lookbook & Promo Bar động từ CMS (MySQL)
+  function applyCmsBanners() {
+    const CMS = HKStore.CMS;
+    if (!CMS) return;
+
+    const hero = CMS.getActiveBannerByPosition("hero_banner");
+    const heroImg = document.querySelector(".hero-banner-img");
+    if (hero && heroImg && hero.imageUrl) {
+      if (heroImg.getAttribute("src") !== hero.imageUrl) {
+        heroImg.src = hero.imageUrl;
+      }
+      if (hero.title) heroImg.alt = hero.title;
+    }
+
+    const lookbook = CMS.getActiveBannerByPosition("lookbook");
+    if (lookbook) {
+      const lbImg = document.querySelector(".lookbook-banner-img");
+      const lbTitle = document.querySelector(".lookbook-title");
+      const lbDesc = document.querySelector(".lookbook-desc");
+      const lbBtn = document.querySelector(".lookbook-section .btn-hero-light");
+
+      if (lbImg && lookbook.imageUrl && lbImg.getAttribute("src") !== lookbook.imageUrl) {
+        lbImg.src = lookbook.imageUrl;
+      }
+      if (lbTitle && lookbook.title) lbTitle.textContent = lookbook.title;
+      if (lbDesc && lookbook.subtitle) lbDesc.textContent = lookbook.subtitle;
+      if (lbBtn) {
+        if (lookbook.ctaText) lbBtn.textContent = lookbook.ctaText;
+        if (lookbook.linkUrl) lbBtn.setAttribute("href", lookbook.linkUrl);
+      }
+    }
+
+    // Thanh thông báo chiến dịch (promo_bar) nếu Admin có bật
+    const promo = CMS.getActiveBannerByPosition("promo_bar");
+    let promoBar = document.getElementById("hk-cms-promo-bar");
+    if (promo && promo.title) {
+      if (!promoBar) {
+        promoBar = document.createElement("div");
+        promoBar.id = "hk-cms-promo-bar";
+        promoBar.className = "cms-promo-bar";
+        const mainEl = document.querySelector("main");
+        if (mainEl && mainEl.parentNode) {
+          mainEl.parentNode.insertBefore(promoBar, mainEl);
+        }
+      }
+      promoBar.innerHTML = `
+        <a href="${Storage.escapeHTML(promo.linkUrl || "products.html")}" class="cms-promo-link">
+          <span class="cms-promo-tag">MỚI</span>
+          <span>${Storage.escapeHTML(promo.title)}${promo.subtitle ? " — " + Storage.escapeHTML(promo.subtitle) : ""}</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      `;
+    } else if (promoBar) {
+      promoBar.remove();
+    }
+  }
+
+  // Hiển thị 3 bài viết Blog mới nhất từ CMS
+  function renderBlogPreview() {
+    const container = document.getElementById("home-blog-grid");
+    const CMS = HKStore.CMS;
+    if (!container || !CMS) return;
+
+    const posts = CMS.getPosts(true).slice(0, 3);
+    if (!posts.length) {
+      container.innerHTML = `<p class="text-muted">Chưa có bài viết nào.</p>`;
+      return;
+    }
+
+    container.innerHTML = posts
+      .map((post) => {
+        const dateStr = post.publishedAt
+          ? new Date(post.publishedAt).toLocaleDateString("vi-VN")
+          : "";
+        return `
+          <a href="blog.html?slug=${encodeURIComponent(post.slug || post.id)}" class="blog-card">
+            <div class="blog-card-media">
+              <img
+                src="${Storage.escapeHTML(post.coverImage || "assets/images/placeholder.svg")}"
+                alt="${Storage.escapeHTML(post.title)}"
+                class="blog-card-img"
+                loading="lazy"
+                onerror="this.src='assets/images/placeholder.svg'"
+              />
+              <span class="blog-card-cat">${Storage.escapeHTML(post.category || "Blog")}</span>
+            </div>
+            <div class="blog-card-body">
+              <div class="blog-card-meta">${Storage.escapeHTML(post.authorName || "HK Store")} ${dateStr ? "· " + dateStr : ""}</div>
+              <h3 class="blog-card-title">${Storage.escapeHTML(post.title)}</h3>
+              <p class="blog-card-excerpt">${Storage.escapeHTML(post.excerpt || "")}</p>
+              <span class="blog-card-more">Đọc tiếp &rarr;</span>
+            </div>
+          </a>
+        `;
+      })
+      .join("");
+    UI.initScrollReveals(container);
   }
 
   // Hiệu ứng Animation lướt cuộn Parallax, thu phóng điện ảnh, vệt sáng & chiều sâu cho Hero Banner và Lookbook (Smooth Lerp 60fps)

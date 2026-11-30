@@ -538,6 +538,7 @@ app.get("/api/stats", async (req, res) => {
 
 app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
   try {
+    await ensureCmsReady();
     const categories = await db.query("SELECT id, name, slug, description FROM categories ORDER BY id ASC");
     const products = await fetchAllProductsWithVariants();
 
@@ -548,6 +549,18 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
       if (!reviewsMap[pid]) reviewsMap[pid] = [];
       reviewsMap[pid].push(mapReviewRow(r));
     });
+
+    const isAdmin = Boolean(req.user && req.user.role === "admin");
+    const bannerRows = await db.query(
+      isAdmin
+        ? "SELECT * FROM cms_banners ORDER BY position ASC, sort_order ASC, id DESC"
+        : "SELECT * FROM cms_banners WHERE is_active = 1 ORDER BY position ASC, sort_order ASC, id DESC"
+    );
+    const postRows = await db.query(
+      isAdmin
+        ? "SELECT * FROM cms_posts ORDER BY published_at DESC, id DESC"
+        : "SELECT * FROM cms_posts WHERE status = 'published' ORDER BY published_at DESC, id DESC"
+    );
 
     let currentUser = null;
     let cart = [];
@@ -561,7 +574,7 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
       wishlist = await fetchUserWishlistIds(req.user.id);
       orders = await fetchOrdersForUser(req.user);
 
-      if (req.user.role === "admin") {
+      if (isAdmin) {
         const userRows = await db.query(
           `SELECT id, full_name, email, phone, address, avatar_url, role, status,
                   is_email_verified, email_verified_at, last_login_at, login_count, created_at, updated_at
@@ -579,6 +592,8 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
       categories: categories.map((c) => ({ id: String(c.id), name: c.name, slug: c.slug, description: c.description || "" })),
       products,
       reviews: reviewsMap,
+      cmsBanners: bannerRows.map(mapBannerRow),
+      cmsPosts: postRows.map(mapPostRow),
       currentUser,
       cart,
       wishlist,
@@ -2054,6 +2069,301 @@ app.post("/api/wishlist/toggle", attachOptionalAuth, requireAuth, async (req, re
 });
 
 // -----------------------------------------------------------------------------
+// 9.5. CMS QUẢN LÝ BANNER & BLOG (cms_banners, cms_posts)
+// -----------------------------------------------------------------------------
+let cmsInitDone = false;
+async function ensureCmsReady() {
+  if (cmsInitDone) return;
+  try {
+    await db.ensureCmsTables();
+    cmsInitDone = true;
+  } catch (err) {
+    console.error("[CMS] ensureCmsTables warning:", err.message);
+  }
+}
+
+function slugifyText(input) {
+  return String(input || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 140) || `bai-viet-${Date.now()}`;
+}
+
+function mapBannerRow(r) {
+  return {
+    id: String(r.id),
+    position: r.position || "hero_banner",
+    title: r.title || "",
+    subtitle: r.subtitle || "",
+    imageUrl: r.image_url || "",
+    linkUrl: r.link_url || "products.html",
+    ctaText: r.cta_text || "",
+    isActive: Boolean(Number(r.is_active)),
+    sortOrder: Number(r.sort_order || 0),
+    createdAt: r.created_at,
+    updatedAt: r.updated_at
+  };
+}
+
+function mapPostRow(r) {
+  let relatedIds = [];
+  if (r.related_product_ids) {
+    try {
+      const parsed = JSON.parse(r.related_product_ids);
+      if (Array.isArray(parsed)) relatedIds = parsed.map((x) => String(x));
+    } catch (e) {}
+  }
+  return {
+    id: String(r.id),
+    slug: r.slug || "",
+    title: r.title || "",
+    category: r.category || "Phối đồ Streetwear",
+    coverImage: r.cover_image || "",
+    excerpt: r.excerpt || "",
+    content: r.content || "",
+    relatedProductIds: relatedIds,
+    status: r.status || "published",
+    authorName: r.author_name || "HK Store Editorial",
+    publishedAt: r.published_at || r.created_at,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at
+  };
+}
+
+const VALID_BANNER_POSITIONS = new Set(["hero_banner", "lookbook", "promo_bar"]);
+
+app.get("/api/cms/banners", attachOptionalAuth, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const includeAll = req.query.all === "1" && req.user && req.user.role === "admin";
+    const rows = await db.query(
+      includeAll
+        ? "SELECT * FROM cms_banners ORDER BY position ASC, sort_order ASC, id DESC"
+        : "SELECT * FROM cms_banners WHERE is_active = 1 ORDER BY position ASC, sort_order ASC, id DESC"
+    );
+    res.json({ status: "ok", banners: rows.map(mapBannerRow) });
+  } catch (err) {
+    sendServerError(res, "GET /api/cms/banners", err);
+  }
+});
+
+app.post("/api/cms/banners", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const body = req.body || {};
+    const position = VALID_BANNER_POSITIONS.has(body.position) ? body.position : "hero_banner";
+    const title = String(body.title || "").trim();
+    const subtitle = String(body.subtitle || "").trim();
+    const imageUrl = String(body.imageUrl || body.image_url || "").trim();
+    const linkUrl = String(body.linkUrl || body.link_url || "products.html").trim() || "products.html";
+    const ctaText = String(body.ctaText || body.cta_text || "").trim();
+    const isActive = body.isActive === false || body.isActive === 0 ? 0 : 1;
+    const sortOrder = Number.isFinite(Number(body.sortOrder)) ? parseInt(body.sortOrder, 10) : 0;
+
+    if (!title) {
+      return res.status(400).json({ status: "error", message: "Vui lòng nhập tiêu đề Banner." });
+    }
+    if (!imageUrl && position !== "promo_bar") {
+      return res.status(400).json({ status: "error", message: "Vui lòng nhập đường dẫn ảnh Banner." });
+    }
+
+    const result = await db.query(
+      `INSERT INTO cms_banners (position, title, subtitle, image_url, link_url, cta_text, is_active, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [position, title, subtitle, imageUrl, linkUrl, ctaText, isActive, sortOrder]
+    );
+    const [created] = await db.query("SELECT * FROM cms_banners WHERE id = ?", [result.insertId]);
+    res.status(201).json({ status: "ok", banner: mapBannerRow(created) });
+  } catch (err) {
+    sendServerError(res, "POST /api/cms/banners", err);
+  }
+});
+
+app.put("/api/cms/banners/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ status: "error", message: "ID Banner không hợp lệ." });
+
+    const existingRows = await db.query("SELECT * FROM cms_banners WHERE id = ?", [id]);
+    if (!existingRows.length) return res.status(404).json({ status: "error", message: "Không tìm thấy Banner." });
+    const cur = existingRows[0];
+
+    const body = req.body || {};
+    const position = body.position && VALID_BANNER_POSITIONS.has(body.position) ? body.position : cur.position;
+    const title = body.title !== undefined ? String(body.title).trim() : cur.title;
+    const subtitle = body.subtitle !== undefined ? String(body.subtitle).trim() : cur.subtitle;
+    const imageUrl = body.imageUrl !== undefined ? String(body.imageUrl).trim() : cur.image_url;
+    const linkUrl = body.linkUrl !== undefined ? String(body.linkUrl).trim() || "products.html" : cur.link_url;
+    const ctaText = body.ctaText !== undefined ? String(body.ctaText).trim() : cur.cta_text;
+    const isActive = body.isActive !== undefined ? (body.isActive ? 1 : 0) : cur.is_active;
+    const sortOrder = body.sortOrder !== undefined ? parseInt(body.sortOrder, 10) || 0 : cur.sort_order;
+
+    await db.query(
+      `UPDATE cms_banners
+       SET position = ?, title = ?, subtitle = ?, image_url = ?, link_url = ?, cta_text = ?, is_active = ?, sort_order = ?
+       WHERE id = ?`,
+      [position, title, subtitle, imageUrl, linkUrl, ctaText, isActive, sortOrder, id]
+    );
+    const [updated] = await db.query("SELECT * FROM cms_banners WHERE id = ?", [id]);
+    res.json({ status: "ok", banner: mapBannerRow(updated) });
+  } catch (err) {
+    sendServerError(res, "PUT /api/cms/banners/:id", err);
+  }
+});
+
+app.delete("/api/cms/banners/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ status: "error", message: "ID Banner không hợp lệ." });
+    await db.query("DELETE FROM cms_banners WHERE id = ?", [id]);
+    res.json({ status: "ok", deletedId: String(id) });
+  } catch (err) {
+    sendServerError(res, "DELETE /api/cms/banners/:id", err);
+  }
+});
+
+app.get("/api/cms/posts", attachOptionalAuth, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const includeAll = req.query.all === "1" && req.user && req.user.role === "admin";
+    const rows = await db.query(
+      includeAll
+        ? "SELECT * FROM cms_posts ORDER BY published_at DESC, id DESC"
+        : "SELECT * FROM cms_posts WHERE status = 'published' ORDER BY published_at DESC, id DESC"
+    );
+    res.json({ status: "ok", posts: rows.map(mapPostRow) });
+  } catch (err) {
+    sendServerError(res, "GET /api/cms/posts", err);
+  }
+});
+
+app.get("/api/cms/posts/:identifier", attachOptionalAuth, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const ident = String(req.params.identifier || "").trim();
+    const isAdmin = Boolean(req.user && req.user.role === "admin");
+    const rows = await db.query(
+      /^\d+$/.test(ident)
+        ? "SELECT * FROM cms_posts WHERE id = ? LIMIT 1"
+        : "SELECT * FROM cms_posts WHERE slug = ? LIMIT 1",
+      [ident]
+    );
+    if (!rows.length || (!isAdmin && rows[0].status !== "published")) {
+      return res.status(404).json({ status: "error", message: "Không tìm thấy bài viết." });
+    }
+    res.json({ status: "ok", post: mapPostRow(rows[0]) });
+  } catch (err) {
+    sendServerError(res, "GET /api/cms/posts/:identifier", err);
+  }
+});
+
+app.post("/api/cms/posts", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const body = req.body || {};
+    const title = String(body.title || "").trim();
+    const category = String(body.category || "Phối đồ Streetwear").trim();
+    const coverImage = String(body.coverImage || body.cover_image || "").trim();
+    const excerpt = String(body.excerpt || "").trim();
+    const content = String(body.content || "").trim();
+    const status = body.status === "draft" ? "draft" : "published";
+    const authorName = String(body.authorName || (req.user && req.user.full_name) || "HK Store Editorial").trim();
+    const relatedIds = Array.isArray(body.relatedProductIds)
+      ? body.relatedProductIds.map((x) => String(x).trim()).filter(Boolean)
+      : [];
+
+    if (!title || !content) {
+      return res.status(400).json({ status: "error", message: "Vui lòng nhập Tiêu đề và Nội dung bài viết." });
+    }
+
+    let slug = slugifyText(body.slug || title);
+    const dup = await db.query("SELECT id FROM cms_posts WHERE slug = ? LIMIT 1", [slug]);
+    if (dup.length) {
+      slug = `${slug}-${Date.now().toString().slice(-4)}`;
+    }
+
+    const result = await db.query(
+      `INSERT INTO cms_posts (slug, title, category, cover_image, excerpt, content, related_product_ids, status, author_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        slug,
+        title,
+        category,
+        coverImage || "https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg?w=1600&q=85",
+        excerpt || content.slice(0, 160),
+        content,
+        JSON.stringify(relatedIds),
+        status,
+        authorName
+      ]
+    );
+    const [created] = await db.query("SELECT * FROM cms_posts WHERE id = ?", [result.insertId]);
+    res.status(201).json({ status: "ok", post: mapPostRow(created) });
+  } catch (err) {
+    sendServerError(res, "POST /api/cms/posts", err);
+  }
+});
+
+app.put("/api/cms/posts/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ status: "error", message: "ID bài viết không hợp lệ." });
+
+    const existingRows = await db.query("SELECT * FROM cms_posts WHERE id = ?", [id]);
+    if (!existingRows.length) return res.status(404).json({ status: "error", message: "Không tìm thấy bài viết." });
+    const cur = existingRows[0];
+
+    const body = req.body || {};
+    const title = body.title !== undefined ? String(body.title).trim() : cur.title;
+    const category = body.category !== undefined ? String(body.category).trim() : cur.category;
+    const coverImage = body.coverImage !== undefined ? String(body.coverImage).trim() : cur.cover_image;
+    const excerpt = body.excerpt !== undefined ? String(body.excerpt).trim() : cur.excerpt;
+    const content = body.content !== undefined ? String(body.content).trim() : cur.content;
+    const status = body.status !== undefined ? (body.status === "draft" ? "draft" : "published") : cur.status;
+    const authorName = body.authorName !== undefined ? String(body.authorName).trim() : cur.author_name;
+    const relatedIdsJson =
+      body.relatedProductIds !== undefined
+        ? JSON.stringify(
+            Array.isArray(body.relatedProductIds)
+              ? body.relatedProductIds.map((x) => String(x).trim()).filter(Boolean)
+              : []
+          )
+        : cur.related_product_ids;
+
+    await db.query(
+      `UPDATE cms_posts
+       SET title = ?, category = ?, cover_image = ?, excerpt = ?, content = ?, related_product_ids = ?, status = ?, author_name = ?
+       WHERE id = ?`,
+      [title, category, coverImage, excerpt, content, relatedIdsJson, status, authorName, id]
+    );
+    const [updated] = await db.query("SELECT * FROM cms_posts WHERE id = ?", [id]);
+    res.json({ status: "ok", post: mapPostRow(updated) });
+  } catch (err) {
+    sendServerError(res, "PUT /api/cms/posts/:id", err);
+  }
+});
+
+app.delete("/api/cms/posts/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ status: "error", message: "ID bài viết không hợp lệ." });
+    await db.query("DELETE FROM cms_posts WHERE id = ?", [id]);
+    res.json({ status: "ok", deletedId: String(id) });
+  } catch (err) {
+    sendServerError(res, "DELETE /api/cms/posts/:id", err);
+  }
+});
+
+// -----------------------------------------------------------------------------
 // 10. DATABASE RESET & SETUP EXECUTION (DÀNH CHO ADMIN / KHỞI TẠO BAN ĐẦU)
 // -----------------------------------------------------------------------------
 app.post("/api/admin/run-database-setup", attachOptionalAuth, async (req, res) => {
@@ -2088,4 +2398,5 @@ app.listen(PORT, () => {
   console.log(`📡 MySQL Health Check Endpoint: http://localhost:${PORT}/api/health`);
   console.log(`🗄️ MySQL Database Target: ${db.dbConfig.database} (${db.dbConfig.host}:${db.dbConfig.port})`);
   console.log(`=====================================================`);
+  ensureCmsReady();
 });
