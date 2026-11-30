@@ -45,7 +45,42 @@
     }
 
     setupLoginForm(safeReturnUrl);
+    setupPasswordToggle();
+    setupRememberMe();
     setupForgotPassword();
+  }
+
+  const REMEMBER_EMAIL_KEY = "hkstore_v1_remembered_email";
+
+  function setupPasswordToggle() {
+    const toggleBtn = document.getElementById("btn-toggle-login-password");
+    const passInput = document.getElementById("login-password");
+    if (!toggleBtn || !passInput) return;
+
+    const eyeOpen = toggleBtn.querySelector(".js-eye-open");
+    const eyeClosed = toggleBtn.querySelector(".js-eye-closed");
+
+    toggleBtn.addEventListener("click", () => {
+      const isHidden = passInput.type === "password";
+      passInput.type = isHidden ? "text" : "password";
+      if (eyeOpen) eyeOpen.classList.toggle("hidden", isHidden);
+      if (eyeClosed) eyeClosed.classList.toggle("hidden", !isHidden);
+      toggleBtn.setAttribute("aria-label", isHidden ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+    });
+  }
+
+  function setupRememberMe() {
+    const emailEl = document.getElementById("login-email");
+    const rememberEl = document.getElementById("login-remember");
+    if (!emailEl || !rememberEl) return;
+
+    try {
+      const savedEmail = localStorage.getItem(REMEMBER_EMAIL_KEY);
+      if (savedEmail) {
+        emailEl.value = savedEmail;
+        rememberEl.checked = true;
+      }
+    } catch (e) {}
   }
 
   function setupForgotPassword() {
@@ -360,6 +395,15 @@
       }
 
       if (res.success) {
+        const rememberEl = document.getElementById("login-remember");
+        try {
+          if (rememberEl && rememberEl.checked) {
+            localStorage.setItem(REMEMBER_EMAIL_KEY, email);
+          } else {
+            localStorage.removeItem(REMEMBER_EMAIL_KEY);
+          }
+        } catch (err) {}
+
         UI.showToast(`Xin chào ${res.user.fullName}!`, "success");
         setTimeout(() => {
           if (returnUrl) {

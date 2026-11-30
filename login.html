@@ -10,56 +10,92 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="assets/css/base.css" />
-  <link rel="stylesheet" href="assets/css/components.css" />
+  <link rel="stylesheet" href="assets/css/base.css?v=20261130v3" />
+  <link rel="stylesheet" href="assets/css/components.css?v=20261130v3" />
   <link rel="stylesheet" href="assets/css/chatbot.css?v=20261110v15" />
-  <link rel="stylesheet" href="assets/css/pages.css" />
+  <link rel="stylesheet" href="assets/css/pages.css?v=20261130v5" />
   <link rel="stylesheet" href="assets/css/fashion-features.css" />
 </head>
 <body>
   <div id="hk-header"></div>
 
   <main class="container">
-    <div class="auth-wrapper">
-      <div class="auth-header">
-        <h1 class="auth-title">ĐĂNG NHẬP</h1>
-        <p class="text-muted">Chào mừng bạn quay trở lại với HK Store</p>
-      </div>
-
+    <div class="auth-wrapper auth-login-card">
       <!-- Thông báo ngữ cảnh khi chuyển hướng từ Thanh toán / Tài khoản -->
       <div id="login-context-banner" class="auth-context-banner hidden"></div>
 
-      <form id="login-form" novalidate>
-        <div class="form-group">
-          <label class="form-label" for="login-email">Địa chỉ Email <span class="required">*</span></label>
-          <input type="email" id="login-email" class="form-control" autocomplete="email" required />
+      <form id="login-form" class="auth-login-form" novalidate>
+        <div class="form-group auth-field-group">
+          <label class="auth-field-label" for="login-email">Email</label>
+          <div class="auth-input-box">
+            <svg class="auth-input-icon" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+              <path d="M16 4C9.383 4 4 9.383 4 16s5.383 12 12 12c2.426 0 4.74-.723 6.707-2.094a1 1 0 1 0-1.145-1.64A9.93 9.93 0 0 1 16 26c-5.514 0-10-4.486-10-10S10.486 6 16 6s10 4.486 10 10v1.5a2.5 2.5 0 0 1-5 0V16a5 5 0 1 0-1.469 3.531A4.484 4.484 0 0 0 23.5 22a4.505 4.505 0 0 0 4.5-4.5V16c0-6.617-5.383-12-12-12zm0 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
+            </svg>
+            <input
+              type="email"
+              id="login-email"
+              class="auth-input-field"
+              autocomplete="email"
+              placeholder="Nhập Email của bạn"
+              required
+            />
+          </div>
         </div>
 
-        <div class="form-group">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <label class="form-label" for="login-password" style="margin-bottom: 0;">Mật khẩu <span class="required">*</span></label>
+        <div class="form-group auth-field-group">
+          <label class="auth-field-label" for="login-password">Mật khẩu</label>
+          <div class="auth-input-box">
+            <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+            </svg>
+            <input
+              type="password"
+              id="login-password"
+              class="auth-input-field"
+              autocomplete="current-password"
+              placeholder="Nhập mật khẩu của bạn"
+              required
+            />
             <button
               type="button"
-              id="btn-forgot-password"
-              style="font-size: 0.82rem; font-weight: 600; color: var(--color-muted); text-decoration: underline; padding: 0; transition: color 200ms ease;"
+              id="btn-toggle-login-password"
+              class="auth-eye-btn"
+              aria-label="Hiện mật khẩu"
+              title="Hiện / Ẩn mật khẩu"
             >
-              Quên mật khẩu?
+              <svg class="js-eye-open" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 5C6.5 5 2 9.5 1 12c1 2.5 5.5 7 11 7s10-4.5 11-7c-1-2.5-5.5-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6.2a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z"/>
+              </svg>
+              <svg class="js-eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19C6.5 19 2 14.5 1 12a18.45 18.45 0 0 1 5.06-5.94"/>
+                <path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c5.5 0 10 4.5 11 7a18.5 18.5 0 0 1-2.16 3.19"/>
+                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
             </button>
           </div>
-          <input type="password" id="login-password" class="form-control" autocomplete="current-password" required />
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: var(--space-lg);">
-          ĐĂNG NHẬP
-        </button>
-      </form>
+        <div class="auth-meta-row">
+          <label class="auth-remember-label" for="login-remember">
+            <input type="checkbox" id="login-remember" class="auth-remember-checkbox" />
+            <span>Ghi nhớ đăng nhập</span>
+          </label>
+          <button type="button" id="btn-forgot-password" class="auth-blue-link">
+            Quên mật khẩu?
+          </button>
+        </div>
 
-      <div style="text-align: center; margin-top: var(--space-xl); font-size: 0.9rem;">
-        <span class="text-muted">Chưa có tài khoản?</span>
-        <a href="register.html" id="login-register-link" class="font-bold text-primary" style="text-decoration: underline; margin-left: 4px;">
-          Đăng ký ngay
-        </a>
-      </div>
+        <button type="submit" class="auth-submit-btn">
+          Đăng nhập
+        </button>
+
+        <p class="auth-signup-row">
+          Chưa có tài khoản?
+          <a href="register.html" id="login-register-link" class="auth-blue-link">Đăng ký</a>
+        </p>
+      </form>
     </div>
   </main>
 
@@ -77,6 +113,6 @@
   <script src="assets/js/fashion-features.js"></script>
   <script src="assets/js/ui.js?v=20261130v4"></script>
   <script src="assets/js/chatbot.js?v=20261110v15"></script>
-  <script src="assets/js/pages/login-page.js?v=20261130v4"></script>
+  <script src="assets/js/pages/login-page.js?v=20261130v5"></script>
 </body>
 </html>
