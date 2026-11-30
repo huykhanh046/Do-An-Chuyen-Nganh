@@ -601,9 +601,73 @@
     }
 
     const loggedUser = HKStore.Auth && HKStore.Auth.getCurrentUser ? HKStore.Auth.getCurrentUser() : null;
-    const defaultAuthor = loggedUser ? loggedUser.fullName : "";
+    const OrdersSvc = HKStore.Orders;
+    const deliveredOrdersForProduct =
+      loggedUser && OrdersSvc && typeof OrdersSvc.getByUser === "function"
+        ? OrdersSvc.getByUser(loggedUser.id).filter(
+            (o) =>
+              o.orderStatus === "delivered" &&
+              Array.isArray(o.items) &&
+              o.items.some((it) => String(it.productId) === String(p.id))
+          )
+        : [];
+    const myReviewsCount = loggedUser
+      ? userReviews.filter(
+          (r) =>
+            (r.userId && String(r.userId) === String(loggedUser.id)) ||
+            (!r.userId && r.author && r.author.trim().toLowerCase() === (loggedUser.fullName || "").trim().toLowerCase())
+        ).length
+      : 0;
+    const latestDeliveredOrder = deliveredOrdersForProduct[0] || null;
+    const canReviewNow = Boolean(latestDeliveredOrder && myReviewsCount < deliveredOrdersForProduct.length);
 
     const renderStars = (n) => "★".repeat(Math.max(1, Math.min(5, Number(n) || 5)));
+
+    let reviewActionBoxHtml = "";
+    if (!loggedUser) {
+      const retUrl = encodeURIComponent(`product.html?id=${p.id}`);
+      reviewActionBoxHtml = `
+        <div class="review-form-box" style="background: #FAFAFA; border: 1px solid var(--color-border); border-radius: 10px; padding: 18px 20px;">
+          <h3 style="font-size: 0.96rem; font-weight: 600; margin-bottom: 6px;">Đánh giá dành riêng cho khách đã nhận hàng</h3>
+          <p class="text-muted" style="font-size: 0.85rem; line-height: 1.6; margin-bottom: 12px;">
+            Chỉ khách hàng đã đặt đơn và nhận sản phẩm thành công (trạng thái <strong>Đã giao</strong>) mới có mục đánh giá sản phẩm trong đơn hàng đã mua.
+          </p>
+          <a href="login.html?returnUrl=${retUrl}" class="btn btn-primary btn-sm">Đăng nhập để kiểm tra đơn hàng &rarr;</a>
+        </div>
+      `;
+    } else if (!latestDeliveredOrder) {
+      reviewActionBoxHtml = `
+        <div class="review-form-box" style="background: #FAFAFA; border: 1px solid var(--color-border); border-radius: 10px; padding: 18px 20px;">
+          <h3 style="font-size: 0.96rem; font-weight: 600; margin-bottom: 6px;">Chưa đủ điều kiện đánh giá sản phẩm này</h3>
+          <p class="text-muted" style="font-size: 0.85rem; line-height: 1.6; margin-bottom: 12px;">
+            Mục đánh giá sẽ tự động mở trong <strong>Chi tiết đơn hàng đã mua</strong> sau khi bạn đặt hàng và nhận sản phẩm thành công (trạng thái <strong>Đã giao</strong>).
+          </p>
+          <a href="account.html" class="btn btn-secondary btn-sm">Xem đơn hàng của tôi &rarr;</a>
+        </div>
+      `;
+    } else if (!canReviewNow) {
+      reviewActionBoxHtml = `
+        <div class="review-form-box" style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; padding: 18px 20px;">
+          <h3 style="font-size: 0.96rem; font-weight: 600; color: #166534; margin-bottom: 6px;">✓ Bạn đã hoàn tất đánh giá cho đơn hàng đã nhận</h3>
+          <p style="font-size: 0.85rem; color: #166534; margin-bottom: 10px;">
+            Cảm ơn bạn đã chia sẻ trải nghiệm thực tế cho sản phẩm từ đơn <strong>${Storage.escapeHTML(latestDeliveredOrder.id)}</strong>.
+          </p>
+          <a href="order-detail.html?id=${encodeURIComponent(latestDeliveredOrder.id)}" class="btn btn-secondary btn-sm">Xem lại đơn hàng &rarr;</a>
+        </div>
+      `;
+    } else {
+      reviewActionBoxHtml = `
+        <div class="review-form-box" style="background: #F0FDF4; border: 1px solid #86EFAC; border-radius: 10px; padding: 18px 20px;">
+          <h3 style="font-size: 0.98rem; font-weight: 600; color: #166534; margin-bottom: 6px;">✓ Xác thực đã nhận hàng (Đơn ${Storage.escapeHTML(latestDeliveredOrder.id)})</h3>
+          <p style="font-size: 0.85rem; color: #15803D; line-height: 1.6; margin-bottom: 12px;">
+            Bạn đã nhận được sản phẩm này! Hãy vào đơn hàng đã mua để gửi đánh giá chất liệu &amp; form dáng thực tế.
+          </p>
+          <a href="order-detail.html?id=${encodeURIComponent(latestDeliveredOrder.id)}&reviewProduct=${encodeURIComponent(p.id)}" class="btn btn-primary btn-sm">
+            ★ Đánh giá sản phẩm trong đơn hàng &rarr;
+          </a>
+        </div>
+      `;
+    }
 
     section.innerHTML = `
       <div class="section-header">
@@ -619,12 +683,12 @@
             <span class="reviews-avg-num">${avgRating}</span>
             <div>
               <div style="color: var(--color-primary); font-size: 1rem; letter-spacing: 2px;" aria-hidden="true">★★★★★</div>
-              <span class="text-muted" style="font-size: 0.82rem;">Dựa trên ${totalDisplayCount} lượt đánh giá</span>
+              <span class="text-muted" style="font-size: 0.82rem;">Dựa trên ${totalDisplayCount} lượt đánh giá đã mua hàng</span>
             </div>
           </div>
 
           <div class="reviews-fit-meter">
-            <div style="display: flex; justify-content: space-between; font-weight: 700;">
+            <div style="display: flex; justify-content: space-between; font-weight: 600;">
               <span>Độ chuẩn form Streetwear</span>
               <span class="tabular-nums">94%</span>
             </div>
@@ -644,9 +708,10 @@
                 (rev) => `
               <article class="review-card">
                 <div class="review-card-head">
-                  <div>
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <strong style="font-size: 0.92rem;">${Storage.escapeHTML(rev.author)}</strong>
-                    <span style="margin-left: 8px; font-size: 0.85rem; letter-spacing: 1px;" aria-label="${rev.rating} trên 5 sao">${renderStars(rev.rating)}</span>
+                    <span style="font-size: 0.72rem; font-weight: 600; color: #166534; background: #DCFCE7; padding: 2px 7px; border-radius: 999px;">✓ Đã mua hàng</span>
+                    <span style="font-size: 0.85rem; letter-spacing: 1px;" aria-label="${rev.rating} trên 5 sao">${renderStars(rev.rating)}</span>
                   </div>
                   <span class="text-muted tabular-nums" style="font-size: 0.78rem;">${Storage.escapeHTML(rev.date)}</span>
                 </div>
@@ -661,121 +726,10 @@
               .join("")}
           </div>
 
-          <div class="review-form-box">
-            <h3 style="font-size: 1rem; font-weight: 800; letter-spacing: 0; margin-bottom: 12px;">Gửi nhận xét của bạn</h3>
-            <form id="product-review-form" novalidate>
-              <div class="form-row-2col">
-                <div class="form-group">
-                  <label class="form-label" for="rev-author">Tên hiển thị <span class="required">*</span></label>
-                  <input type="text" id="rev-author" class="form-control" value="${Storage.escapeHTML(defaultAuthor)}" placeholder="Nguyễn Văn A" required />
-                </div>
-                <div class="form-group">
-                  <label class="form-label" for="rev-rating">Mức độ hài lòng</label>
-                  <select id="rev-rating" class="form-control">
-                    <option value="5">5 sao - Rất hài lòng</option>
-                    <option value="4">4 sao - Tốt</option>
-                    <option value="3">3 sao - Bình thường</option>
-                    <option value="2">2 sao - Chưa ưng ý</option>
-                    <option value="1">1 sao - Kém</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-row-2col">
-                <div class="form-group">
-                  <label class="form-label" for="rev-fit-spec">Chiều cao / Cân nặng &amp; Size đã chọn</label>
-                  <input type="text" id="rev-fit-spec" class="form-control" placeholder="VD: 1m72 · 64kg · Size L" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label" for="rev-fit-feel">Cảm nhận form dáng</label>
-                  <select id="rev-fit-feel" class="form-control">
-                    <option value="Chuẩn form Oversize">Chuẩn form Oversize</option>
-                    <option value="Vừa vặn thoải mái">Vừa vặn thoải mái</option>
-                    <option value="Hơi rộng so với bảng size">Hơi rộng so với bảng size</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="rev-comment">Chia sẻ chất liệu &amp; trải nghiệm mặc thực tế <span class="required">*</span></label>
-                <textarea id="rev-comment" class="form-control" rows="3" placeholder="Chất vải, đường may, độ đứng form khi mặc..." required></textarea>
-              </div>
-
-              <button type="submit" class="btn btn-primary btn-sm">Gửi đánh giá</button>
-            </form>
-          </div>
+          ${reviewActionBoxHtml}
         </div>
       </div>
     `;
-
-    const revForm = document.getElementById("product-review-form");
-    if (revForm) {
-      revForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const authorEl = document.getElementById("rev-author");
-        const commentEl = document.getElementById("rev-comment");
-        const ratingVal = Number(document.getElementById("rev-rating").value) || 5;
-        const fitSpecVal = document.getElementById("rev-fit-spec").value.trim();
-        const fitFeelVal = document.getElementById("rev-fit-feel").value;
-
-        [authorEl, commentEl].forEach((el) => UI.clearFieldError && UI.clearFieldError(el));
-
-        let invalidEl = null;
-        if (!authorEl.value.trim()) {
-          UI.setFieldError(authorEl, "Vui lòng nhập tên hiển thị của bạn.");
-          invalidEl = invalidEl || authorEl;
-        }
-        if (!commentEl.value.trim() || commentEl.value.trim().length < 6) {
-          UI.setFieldError(commentEl, "Vui lòng nhập nội dung nhận xét (tối thiểu 6 ký tự).");
-          invalidEl = invalidEl || commentEl;
-        }
-        if (invalidEl) {
-          invalidEl.focus();
-          return;
-        }
-
-        const reviewPayload = {
-          author: authorEl.value.trim(),
-          rating: ratingVal,
-          fitSpec: fitSpecVal || (selectedSize ? `Đã chọn Size ${selectedSize}` : ""),
-          fitFeel: fitFeelVal,
-          comment: commentEl.value.trim()
-        };
-
-        let savedViaMySQL = false;
-        if (HKStore.MySQL && HKStore.MySQL.isOnline) {
-          const apiRes = await HKStore.MySQL.addReview(p.id, reviewPayload);
-          if (apiRes && !apiRes.networkError) {
-            if (apiRes.ok) {
-              await HKStore.MySQL.hydrate(true);
-              currentProduct = Products.getById(p.id) || currentProduct;
-              savedViaMySQL = true;
-            } else {
-              UI.showToast((apiRes.data && apiRes.data.message) || "Không thể gửi đánh giá lúc này.", "error");
-              return;
-            }
-          }
-        }
-
-        if (!savedViaMySQL) {
-          const now = new Date();
-          const dd = String(now.getDate()).padStart(2, "0");
-          const mm = String(now.getMonth() + 1).padStart(2, "0");
-          const yyyy = now.getFullYear();
-
-          const latestMap = Storage.get(REVIEWS_KEY, {});
-          if (!Array.isArray(latestMap[p.id])) latestMap[p.id] = [];
-          latestMap[p.id].unshift({
-            ...reviewPayload,
-            date: `${dd}/${mm}/${yyyy}`
-          });
-          Storage.set(REVIEWS_KEY, latestMap);
-        }
-
-        UI.showToast("Cảm ơn bạn đã chia sẻ đánh giá thực tế!", "success");
-        renderProductReviews();
-      });
-    }
   }
 
   // Sản phẩm liên quan cùng danh mục

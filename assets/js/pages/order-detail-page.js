@@ -58,6 +58,15 @@
         }
       }, 350);
     }
+
+    // Nếu người dùng mở từ nút "Đánh giá sản phẩm trong đơn hàng" (?reviewProduct=...)
+    const reviewProdId = Storage.getUrlParam("reviewProduct");
+    if (reviewProdId && order.orderStatus === "delivered" && !isAdmin) {
+      const targetItem = (order.items || []).find((it) => String(it.productId) === String(reviewProdId));
+      if (targetItem) {
+        setTimeout(() => openOrderItemReviewModal(order, targetItem), 250);
+      }
+    }
   }
 
   function renderError(message) {
@@ -278,10 +287,54 @@
 
     if (itemsTbody) {
       const ProductsSvc = HKStore.Products;
+      const currentUser = Auth.getCurrentUser();
+      const isDeliveredOwner = order.orderStatus === "delivered" && currentUser && String(order.userId) === String(currentUser.id);
+      const allReviewsMap = Storage.get("hkstore_v1_reviews", {});
+      const userDeliveredOrders =
+        isDeliveredOwner && Orders.getByUser
+          ? Orders.getByUser(currentUser.id).filter((o) => o.orderStatus === "delivered")
+          : [];
+
       itemsTbody.innerHTML = order.items
         .map((item) => {
           const currentProd = ProductsSvc ? ProductsSvc.getById(item.productId) : null;
           const isDeleted = !currentProd;
+
+          let reviewBtnHtml = "";
+          if (isDeliveredOwner && !isDeleted) {
+            const prodReviews = Array.isArray(allReviewsMap[item.productId]) ? allReviewsMap[item.productId] : [];
+            const deliveredCountForProd = userDeliveredOrders.filter(
+              (o) => Array.isArray(o.items) && o.items.some((it) => String(it.productId) === String(item.productId))
+            ).length;
+            const myRevCount = prodReviews.filter(
+              (r) =>
+                (r.userId && String(r.userId) === String(currentUser.id)) ||
+                (!r.userId && r.author && r.author.trim().toLowerCase() === (currentUser.fullName || "").trim().toLowerCase())
+            ).length;
+
+            if (myRevCount >= deliveredCountForProd && myRevCount > 0) {
+              reviewBtnHtml = `
+                <div style="margin-top: 6px;">
+                  <span style="display:inline-flex; align-items:center; gap:4px; font-size:0.74rem; font-weight:600; color:#166534; background:#DCFCE7; padding:3px 9px; border-radius:999px;">
+                    ✓ Đã đánh giá sản phẩm
+                  </span>
+                </div>
+              `;
+            } else {
+              reviewBtnHtml = `
+                <div style="margin-top: 6px;">
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm js-open-order-review"
+                    data-product-id="${Storage.escapeHTML(String(item.productId))}"
+                    style="padding: 4px 10px; font-size: 0.74rem;"
+                  >
+                    ★ Đánh giá sản phẩm
+                  </button>
+                </div>
+              `;
+            }
+          }
 
           return `
             <tr ${isDeleted ? 'style="background-color: var(--color-bg);"' : ""}>
@@ -289,14 +342,15 @@
                 <div style="display: flex; gap: 12px; align-items: center;">
                   <img src="${item.image || "assets/images/placeholder.svg"}" alt="${Storage.escapeHTML(item.name)}" style="width: 50px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px; ${
             isDeleted ? "opacity: 0.72;" : ""
-          }" onerror="this.src='assets/images/placeholder.svg'" />
+          }" onerror="this.onerror=null;this.src='assets/images/placeholder.svg'" />
                   <div>
                     ${
                       isDeleted
                         ? `<strong>${Storage.escapeHTML(item.name)}</strong> <span class="badge badge-out" style="font-size: 0.65rem; margin-left: 6px;">Ngừng kinh doanh</span>`
-                        : `<a href="product.html?id=${encodeURIComponent(item.productId)}" style="font-weight: 700;">${Storage.escapeHTML(item.name)}</a>`
+                        : `<a href="product.html?id=${encodeURIComponent(item.productId)}" style="font-weight: 600;">${Storage.escapeHTML(item.name)}</a>`
                     }
                     <div class="text-muted"><small>SKU: ${Storage.escapeHTML(item.sku || "N/A")} | Size: ${Storage.escapeHTML(item.size)} | Màu: ${Storage.escapeHTML(item.colorName)}</small></div>
+                    ${reviewBtnHtml}
                   </div>
                 </div>
               </td>
@@ -307,6 +361,14 @@
           `;
         })
         .join("");
+
+      itemsTbody.querySelectorAll(".js-open-order-review").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pid = btn.getAttribute("data-product-id");
+          const targetItem = order.items.find((it) => String(it.productId) === String(pid));
+          if (targetItem) openOrderItemReviewModal(order, targetItem);
+        });
+      });
     }
 
     if (subtotalEl) subtotalEl.textContent = Storage.formatCurrency(order.subtotal);
@@ -344,6 +406,116 @@
         cancelActionWrap.innerHTML = "";
       }
     }
+  }
+
+  // Modal Đánh giá sản phẩm chỉ dành cho đơn hàng đã giao thành công
+  function openOrderItemReviewModal(order, item) {
+    const currentUser = Auth.getCurrentUser();
+    if (!currentUser) return;
+
+    const defaultSpec = [item.size ? `Size ${item.size}` : "", item.colorName ? `Màu ${item.colorName}` : ""]
+      .filter(Boolean)
+      .join(" · ");
+
+    const modalHtml = `
+      <div style="display:flex; gap:12px; align-items:center; padding:10px 12px; background:#F8F8F8; border:1px solid #EAEAEA; border-radius:8px; margin-bottom:14px;">
+        <img src="${Storage.escapeHTML(item.image || "assets/images/placeholder.svg")}" alt="" style="width:46px; aspect-ratio:3/4; object-fit:cover; border-radius:4px;" onerror="this.onerror=null;this.src='assets/images/placeholder.svg'" />
+        <div>
+          <div style="font-weight:600; font-size:0.9rem;">${Storage.escapeHTML(item.name)}</div>
+          <div class="text-muted" style="font-size:0.78rem;">Đơn hàng ${Storage.escapeHTML(order.id)} · ${Storage.escapeHTML(defaultSpec)}</div>
+        </div>
+      </div>
+
+      <form id="order-review-modal-form" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label class="form-label" for="ord-rev-author">Tên hiển thị *</label>
+            <input type="text" id="ord-rev-author" class="form-control" value="${Storage.escapeHTML(currentUser.fullName || "")}" required />
+          </div>
+          <div>
+            <label class="form-label" for="ord-rev-rating">Số sao đánh giá</label>
+            <select id="ord-rev-rating" class="form-control">
+              <option value="5">★★★★★ (5 sao - Rất hài lòng)</option>
+              <option value="4">★★★★☆ (4 sao - Tốt)</option>
+              <option value="3">★★★☆☆ (3 sao - Bình thường)</option>
+              <option value="2">★★☆☆☆ (2 sao - Chưa ưng ý)</option>
+              <option value="1">★☆☆☆☆ (1 sao - Kém)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label class="form-label" for="ord-rev-fit-spec">Chiều cao / Cân nặng &amp; Size</label>
+            <input type="text" id="ord-rev-fit-spec" class="form-control" value="${Storage.escapeHTML(defaultSpec)}" placeholder="VD: 1m72 · 64kg · Size L" />
+          </div>
+          <div>
+            <label class="form-label" for="ord-rev-fit-feel">Cảm nhận form dáng</label>
+            <select id="ord-rev-fit-feel" class="form-control">
+              <option value="Chuẩn form Oversize">Chuẩn form Oversize</option>
+              <option value="Vừa vặn thoải mái">Vừa vặn thoải mái</option>
+              <option value="Hơi rộng so với bảng size">Hơi rộng so với bảng size</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" for="ord-rev-comment">Cảm nhận thực tế sau khi nhận sản phẩm *</label>
+          <textarea id="ord-rev-comment" class="form-control" rows="3" placeholder="Chia sẻ về chất vải, đường may, độ đứng form khi mặc..." required></textarea>
+        </div>
+      </form>
+    `;
+
+    const modal = UI.showModal({
+      title: "Đánh giá sản phẩm đã mua",
+      content: modalHtml,
+      confirmText: "Gửi đánh giá",
+      onConfirm: async () => {
+        const author = document.getElementById("ord-rev-author").value.trim();
+        const rating = Number(document.getElementById("ord-rev-rating").value) || 5;
+        const fitSpec = document.getElementById("ord-rev-fit-spec").value.trim();
+        const fitFeel = document.getElementById("ord-rev-fit-feel").value;
+        const comment = document.getElementById("ord-rev-comment").value.trim();
+
+        if (!author || comment.length < 6) {
+          UI.showToast("Vui lòng nhập tên hiển thị và nhận xét (tối thiểu 6 ký tự).", "error");
+          return false;
+        }
+
+        const payload = { author, rating, fitSpec, fitFeel, comment };
+        let savedViaMySQL = false;
+
+        if (HKStore.MySQL && HKStore.MySQL.addReview) {
+          const apiRes = await HKStore.MySQL.addReview(item.productId, payload);
+          if (apiRes && !apiRes.networkError) {
+            if (!apiRes.ok) {
+              UI.showToast((apiRes.data && apiRes.data.message) || "Không thể gửi đánh giá lúc này.", "error");
+              return false;
+            }
+            await HKStore.MySQL.hydrate(true);
+            savedViaMySQL = true;
+          }
+        }
+
+        if (!savedViaMySQL) {
+          const now = new Date();
+          const dateStr = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+          const REVIEWS_KEY = "hkstore_v1_reviews";
+          const latestMap = Storage.get(REVIEWS_KEY, {});
+          if (!Array.isArray(latestMap[item.productId])) latestMap[item.productId] = [];
+          latestMap[item.productId].unshift({
+            ...payload,
+            userId: currentUser.id,
+            date: dateStr
+          });
+          Storage.set(REVIEWS_KEY, latestMap);
+        }
+
+        modal.close();
+        UI.showToast("Cảm ơn bạn đã gửi đánh giá sản phẩm!", "success");
+        renderOrderDetail(order, currentUser.role === "admin");
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", initOrderDetailPage);

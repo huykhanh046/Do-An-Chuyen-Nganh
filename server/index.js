@@ -369,6 +369,7 @@ function mapReviewRow(r) {
   return {
     id: String(r.id),
     productId: String(r.product_id),
+    userId: r.user_id ? String(r.user_id) : null,
     author: r.author_name || "Khách hàng",
     rating: Number(r.rating) || 5,
     fitSpec: r.fit_spec || "",
@@ -1962,7 +1963,7 @@ app.get("/api/products/:id/reviews", async (req, res) => {
   }
 });
 
-app.post("/api/products/:id/reviews", attachOptionalAuth, async (req, res) => {
+app.post("/api/products/:id/reviews", attachOptionalAuth, requireAuth, async (req, res) => {
   const productId = Number(req.params.id);
   const { author, rating, fitSpec, fitFeel, comment } = req.body || {};
   const cleanAuthor = String(author || (req.user && req.user.full_name) || "").trim();
@@ -1985,12 +1986,41 @@ app.post("/api/products/:id/reviews", attachOptionalAuth, async (req, res) => {
         throw err;
       }
 
+      // Chỉ khách hàng đã đặt và NHẬN HÀNG THÀNH CÔNG (order_status = 'delivered') sản phẩm này mới được đánh giá
+      const [deliveredOrders] = await conn.query(
+        `SELECT COUNT(DISTINCT o.id) AS delivered_cnt
+         FROM orders o
+         INNER JOIN order_items oi ON oi.order_id = o.id
+         WHERE o.user_id = ? AND o.order_status = 'delivered' AND oi.product_id = ?`,
+        [req.user.id, productId]
+      );
+      const deliveredCount = Number((deliveredOrders[0] && deliveredOrders[0].delivered_cnt) || 0);
+      if (deliveredCount <= 0) {
+        const err = new Error(
+          "Chỉ khách hàng đã đặt mua và nhận hàng thành công (Đơn hàng Đã giao) mới có thể đánh giá sản phẩm này."
+        );
+        err.statusCode = 403;
+        throw err;
+      }
+
+      // Kiểm tra mỗi đơn hàng đã giao chỉ đánh giá 1 lần cho sản phẩm đó
+      const [existingRevs] = await conn.query(
+        "SELECT COUNT(*) AS rev_cnt FROM product_reviews WHERE user_id = ? AND product_id = ?",
+        [req.user.id, productId]
+      );
+      const existingRevCount = Number((existingRevs[0] && existingRevs[0].rev_cnt) || 0);
+      if (existingRevCount >= deliveredCount) {
+        const err = new Error("Bạn đã gửi đánh giá cho sản phẩm này trong đơn hàng đã nhận.");
+        err.statusCode = 409;
+        throw err;
+      }
+
       const [ins] = await conn.query(
         `INSERT INTO product_reviews (product_id, user_id, author_name, rating, fit_spec, fit_feel, comment)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
           productId,
-          req.user ? req.user.id : null,
+          req.user.id,
           cleanAuthor,
           safeRating,
           String(fitSpec || "").trim(),
