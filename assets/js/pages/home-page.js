@@ -20,7 +20,6 @@
     renderNewArrivals();
     renderLookbook();
     renderBestSellers();
-    renderBlogPreview();
 
     // Khi dữ liệu MySQL chạy nền đồng bộ xong và có thay đổi, cập nhật lại nội dung & sản phẩm mượt mà
     window.addEventListener("hkstore:mysql-synced", (e) => {
@@ -29,7 +28,6 @@
         renderNewArrivals();
         renderLookbook();
         renderBestSellers();
-        renderBlogPreview();
       }
     });
   }
@@ -89,48 +87,6 @@
     } else if (promoBar) {
       promoBar.remove();
     }
-  }
-
-  // Hiển thị 3 bài viết Blog mới nhất từ CMS
-  function renderBlogPreview() {
-    const container = document.getElementById("home-blog-grid");
-    const CMS = HKStore.CMS;
-    if (!container || !CMS) return;
-
-    const posts = CMS.getPosts(true).slice(0, 3);
-    if (!posts.length) {
-      container.innerHTML = `<p class="text-muted">Chưa có bài viết nào.</p>`;
-      return;
-    }
-
-    container.innerHTML = posts
-      .map((post) => {
-        const dateStr = post.publishedAt
-          ? new Date(post.publishedAt).toLocaleDateString("vi-VN")
-          : "";
-        return `
-          <a href="blog.html?slug=${encodeURIComponent(post.slug || post.id)}" class="blog-card">
-            <div class="blog-card-media">
-              <img
-                src="${Storage.escapeHTML(post.coverImage || "assets/images/placeholder.svg")}"
-                alt="${Storage.escapeHTML(post.title)}"
-                class="blog-card-img"
-                loading="lazy"
-                onerror="this.src='assets/images/placeholder.svg'"
-              />
-              <span class="blog-card-cat">${Storage.escapeHTML(post.category || "Blog")}</span>
-            </div>
-            <div class="blog-card-body">
-              <div class="blog-card-meta">${Storage.escapeHTML(post.authorName || "HK Store")} ${dateStr ? "· " + dateStr : ""}</div>
-              <h3 class="blog-card-title">${Storage.escapeHTML(post.title)}</h3>
-              <p class="blog-card-excerpt">${Storage.escapeHTML(post.excerpt || "")}</p>
-              <span class="blog-card-more">Đọc tiếp &rarr;</span>
-            </div>
-          </a>
-        `;
-      })
-      .join("");
-    UI.initScrollReveals(container);
   }
 
   // Hiệu ứng Animation lướt cuộn Parallax, thu phóng điện ảnh, vệt sáng & chiều sâu cho Hero Banner và Lookbook (Smooth Lerp 60fps)

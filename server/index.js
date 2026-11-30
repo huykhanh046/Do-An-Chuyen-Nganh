@@ -556,11 +556,6 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
         ? "SELECT * FROM cms_banners ORDER BY position ASC, sort_order ASC, id DESC"
         : "SELECT * FROM cms_banners WHERE is_active = 1 ORDER BY position ASC, sort_order ASC, id DESC"
     );
-    const postRows = await db.query(
-      isAdmin
-        ? "SELECT * FROM cms_posts ORDER BY published_at DESC, id DESC"
-        : "SELECT * FROM cms_posts WHERE status = 'published' ORDER BY published_at DESC, id DESC"
-    );
 
     let currentUser = null;
     let cart = [];
@@ -593,7 +588,6 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
       products,
       reviews: reviewsMap,
       cmsBanners: bannerRows.map(mapBannerRow),
-      cmsPosts: postRows.map(mapPostRow),
       currentUser,
       cart,
       wishlist,
@@ -2069,7 +2063,7 @@ app.post("/api/wishlist/toggle", attachOptionalAuth, requireAuth, async (req, re
 });
 
 // -----------------------------------------------------------------------------
-// 9.5. CMS QUẢN LÝ BANNER & BLOG (cms_banners, cms_posts)
+// 9.5. CMS QUẢN LÝ BANNER & LOOKBOOK (cms_banners)
 // -----------------------------------------------------------------------------
 let cmsInitDone = false;
 async function ensureCmsReady() {
@@ -2080,18 +2074,6 @@ async function ensureCmsReady() {
   } catch (err) {
     console.error("[CMS] ensureCmsTables warning:", err.message);
   }
-}
-
-function slugifyText(input) {
-  return String(input || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 140) || `bai-viet-${Date.now()}`;
 }
 
 function mapBannerRow(r) {
@@ -2105,31 +2087,6 @@ function mapBannerRow(r) {
     ctaText: r.cta_text || "",
     isActive: Boolean(Number(r.is_active)),
     sortOrder: Number(r.sort_order || 0),
-    createdAt: r.created_at,
-    updatedAt: r.updated_at
-  };
-}
-
-function mapPostRow(r) {
-  let relatedIds = [];
-  if (r.related_product_ids) {
-    try {
-      const parsed = JSON.parse(r.related_product_ids);
-      if (Array.isArray(parsed)) relatedIds = parsed.map((x) => String(x));
-    } catch (e) {}
-  }
-  return {
-    id: String(r.id),
-    slug: r.slug || "",
-    title: r.title || "",
-    category: r.category || "Phối đồ Streetwear",
-    coverImage: r.cover_image || "",
-    excerpt: r.excerpt || "",
-    content: r.content || "",
-    relatedProductIds: relatedIds,
-    status: r.status || "published",
-    authorName: r.author_name || "HK Store Editorial",
-    publishedAt: r.published_at || r.created_at,
     createdAt: r.created_at,
     updatedAt: r.updated_at
   };
@@ -2226,140 +2183,6 @@ app.delete("/api/cms/banners/:id", attachOptionalAuth, requireAuth, requireAdmin
     res.json({ status: "ok", deletedId: String(id) });
   } catch (err) {
     sendServerError(res, "DELETE /api/cms/banners/:id", err);
-  }
-});
-
-app.get("/api/cms/posts", attachOptionalAuth, async (req, res) => {
-  try {
-    await ensureCmsReady();
-    const includeAll = req.query.all === "1" && req.user && req.user.role === "admin";
-    const rows = await db.query(
-      includeAll
-        ? "SELECT * FROM cms_posts ORDER BY published_at DESC, id DESC"
-        : "SELECT * FROM cms_posts WHERE status = 'published' ORDER BY published_at DESC, id DESC"
-    );
-    res.json({ status: "ok", posts: rows.map(mapPostRow) });
-  } catch (err) {
-    sendServerError(res, "GET /api/cms/posts", err);
-  }
-});
-
-app.get("/api/cms/posts/:identifier", attachOptionalAuth, async (req, res) => {
-  try {
-    await ensureCmsReady();
-    const ident = String(req.params.identifier || "").trim();
-    const isAdmin = Boolean(req.user && req.user.role === "admin");
-    const rows = await db.query(
-      /^\d+$/.test(ident)
-        ? "SELECT * FROM cms_posts WHERE id = ? LIMIT 1"
-        : "SELECT * FROM cms_posts WHERE slug = ? LIMIT 1",
-      [ident]
-    );
-    if (!rows.length || (!isAdmin && rows[0].status !== "published")) {
-      return res.status(404).json({ status: "error", message: "Không tìm thấy bài viết." });
-    }
-    res.json({ status: "ok", post: mapPostRow(rows[0]) });
-  } catch (err) {
-    sendServerError(res, "GET /api/cms/posts/:identifier", err);
-  }
-});
-
-app.post("/api/cms/posts", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
-  try {
-    await ensureCmsReady();
-    const body = req.body || {};
-    const title = String(body.title || "").trim();
-    const category = String(body.category || "Phối đồ Streetwear").trim();
-    const coverImage = String(body.coverImage || body.cover_image || "").trim();
-    const excerpt = String(body.excerpt || "").trim();
-    const content = String(body.content || "").trim();
-    const status = body.status === "draft" ? "draft" : "published";
-    const authorName = String(body.authorName || (req.user && req.user.full_name) || "HK Store Editorial").trim();
-    const relatedIds = Array.isArray(body.relatedProductIds)
-      ? body.relatedProductIds.map((x) => String(x).trim()).filter(Boolean)
-      : [];
-
-    if (!title || !content) {
-      return res.status(400).json({ status: "error", message: "Vui lòng nhập Tiêu đề và Nội dung bài viết." });
-    }
-
-    let slug = slugifyText(body.slug || title);
-    const dup = await db.query("SELECT id FROM cms_posts WHERE slug = ? LIMIT 1", [slug]);
-    if (dup.length) {
-      slug = `${slug}-${Date.now().toString().slice(-4)}`;
-    }
-
-    const result = await db.query(
-      `INSERT INTO cms_posts (slug, title, category, cover_image, excerpt, content, related_product_ids, status, author_name)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        slug,
-        title,
-        category,
-        coverImage || "https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg?w=1600&q=85",
-        excerpt || content.slice(0, 160),
-        content,
-        JSON.stringify(relatedIds),
-        status,
-        authorName
-      ]
-    );
-    const [created] = await db.query("SELECT * FROM cms_posts WHERE id = ?", [result.insertId]);
-    res.status(201).json({ status: "ok", post: mapPostRow(created) });
-  } catch (err) {
-    sendServerError(res, "POST /api/cms/posts", err);
-  }
-});
-
-app.put("/api/cms/posts/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
-  try {
-    await ensureCmsReady();
-    const id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ status: "error", message: "ID bài viết không hợp lệ." });
-
-    const existingRows = await db.query("SELECT * FROM cms_posts WHERE id = ?", [id]);
-    if (!existingRows.length) return res.status(404).json({ status: "error", message: "Không tìm thấy bài viết." });
-    const cur = existingRows[0];
-
-    const body = req.body || {};
-    const title = body.title !== undefined ? String(body.title).trim() : cur.title;
-    const category = body.category !== undefined ? String(body.category).trim() : cur.category;
-    const coverImage = body.coverImage !== undefined ? String(body.coverImage).trim() : cur.cover_image;
-    const excerpt = body.excerpt !== undefined ? String(body.excerpt).trim() : cur.excerpt;
-    const content = body.content !== undefined ? String(body.content).trim() : cur.content;
-    const status = body.status !== undefined ? (body.status === "draft" ? "draft" : "published") : cur.status;
-    const authorName = body.authorName !== undefined ? String(body.authorName).trim() : cur.author_name;
-    const relatedIdsJson =
-      body.relatedProductIds !== undefined
-        ? JSON.stringify(
-            Array.isArray(body.relatedProductIds)
-              ? body.relatedProductIds.map((x) => String(x).trim()).filter(Boolean)
-              : []
-          )
-        : cur.related_product_ids;
-
-    await db.query(
-      `UPDATE cms_posts
-       SET title = ?, category = ?, cover_image = ?, excerpt = ?, content = ?, related_product_ids = ?, status = ?, author_name = ?
-       WHERE id = ?`,
-      [title, category, coverImage, excerpt, content, relatedIdsJson, status, authorName, id]
-    );
-    const [updated] = await db.query("SELECT * FROM cms_posts WHERE id = ?", [id]);
-    res.json({ status: "ok", post: mapPostRow(updated) });
-  } catch (err) {
-    sendServerError(res, "PUT /api/cms/posts/:id", err);
-  }
-});
-
-app.delete("/api/cms/posts/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
-  try {
-    await ensureCmsReady();
-    const id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ status: "error", message: "ID bài viết không hợp lệ." });
-    await db.query("DELETE FROM cms_posts WHERE id = ?", [id]);
-    res.json({ status: "ok", deletedId: String(id) });
-  } catch (err) {
-    sendServerError(res, "DELETE /api/cms/posts/:id", err);
   }
 });
 

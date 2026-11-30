@@ -89,7 +89,7 @@
       if (tabKey === "products") titleEl.textContent = "QUẢN LÝ SẢN PHẨM & TỒN KHO";
       if (tabKey === "orders") titleEl.textContent = "QUẢN LÝ ĐƠN HÀNG";
       if (tabKey === "users") titleEl.textContent = "DỮ LIỆU NGƯỜI DÙNG & TIẾP CẬN";
-      if (tabKey === "cms") titleEl.textContent = "CMS QUẢN LÝ BANNER & BLOG";
+      if (tabKey === "cms") titleEl.textContent = "CMS QUẢN LÝ BANNER & LOOKBOOK";
     }
 
     const renderTabData = () => {
@@ -1686,8 +1686,6 @@ window.HK_SEED_DATA = {
       cmsEventsBound = true;
       const addBannerBtn = document.getElementById("btn-cms-add-banner");
       if (addBannerBtn) addBannerBtn.addEventListener("click", () => openCmsBannerModal(null));
-      const addPostBtn = document.getElementById("btn-cms-add-post");
-      if (addPostBtn) addPostBtn.addEventListener("click", () => openCmsPostModal(null));
     }
 
     renderCmsTables();
@@ -1766,82 +1764,6 @@ window.HK_SEED_DATA = {
             UI.showConfirm("Bạn có chắc chắn muốn xóa Banner này?", async () => {
               const res = await CMS.deleteBannerAsync(id);
               UI.showToast(res.success ? "Đã xóa Banner!" : res.message || "Lỗi xóa", res.success ? "success" : "error");
-              renderCmsTables();
-            });
-          });
-        });
-      }
-    }
-
-    // 2. Bảng Blog Posts
-    const postTbody = document.getElementById("tbody-cms-posts");
-    if (postTbody) {
-      const posts = CMS.getPosts(false);
-      if (!posts.length) {
-        postTbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:20px;">Chưa có bài viết nào.</td></tr>`;
-      } else {
-        postTbody.innerHTML = posts
-          .map((p) => {
-            const isPub = p.status !== "draft";
-            const dateStr = p.publishedAt ? new Date(p.publishedAt).toLocaleDateString("vi-VN") : "";
-            return `
-              <tr>
-                <td>
-                  <div style="display:flex; gap:12px; align-items:center;">
-                    <img src="${Storage.escapeHTML(p.coverImage || "assets/images/placeholder.svg")}" alt="" style="width:64px; height:44px; object-fit:cover; border-radius:6px; border:1px solid #e2e8f0; flex-shrink:0;" onerror="this.src='assets/images/placeholder.svg'" />
-                    <div>
-                      <div style="font-weight:700;">${Storage.escapeHTML(p.title)}</div>
-                      <div style="font-size:0.75rem; color:var(--color-muted);">/blog.html?slug=${Storage.escapeHTML(p.slug || p.id)}</div>
-                    </div>
-                  </div>
-                </td>
-                <td>${Storage.escapeHTML(p.category || "Blog")}</td>
-                <td>
-                  <div style="font-size:0.84rem; font-weight:600;">${Storage.escapeHTML(p.authorName || "HK Store")}</div>
-                  <div style="font-size:0.75rem; color:var(--color-muted);">${dateStr}</div>
-                </td>
-                <td>
-                  <button type="button" class="btn btn-sm js-cms-toggle-post" data-id="${Storage.escapeHTML(p.id)}" style="padding:4px 10px; font-size:0.74rem; background:${isPub ? "#dcfce7" : "#fef3c7"}; color:${isPub ? "#166534" : "#92400e"}; border:1px solid ${isPub ? "#86efac" : "#fcd34d"};">
-                    ${isPub ? "Đã xuất bản" : "Bản nháp"}
-                  </button>
-                </td>
-                <td>
-                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <a href="blog.html?slug=${encodeURIComponent(p.slug || p.id)}" target="_blank" class="btn btn-secondary btn-sm">Xem</a>
-                    <button type="button" class="btn btn-secondary btn-sm js-cms-edit-post" data-id="${Storage.escapeHTML(p.id)}">Sửa</button>
-                    <button type="button" class="btn btn-danger btn-sm js-cms-del-post" data-id="${Storage.escapeHTML(p.id)}">Xóa</button>
-                  </div>
-                </td>
-              </tr>`;
-          })
-          .join("");
-
-        postTbody.querySelectorAll(".js-cms-toggle-post").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const id = btn.getAttribute("data-id");
-            const target = CMS.getPosts(false).find((x) => String(x.id) === String(id));
-            if (!target) return;
-            const nextStatus = target.status === "draft" ? "published" : "draft";
-            const res = await CMS.savePostAsync({ ...target, status: nextStatus });
-            UI.showToast(res.success ? `Đã chuyển bài viết sang ${nextStatus === "published" ? "Xuất bản" : "Bản nháp"}!` : res.message || "Lỗi cập nhật", res.success ? "success" : "error");
-            renderCmsTables();
-          });
-        });
-
-        postTbody.querySelectorAll(".js-cms-edit-post").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const id = btn.getAttribute("data-id");
-            const target = CMS.getPosts(false).find((x) => String(x.id) === String(id));
-            if (target) openCmsPostModal(target);
-          });
-        });
-
-        postTbody.querySelectorAll(".js-cms-del-post").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const id = btn.getAttribute("data-id");
-            UI.showConfirm("Bạn có chắc chắn muốn xóa bài viết Blog này?", async () => {
-              const res = await CMS.deletePostAsync(id);
-              UI.showToast(res.success ? "Đã xóa bài viết!" : res.message || "Lỗi xóa", res.success ? "success" : "error");
               renderCmsTables();
             });
           });
@@ -1938,110 +1860,6 @@ window.HK_SEED_DATA = {
         };
         const res = await CMS.saveBannerAsync(payload);
         UI.showToast(res.success ? "Đã lưu Banner lên MySQL thành công!" : res.message || "Lỗi lưu Banner", res.success ? "success" : "error");
-        if (res.success) {
-          modal.close();
-          renderCmsTables();
-        }
-      }
-    });
-  }
-
-  function openCmsPostModal(post) {
-    const CMS = HKStore.CMS;
-    const isEdit = Boolean(post);
-    const p = post || {
-      title: "",
-      category: "Phối đồ Streetwear",
-      coverImage: "",
-      excerpt: "",
-      content: "",
-      relatedProductIds: [],
-      status: "published",
-      authorName: "HK Store Editorial"
-    };
-
-    const allProducts = Products ? Products.getAll(false) : [];
-    const selectedIds = Array.isArray(p.relatedProductIds) ? p.relatedProductIds.map(String) : [];
-    const productCheckboxes = allProducts
-      .slice(0, 12)
-      .map(
-        (prod) => `
-        <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; padding:4px 8px; border:1px solid #e2e8f0; border-radius:6px; cursor:pointer;">
-          <input type="checkbox" class="js-cms-rel-prod" value="${Storage.escapeHTML(String(prod.id))}" ${selectedIds.includes(String(prod.id)) ? "checked" : ""} />
-          <span>${Storage.escapeHTML(prod.name)}</span>
-        </label>`
-      )
-      .join("");
-
-    const modalHtml = `
-      <form id="cms-post-form" style="display:flex; flex-direction:column; gap:12px;">
-        <div>
-          <label class="form-label">Tiêu đề bài viết *</label>
-          <input type="text" id="cms-p-title" class="form-control" value="${Storage.escapeHTML(p.title)}" required placeholder="VD: Cách phối áo Boxy với quần Cargo..." />
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr 140px; gap:10px;">
-          <div>
-            <label class="form-label">Chuyên mục</label>
-            <input type="text" id="cms-p-category" class="form-control" value="${Storage.escapeHTML(p.category || "Phối đồ Streetwear")}" />
-          </div>
-          <div>
-            <label class="form-label">Tác giả</label>
-            <input type="text" id="cms-p-author" class="form-control" value="${Storage.escapeHTML(p.authorName || "HK Store Editorial")}" />
-          </div>
-          <div>
-            <label class="form-label">Trạng thái</label>
-            <select id="cms-p-status" class="form-control">
-              <option value="published" ${p.status !== "draft" ? "selected" : ""}>Xuất bản</option>
-              <option value="draft" ${p.status === "draft" ? "selected" : ""}>Bản nháp</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="form-label">Ảnh bìa bài viết (URL)</label>
-          <input type="url" id="cms-p-cover" class="form-control" value="${Storage.escapeHTML(p.coverImage || "")}" placeholder="https://..." />
-        </div>
-        <div>
-          <label class="form-label">Tóm tắt ngắn (Excerpt)</label>
-          <textarea id="cms-p-excerpt" class="form-control" rows="2" placeholder="Mô tả ngắn hiển thị ngoài thẻ bài viết...">${Storage.escapeHTML(p.excerpt || "")}</textarea>
-        </div>
-        <div>
-          <label class="form-label">Nội dung bài viết *</label>
-          <textarea id="cms-p-content" class="form-control" rows="6" required placeholder="Nhập nội dung bài viết (mỗi đoạn cách nhau 1 dòng trống)...">${Storage.escapeHTML(p.content || "")}</textarea>
-        </div>
-        <div>
-          <label class="form-label">Gắn sản phẩm gợi ý cuối bài (Shop the Look)</label>
-          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; max-height:130px; overflow-y:auto; padding:4px;">
-            ${productCheckboxes || '<span class="text-muted">Chưa có sản phẩm nào.</span>'}
-          </div>
-        </div>
-      </form>
-    `;
-
-    const modal = UI.showModal({
-      title: isEdit ? "Chỉnh sửa bài viết Blog" : "Viết bài Blog mới",
-      content: modalHtml,
-      confirmText: isEdit ? "Lưu bài viết" : "Đăng bài viết",
-      onConfirm: async () => {
-        const title = document.getElementById("cms-p-title").value.trim();
-        const content = document.getElementById("cms-p-content").value.trim();
-        if (!title || !content) {
-          UI.showToast("Vui lòng nhập đầy đủ Tiêu đề và Nội dung bài viết!", "error");
-          return false;
-        }
-        const relatedProductIds = Array.from(document.querySelectorAll(".js-cms-rel-prod:checked")).map((cb) => cb.value);
-        const payload = {
-          ...(isEdit ? { id: p.id } : {}),
-          title,
-          category: document.getElementById("cms-p-category").value.trim() || "Phối đồ Streetwear",
-          authorName: document.getElementById("cms-p-author").value.trim() || "HK Store Editorial",
-          status: document.getElementById("cms-p-status").value,
-          coverImage: document.getElementById("cms-p-cover").value.trim(),
-          excerpt: document.getElementById("cms-p-excerpt").value.trim(),
-          content,
-          relatedProductIds
-        };
-        const res = await CMS.savePostAsync(payload);
-        UI.showToast(res.success ? "Đã lưu bài viết Blog lên MySQL thành công!" : res.message || "Lỗi lưu bài viết", res.success ? "success" : "error");
         if (res.success) {
           modal.close();
           renderCmsTables();
