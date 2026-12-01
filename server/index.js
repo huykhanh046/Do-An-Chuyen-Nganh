@@ -540,7 +540,7 @@ app.get("/api/stats", async (req, res) => {
 app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
   try {
     await ensureCmsReady();
-    const categories = await db.query("SELECT id, name, slug, description FROM categories ORDER BY id ASC");
+    const categories = await db.query("SELECT id, name, slug, description, image_url FROM categories ORDER BY id ASC");
     const products = await fetchAllProductsWithVariants();
 
     const reviewRows = await db.query("SELECT * FROM product_reviews ORDER BY created_at DESC, id DESC");
@@ -585,7 +585,13 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
     res.json({
       status: "ok",
       tokenInvalid: req.tokenInvalid,
-      categories: categories.map((c) => ({ id: String(c.id), name: c.name, slug: c.slug, description: c.description || "" })),
+      categories: categories.map((c) => ({
+        id: String(c.id),
+        name: c.name,
+        slug: c.slug,
+        description: c.description || "",
+        imageUrl: c.image_url || ""
+      })),
       products,
       reviews: reviewsMap,
       cmsBanners: bannerRows.map(mapBannerRow),
@@ -1011,13 +1017,54 @@ app.delete("/api/users/:id", attachOptionalAuth, requireAuth, requireAdmin, asyn
 // -----------------------------------------------------------------------------
 app.get("/api/categories", async (req, res) => {
   try {
-    const rows = await db.query("SELECT id, name, slug, description FROM categories ORDER BY id ASC");
+    await ensureCmsReady();
+    const rows = await db.query("SELECT id, name, slug, description, image_url FROM categories ORDER BY id ASC");
     res.json({
       status: "ok",
-      categories: rows.map((c) => ({ id: String(c.id), name: c.name, slug: c.slug, description: c.description || "" }))
+      categories: rows.map((c) => ({
+        id: String(c.id),
+        name: c.name,
+        slug: c.slug,
+        description: c.description || "",
+        imageUrl: c.image_url || ""
+      }))
     });
   } catch (err) {
     sendServerError(res, "GET /api/categories", err);
+  }
+});
+
+app.put("/api/categories/:slug/image", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const slug = String(req.params.slug || "").trim();
+    const imageUrl = String((req.body && req.body.imageUrl) || "").trim();
+    if (!slug) {
+      return res.status(400).json({ status: "error", message: "Thiếu mã danh mục." });
+    }
+    if (!imageUrl) {
+      return res.status(400).json({ status: "error", message: "Vui lòng chọn hoặc nhập ảnh cho Bộ sưu tập." });
+    }
+
+    const existing = await db.query("SELECT id, name, slug FROM categories WHERE slug = ? LIMIT 1", [slug]);
+    if (!existing.length) {
+      return res.status(404).json({ status: "error", message: "Không tìm thấy danh mục Bộ sưu tập." });
+    }
+
+    await db.query("UPDATE categories SET image_url = ? WHERE slug = ?", [imageUrl, slug]);
+    const [updated] = await db.query("SELECT id, name, slug, description, image_url FROM categories WHERE slug = ? LIMIT 1", [slug]);
+    res.json({
+      status: "ok",
+      category: {
+        id: String(updated.id),
+        name: updated.name,
+        slug: updated.slug,
+        description: updated.description || "",
+        imageUrl: updated.image_url || ""
+      }
+    });
+  } catch (err) {
+    sendServerError(res, "PUT /api/categories/:slug/image", err);
   }
 });
 

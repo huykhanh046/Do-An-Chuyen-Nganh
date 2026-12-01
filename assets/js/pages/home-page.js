@@ -16,22 +16,33 @@
     UI.initCommonUI("home");
 
     applyCmsBanners();
+    applyCollectionImages();
     initHeroScrollAnimation();
     renderNewArrivals();
     renderLookbook();
     renderBestSellers();
 
-    // Luôn đồng bộ nền cấu hình Banner mới nhất từ MySQL (không chặn giao diện)
+    // Luôn đồng bộ nền cấu hình Banner & Ảnh Bộ sưu tập mới nhất từ MySQL (không chặn giao diện)
     if (HKStore.CMS && typeof HKStore.CMS.refreshFromServer === "function") {
       HKStore.CMS.refreshFromServer(false).then((ok) => {
         if (ok) applyCmsBanners();
       });
     }
+    if (HKStore.MySQL && typeof HKStore.MySQL.fetchCategories === "function") {
+      HKStore.MySQL.fetchCategories().then((res) => {
+        if (res && res.ok && Array.isArray(res.data.categories)) {
+          Storage.setRaw("hkstore_v1_categories", res.data.categories);
+          applyCollectionImages();
+        }
+      });
+    }
 
-    // Đồng bộ tức thì nếu Admin vừa lưu Banner ở tab khác cùng trình duyệt
+    // Đồng bộ tức thì nếu Admin vừa lưu Banner hoặc Ảnh Bộ sưu tập ở tab khác cùng trình duyệt
     window.addEventListener("storage", (e) => {
       if (e && e.key === "hkstore_v1_cms_banners") {
         applyCmsBanners();
+      } else if (e && e.key === "hkstore_v1_categories") {
+        applyCollectionImages();
       }
     });
 
@@ -39,9 +50,34 @@
     window.addEventListener("hkstore:mysql-synced", (e) => {
       if (e && e.detail && e.detail.changed) {
         applyCmsBanners();
+        applyCollectionImages();
         renderNewArrivals();
         renderLookbook();
         renderBestSellers();
+      }
+    });
+  }
+
+  // Áp dụng ảnh đại diện 5 Bộ Sưu Tập động từ MySQL (Admin -> Sản phẩm & Tồn kho)
+  function applyCollectionImages() {
+    const cats = Storage.get("hkstore_v1_categories", []);
+    if (!Array.isArray(cats) || cats.length === 0) return;
+
+    const imgBySlug = {};
+    cats.forEach((c) => {
+      if (c && c.slug && c.imageUrl) imgBySlug[c.slug] = c.imageUrl;
+    });
+
+    document.querySelectorAll(".categories-showcase .category-card").forEach((card) => {
+      const href = card.getAttribute("href") || "";
+      const match = href.match(/category=([^&]+)/);
+      if (!match) return;
+      const slug = decodeURIComponent(match[1]);
+      const customImg = imgBySlug[slug];
+      if (!customImg) return;
+      const imgEl = card.querySelector(".category-card-bg");
+      if (imgEl && imgEl.getAttribute("src") !== customImg) {
+        imgEl.src = customImg;
       }
     });
   }

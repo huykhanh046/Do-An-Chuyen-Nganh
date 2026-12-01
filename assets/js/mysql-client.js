@@ -18,6 +18,7 @@ window.HKStore = window.HKStore || {};
   const REVIEWS_KEY = "hkstore_v1_reviews";
   const WISHLIST_KEY = "hkstore_v1_wishlist";
   const CMS_BANNERS_KEY = "hkstore_v1_cms_banners";
+  const CATEGORIES_KEY = "hkstore_v1_categories";
 
   const DEFAULT_CONFIG = {
     enabled: true,
@@ -190,6 +191,14 @@ window.HKStore = window.HKStore || {};
             const prevBanners = localStorage.getItem(CMS_BANNERS_KEY) || "";
             Storage.setRaw(CMS_BANNERS_KEY, payload.cmsBanners);
             if ((localStorage.getItem(CMS_BANNERS_KEY) || "") !== prevBanners) {
+              dataChanged = true;
+            }
+          }
+
+          if (Array.isArray(payload.categories)) {
+            const prevCats = localStorage.getItem(CATEGORIES_KEY) || "";
+            Storage.setRaw(CATEGORIES_KEY, payload.categories);
+            if ((localStorage.getItem(CATEGORIES_KEY) || "") !== prevCats) {
               dataChanged = true;
             }
           }
@@ -495,6 +504,15 @@ window.HKStore = window.HKStore || {};
     },
     deleteCmsBanner: async function (id) {
       return apiFetch(`/cms/banners/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+    fetchCategories: async function () {
+      return apiFetch("/categories", { method: "GET" });
+    },
+    updateCategoryImage: async function (slug, imageUrl) {
+      return apiFetch(`/categories/${encodeURIComponent(slug)}/image`, {
+        method: "PUT",
+        body: JSON.stringify({ imageUrl })
+      });
     },
 
     openConfigModal: async function () {

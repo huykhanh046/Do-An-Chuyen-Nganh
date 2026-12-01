@@ -181,7 +181,200 @@
   }
 
   // 3. TAB QUẢN LÝ SẢN PHẨM & TỒN KHO
+  const DEFAULT_COLLECTIONS_META = [
+    {
+      slug: "ao-thun",
+      label: "ÁO THUN",
+      defaultImage: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=85"
+    },
+    {
+      slug: "hoodie-sweater",
+      label: "HOODIE & SWEATER",
+      defaultImage: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900&q=85"
+    },
+    {
+      slug: "quan",
+      label: "QUẦN CARGO & DENIM",
+      defaultImage: "https://images.unsplash.com/photo-1542272604-787c3835535d?w=900&q=85"
+    },
+    {
+      slug: "ao-khoac",
+      label: "ÁO KHOÁC",
+      defaultImage: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=900&q=85"
+    },
+    {
+      slug: "phu-kien",
+      label: "PHỤ KIỆN",
+      defaultImage: "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=900&q=85"
+    }
+  ];
+
+  function compressCollectionImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Không thể đọc tệp ảnh."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Tệp ảnh không hợp lệ."));
+        img.onload = () => {
+          const maxW = 900;
+          const maxH = 1125;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          const ratio = Math.min(1, maxW / w, maxH / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+
+          let dataUrl = "";
+          try {
+            dataUrl = canvas.toDataURL("image/webp", 0.84);
+          } catch (e) {}
+          if (!dataUrl || !dataUrl.startsWith("data:image/webp")) {
+            dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+          }
+          resolve(dataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderCollectionsMediaCard() {
+    const grid = document.getElementById("admin-collections-media-grid");
+    if (!grid) return;
+
+    const storedCats = Storage.get("hkstore_v1_categories", []);
+    const catMap = {};
+    if (Array.isArray(storedCats)) {
+      storedCats.forEach((c) => {
+        if (c && c.slug) catMap[c.slug] = c;
+      });
+    }
+
+    grid.innerHTML = DEFAULT_COLLECTIONS_META.map((col) => {
+      const saved = catMap[col.slug];
+      const imgSrc = (saved && saved.imageUrl) || col.defaultImage;
+      return `
+        <div style="border: 1px solid var(--color-border); border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column;">
+          <div style="position: relative; aspect-ratio: 4/5; background: #f4f4f4; overflow: hidden;">
+            <img
+              src="${Storage.escapeHTML(imgSrc)}"
+              alt="${Storage.escapeHTML(col.label)}"
+              style="width: 100%; height: 100%; object-fit: cover; display: block;"
+              onerror="this.onerror=null;this.src='assets/images/placeholder.svg'"
+            />
+          </div>
+          <div style="padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: space-between;">
+            <div style="font-size: 0.74rem; font-weight: 600; color: var(--color-primary); line-height: 1.25;">${Storage.escapeHTML(col.label)}</div>
+            <div>
+              <input type="file" class="js-col-file-input" data-slug="${Storage.escapeHTML(col.slug)}" accept="image/*" style="display: none;" />
+              <button
+                type="button"
+                class="btn btn-primary btn-sm js-col-upload-btn"
+                data-slug="${Storage.escapeHTML(col.slug)}"
+                style="width: 100%; padding: 5px 8px; font-size: 0.72rem;"
+              >
+                📤 Tải ảnh từ máy
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    grid.querySelectorAll(".js-col-upload-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const slug = btn.getAttribute("data-slug");
+        const input = grid.querySelector(`.js-col-file-input[data-slug="${slug}"]`);
+        if (input) input.click();
+      });
+    });
+
+    grid.querySelectorAll(".js-col-file-input").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const slug = input.getAttribute("data-slug");
+        const file = input.files && input.files[0];
+        input.value = "";
+        if (!file || !slug) return;
+        if (!file.type || !file.type.startsWith("image/")) {
+          UI.showToast("Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WEBP, AVIF).", "error");
+          return;
+        }
+
+        const btn = grid.querySelector(`.js-col-upload-btn[data-slug="${slug}"]`);
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Đang lưu...";
+        }
+
+        try {
+          const dataUrl = await compressCollectionImageFile(file);
+          let savedOk = false;
+
+          if (HKStore.MySQL && typeof HKStore.MySQL.updateCategoryImage === "function") {
+            const res = await HKStore.MySQL.updateCategoryImage(slug, dataUrl);
+            if (res && !res.networkError) {
+              if (!res.ok) {
+                UI.showToast((res.data && res.data.message) || "Không thể lưu ảnh Bộ sưu tập.", "error");
+                if (btn) {
+                  btn.disabled = false;
+                  btn.textContent = "📤 Tải ảnh từ máy";
+                }
+                return;
+              }
+              savedOk = true;
+            }
+          }
+
+          // Cập nhật cache localStorage ngay lập tức
+          const list = Array.isArray(Storage.get("hkstore_v1_categories", []))
+            ? Storage.get("hkstore_v1_categories", [])
+            : [];
+          const idx = list.findIndex((c) => c && c.slug === slug);
+          if (idx !== -1) {
+            list[idx] = { ...list[idx], imageUrl: dataUrl };
+          } else {
+            const meta = DEFAULT_COLLECTIONS_META.find((m) => m.slug === slug);
+            list.push({ id: slug, slug, name: (meta && meta.label) || slug, imageUrl: dataUrl });
+          }
+          Storage.setRaw("hkstore_v1_categories", list);
+          try {
+            sessionStorage.removeItem("hkstore_v1_last_sync_at");
+          } catch (e) {}
+
+          UI.showToast(
+            savedOk ? "Đã lưu ảnh Bộ sưu tập lên MySQL thành công!" : "Đã cập nhật ảnh Bộ sưu tập cục bộ!",
+            "success"
+          );
+          renderCollectionsMediaCard();
+        } catch (err) {
+          UI.showToast(err.message || "Lỗi xử lý ảnh.", "error");
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "📤 Tải ảnh từ máy";
+          }
+        }
+      });
+    });
+  }
+
   function renderProductsTab() {
+    renderCollectionsMediaCard();
+    if (HKStore.MySQL && typeof HKStore.MySQL.fetchCategories === "function") {
+      HKStore.MySQL.fetchCategories().then((res) => {
+        if (res && res.ok && Array.isArray(res.data.categories)) {
+          Storage.setRaw("hkstore_v1_categories", res.data.categories);
+          if (currentTab === "products") renderCollectionsMediaCard();
+        }
+      });
+    }
     // Tự động xóa sạch các sản phẩm đã từng bị đưa vào 'archived' trước đây theo yêu cầu Admin
     const allStored = Storage.get(Storage.KEYS.PRODUCTS, []);
     const cleanList = allStored.filter((p) => p.status !== "archived");

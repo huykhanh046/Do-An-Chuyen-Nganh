@@ -188,8 +188,12 @@ async function ensureCmsTables() {
     await currentPool.query("ALTER TABLE `products` MODIFY COLUMN `thumbnail_url` MEDIUMTEXT DEFAULT NULL");
     await currentPool.query("ALTER TABLE `products` MODIFY COLUMN `images_json` MEDIUMTEXT DEFAULT NULL");
     await currentPool.query("ALTER TABLE `product_variants` MODIFY COLUMN `variant_image_url` MEDIUMTEXT DEFAULT NULL");
+    const [catCols] = await currentPool.query("SHOW COLUMNS FROM `categories` LIKE 'image_url'");
+    if (!catCols || catCols.length === 0) {
+      await currentPool.query("ALTER TABLE `categories` ADD COLUMN `image_url` MEDIUMTEXT DEFAULT NULL AFTER `description`");
+    }
   } catch (alterErr) {
-    // Bỏ qua nếu đã là MEDIUMTEXT
+    // Bỏ qua nếu đã nâng cấp
   }
 
   const [bCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM cms_banners");

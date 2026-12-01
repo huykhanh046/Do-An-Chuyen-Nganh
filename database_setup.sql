@@ -87,6 +87,7 @@ CREATE TABLE `categories` (
   `name` VARCHAR(100) NOT NULL COMMENT 'Tên danh mục',
   `slug` VARCHAR(120) NOT NULL COMMENT 'Đường dẫn SEO duy nhất',
   `description` TEXT DEFAULT NULL COMMENT 'Mô tả danh mục',
+  `image_url` MEDIUMTEXT DEFAULT NULL COMMENT 'Ảnh đại diện Bộ sưu tập trên Trang chủ',
   `parent_id` INT UNSIGNED DEFAULT NULL COMMENT 'Danh mục cha (nếu có)',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
