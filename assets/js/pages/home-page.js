@@ -17,7 +17,7 @@
     renderNewArrivals();
     renderLookbook();
     renderBestSellers();
-    loadActiveFlashSales();
+    syncActiveFlashSales();
 
     if (HKStore.CMS && typeof HKStore.CMS.refreshFromServer === "function") {
       HKStore.CMS.refreshFromServer(false).then((ok) => {
@@ -511,90 +511,19 @@
     UI.initScrollReveals(container);
   }
 
-  let flashSaleTimer = null;
-
-  async function loadActiveFlashSales() {
+  async function syncActiveFlashSales() {
     const section = document.getElementById("flash-sale-section");
-    const grid = document.getElementById("flash-sale-grid");
-    const countdownEl = document.getElementById("flash-sale-countdown");
-    if (!section || !grid) return;
+    if (section) {
+      section.style.display = "none";
+      section.hidden = true;
+    }
     if (!HKStore.MySQL || typeof HKStore.MySQL.fetchActiveFlashSales !== "function") return;
 
     try {
       const res = await HKStore.MySQL.fetchActiveFlashSales();
-      const list = res && res.ok && res.data && Array.isArray(res.data.flashSales) ? res.data.flashSales : [];
-      if (list.length === 0) {
-        section.style.display = "none";
-        return;
-      }
-
-      section.style.display = "block";
-      grid.innerHTML = list
-        .map((fs) => {
-          const pct = fs.flashStockLimit > 0 ? Math.min(100, Math.round((fs.flashSoldCount / fs.flashStockLimit) * 100)) : 0;
-          const discountPct =
-            fs.originalPrice > fs.salePrice
-              ? Math.round(((fs.originalPrice - fs.salePrice) / fs.originalPrice) * 100)
-              : 0;
-          return `
-            <article class="product-card">
-              <div class="card-image-wrap">
-                <a href="product.html?id=${encodeURIComponent(fs.productId)}" class="card-image-link">
-                  <img
-                    src="${Storage.escapeHTML(fs.image || "assets/images/error-404.svg")}"
-                    alt="${Storage.escapeHTML(fs.productName)}"
-                    class="card-image"
-                    loading="lazy"
-                    onerror="this.onerror=null;this.src='assets/images/error-404.svg'"
-                  />
-                </a>
-                <div class="card-badges-stack">
-                  <span class="badge badge-sale card-badge">FLASH SALE${discountPct ? ` -${discountPct}%` : ""}</span>
-                </div>
-              </div>
-              <div class="card-body">
-                <div class="card-meta-top">
-                  <span class="card-category">${Storage.escapeHTML(fs.title || "FLASH SALE")}</span>
-                </div>
-                <h3 class="card-title">
-                  <a href="product.html?id=${encodeURIComponent(fs.productId)}">${Storage.escapeHTML(fs.productName)}</a>
-                </h3>
-                <div class="card-price-row">
-                  <span class="card-price is-sale">${Storage.formatCurrency(fs.salePrice)}</span>
-                  <span class="card-price-original">${Storage.formatCurrency(fs.originalPrice)}</span>
-                </div>
-                <div style="margin-top: 8px;">
-                  <div style="height: 6px; background: #eee; border-radius: 999px; overflow: hidden;">
-                    <div style="height: 100%; width: ${pct}%; background: #C62828;"></div>
-                  </div>
-                  <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--color-muted); margin-top: 4px;">
-                    <span>Đã bán ${fs.flashSoldCount}/${fs.flashStockLimit} suất</span>
-                    <strong style="color: ${fs.remaining > 0 ? "#111" : "#C62828"};">${fs.remaining > 0 ? `Còn ${fs.remaining}` : "Hết suất"}</strong>
-                  </div>
-                </div>
-              </div>
-            </article>
-          `;
-        })
-        .join("");
-
-      const nearestEnd = list
-        .map((x) => new Date(x.endsAt).getTime())
-        .filter((t) => !isNaN(t) && t > Date.now())
-        .sort((a, b) => a - b)[0];
-
-      if (countdownEl && nearestEnd) {
-        const updateClock = () => {
-          const diff = Math.max(0, Math.floor((nearestEnd - Date.now()) / 1000));
-          const hrs = String(Math.floor(diff / 3600)).padStart(2, "0");
-          const mins = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
-          const secs = String(diff % 60).padStart(2, "0");
-          countdownEl.textContent = `Kết thúc sau ${hrs}:${mins}:${secs}`;
-          if (diff === 0 && flashSaleTimer) clearInterval(flashSaleTimer);
-        };
-        if (flashSaleTimer) clearInterval(flashSaleTimer);
-        updateClock();
-        flashSaleTimer = setInterval(updateClock, 1000);
+      if (res && res.ok) {
+        renderNewArrivals();
+        renderBestSellers();
       }
     } catch (e) {}
   }
