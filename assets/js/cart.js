@@ -1,9 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Dịch vụ Giỏ hàng (Cart Service)
- * Hỗ trợ giỏ khách (Guest Cart) và giỏ riêng theo từng tài khoản (User Cart).
- * Tự động hợp nhất (merge) giỏ hàng khi đăng nhập.
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {
@@ -12,7 +6,6 @@ window.HKStore = window.HKStore || {};
   const Storage = HK.Storage;
 
   const Cart = {
-    // Xác định key lưu trữ giỏ hàng hiện tại (khách hoặc theo user ID)
     getStorageKey: function (customUserId = null) {
       if (customUserId) {
         return Storage.KEYS.USER_CART_PREFIX + customUserId;
@@ -24,13 +17,11 @@ window.HKStore = window.HKStore || {};
       return Storage.KEYS.GUEST_CART;
     },
 
-    // Lấy danh sách item thô trong giỏ hàng [{ productId, variantId, quantity }]
     getRawItems: function (customUserId = null) {
       const key = Cart.getStorageKey(customUserId);
       return Storage.get(key, []);
     },
 
-    // Lưu danh sách item thô
     saveRawItems: function (items, customUserId = null) {
       const key = Cart.getStorageKey(customUserId);
       Storage.set(key, items);
@@ -40,7 +31,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Thêm sản phẩm vào giỏ hàng
     addToCart: function (productId, variantId, quantity = 1) {
       const qty = parseInt(quantity, 10);
       if (isNaN(qty) || qty <= 0) {
@@ -94,7 +84,6 @@ window.HKStore = window.HKStore || {};
 
       Cart.saveRawItems(items);
 
-      // Đồng bộ giỏ hàng xuống MySQL nếu đã đăng nhập
       const currentUser = HK.Auth ? HK.Auth.getCurrentUser() : null;
       if (currentUser && HK.MySQL && HK.MySQL.isOnline) {
         HK.MySQL.addCartItem(productId, variantId, qty).then((res) => {
@@ -111,7 +100,6 @@ window.HKStore = window.HKStore || {};
       return { success: true, message: `Đã thêm vào giỏ hàng (${variant.size} - ${variant.colorName}).` };
     },
 
-    // Cập nhật số lượng của một dòng trong giỏ
     updateQuantity: function (productId, variantId, newQuantity) {
       const qty = parseInt(newQuantity, 10);
       const items = Cart.getRawItems();
@@ -124,7 +112,6 @@ window.HKStore = window.HKStore || {};
       }
 
       if (qty <= 0) {
-        // Nếu số lượng <= 0 thì coi như xóa
         return Cart.removeItem(productId, variantId);
       }
 
@@ -161,7 +148,6 @@ window.HKStore = window.HKStore || {};
       return { success: true, message: "Đã cập nhật số lượng." };
     },
 
-    // Xóa một item khỏi giỏ
     removeItem: function (productId, variantId) {
       const items = Cart.getRawItems();
       const filtered = items.filter(
@@ -182,7 +168,6 @@ window.HKStore = window.HKStore || {};
       return { success: true, message: "Đã xóa sản phẩm khỏi giỏ hàng." };
     },
 
-    // Xóa sạch toàn bộ giỏ
     clearCart: function (customUserId = null) {
       Cart.saveRawItems([], customUserId);
       const currentUser = HK.Auth ? HK.Auth.getCurrentUser() : null;
@@ -191,7 +176,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Tính toán chi tiết giỏ hàng và dữ liệu hiển thị (luôn lấy giá và tồn kho thời gian thực)
     getCartSummary: function (customUserId = null) {
       const rawItems = Cart.getRawItems(customUserId);
       const items = [];
@@ -202,7 +186,7 @@ window.HKStore = window.HKStore || {};
       for (const item of rawItems) {
         const product = HK.Products.getById(item.productId);
         if (!product || product.status === "archived") {
-          continue; // Bỏ qua sản phẩm đã bị xóa hoặc ngừng bán
+          continue;
         }
 
         const variant = (product.variants || []).find((v) => v.id === item.variantId);
@@ -248,7 +232,6 @@ window.HKStore = window.HKStore || {};
         });
       }
 
-      // Phí vận chuyển: 30.000đ; Miễn phí nếu tạm tính >= 500.000đ
       const shippingFee = subtotal >= 500000 || subtotal === 0 ? 0 : 30000;
       const total = subtotal + shippingFee;
 
@@ -264,7 +247,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Hợp nhất giỏ hàng của khách (guest) vào giỏ của tài khoản khi đăng nhập
     mergeGuestCart: function (userId) {
       if (!userId) return;
 
@@ -281,7 +263,7 @@ window.HKStore = window.HKStore || {};
         const variant = product ? (product.variants || []).find((v) => v.id === gItem.variantId) : null;
         const stock = variant ? Number(variant.stock) || 0 : 0;
 
-        if (stock <= 0) continue; // Hết hàng thì bỏ qua
+        if (stock <= 0) continue;
 
         const existingIndex = userItems.findIndex(
           (u) => u.productId === gItem.productId && u.variantId === gItem.variantId
@@ -307,13 +289,10 @@ window.HKStore = window.HKStore || {};
         }
       }
 
-      // Lưu giỏ tài khoản
       Storage.set(userKey, userItems);
 
-      // XÓA giỏ khách để tránh cộng dồn lặp lại ở lần sau
       Storage.remove(Storage.KEYS.GUEST_CART);
 
-      // Cập nhật huy hiệu
       Cart.updateBadge();
 
       if (HK.UI && HK.UI.showToast) {
@@ -325,7 +304,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Cập nhật số lượng hiển thị trên icon giỏ hàng ở header (hỗ trợ hiệu ứng pop chuẩn Animate UI khi thay đổi)
     updateBadge: function (animate = true) {
       const summary = Cart.getCartSummary();
       const badgeElements = document.querySelectorAll(".js-cart-badge");

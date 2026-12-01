@@ -1,12 +1,3 @@
-/**
- * HK STORE — ACCESSIBLE STREETWEAR EDITORIAL (DESIGN DNA)
- * CSS Module cho các tính năng Thời trang mở rộng (Fashion E-Commerce Features)
- * Có thể bật/tắt từng tính năng độc lập qua window.HK_FEATURE_FLAGS trong assets/js/fashion-features.js
- */
-
-/* ==========================================================================
-   1. SCROLL PROGRESS BAR & FLOATING BACK-TO-TOP
-   ========================================================================== */
 .hk-scroll-progress {
   position: fixed;
   top: 0;
@@ -71,14 +62,10 @@
   }
 }
 
-/* Khi có Sticky Buy Bar trên trang chi tiết sản phẩm, đẩy nút Back-to-top lên trên */
 body.has-sticky-buy-bar .hk-back-to-top {
   bottom: 92px;
 }
 
-/* ==========================================================================
-   2. PRODUCT CARD ENHANCEMENTS: WISHLIST HEART, QUICK VIEW, SWATCHES & SIZES
-   ========================================================================== */
 .card-wishlist-btn {
   position: absolute;
   top: 10px;
@@ -147,7 +134,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   }
 }
 
-/* Nút Xem nhanh (Quick View) trượt từ cạnh dưới ảnh sản phẩm */
 .card-quickview-btn {
   position: absolute;
   left: 10px;
@@ -207,7 +193,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   }
 }
 
-/* Thiết bị cảm ứng không có hover: hiện nút Chọn nhanh & mở rộng vùng chạm tim >= 44px */
 @media (hover: none) {
   .card-wishlist-btn {
     width: 44px;
@@ -230,7 +215,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   }
 }
 
-/* Chấm màu sắc & Size có sẵn trên Product Card */
 .card-variants-preview {
   display: flex;
   align-items: center;
@@ -276,9 +260,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   color: var(--color-danger);
 }
 
-/* ==========================================================================
-   3. HEADER WISHLIST BADGE & LIVE INSTANT SEARCH DROPDOWN
-   ========================================================================== */
 .wishlist-header-btn {
   position: relative;
 }
@@ -470,9 +451,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   color: var(--color-muted);
 }
 
-/* ==========================================================================
-   4. RIGHT-EDGE SLIDE-OVER DRAWER (MINI-CART & WISHLIST SHEET)
-   ========================================================================== */
 .hk-side-sheet {
   position: fixed;
   inset: 0;
@@ -509,7 +487,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   width: 92%;
   max-width: 420px;
   background-color: var(--color-surface);
-  /* Bleed +24px bên phải che khoảng hở overshoot ~1% của ease-drawer (Animate UI sheet.md) */
   box-shadow: 24px 0 0 0 var(--color-surface);
   display: flex;
   flex-direction: column;
@@ -578,7 +555,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   }
 }
 
-/* Thanh tiến trình Freeship 500k trong Mini-Cart */
 .hk-freeship-box {
   padding: 12px var(--space-lg);
   background-color: var(--color-bg);
@@ -743,9 +719,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   gap: 10px;
 }
 
-/* ==========================================================================
-   5. QUICK VIEW MODAL (XEM NHANH & CHỌN BIẾN THỂ TRỰC TIẾP)
-   ========================================================================== */
 .modal-overlay.hk-quickview-modal .modal-box {
   max-width: 840px;
 }
@@ -827,9 +800,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   font-variant-numeric: tabular-nums;
 }
 
-/* ==========================================================================
-   6. SMART FIT FINDER / GỢI Ý CHỌN SIZE THEO CHIỀU CAO & CÂN NẶNG
-   ========================================================================== */
 .hk-fit-finder-card {
   margin-top: 10px;
   padding: 14px 16px;
@@ -936,9 +906,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   color: var(--color-accent);
 }
 
-/* ==========================================================================
-   7. CATALOG QUICK CATEGORY PILLS & ACTIVE FILTER CHIPS (products.html)
-   ========================================================================== */
 .hk-catalog-pills {
   display: flex;
   gap: 8px;
@@ -1019,9 +986,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   color: var(--color-danger);
 }
 
-/* ==========================================================================
-   8. PRODUCT DETAIL WISHLIST BTN & STICKY BOTTOM BUY BAR
-   ========================================================================== */
 .detail-wishlist-btn {
   width: 52px;
   flex: 0 0 52px !important;
@@ -1111,7 +1075,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   font-variant-numeric: tabular-nums;
 }
 
-/* Recently Viewed Section */
 .hk-recently-viewed-section {
   margin-top: var(--space-3xl);
   margin-bottom: var(--space-3xl);
@@ -1119,7 +1082,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   border-top: 1px solid var(--color-border);
 }
 
-/* Responsive cho Quick View & Sticky Bar */
 @media (max-width: 768px) {
   .hk-qv-grid {
     grid-template-columns: 1fr;
@@ -1142,7 +1104,6 @@ body.has-sticky-buy-bar .hk-back-to-top {
   }
 }
 
-/* Reduced Motion Overrides cho các tính năng mới */
 @media (prefers-reduced-motion: reduce) {
   .hk-sheet-panel,
   .hk-side-sheet.sheet-active .hk-sheet-panel,

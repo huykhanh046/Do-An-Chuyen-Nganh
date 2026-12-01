@@ -1,21 +1,13 @@
-/**
- * HK STORE — ACCESSIBLE STREETWEAR EDITORIAL (DESIGN DNA)
- * Module các tính năng Thời trang phổ biến (Modular Fashion E-Commerce Features)
- *
- * HƯỚNG DẪN TÙY CHỈNH / LƯỢC BỎ TÍNH NĂNG:
- * Bạn có thể bật (true) hoặc tắt (false) bất kỳ tính năng nào dưới đây chỉ với 1 dòng,
- * giao diện sẽ tự động thích ứng mượt mà mà không gây lỗi hệ thống.
- */
 window.HK_FEATURE_FLAGS = Object.assign(
   {
-    quickView: true,            // 1. Xem nhanh & Chọn size thêm giỏ ngay trên thẻ sản phẩm (Quick View Modal)
-    wishlist: true,             // 2. Danh sách Yêu thích (Nút tim ♥ + Ngăn kéo quản lý đồ yêu thích)
-    miniCartDrawer: true,       // 3. Ngăn kéo Giỏ hàng trượt nhanh + Thanh tiến trình Freeship 500k
-    liveSearch: true,           // 4. Tìm kiếm gợi ý tức thì kèm ảnh sản phẩm & Phím tắt '/'
-    sizeAdvisor: true,          // 5. Công cụ Gợi ý chọn Size thông minh theo Chiều cao & Cân nặng
-    recentlyViewed: true,       // 6. Kệ Sản phẩm vừa xem gần đây (Recently Viewed)
-    hoverSecondImage: true,     // 7. Tự động lật ảnh góc chụp thứ 2 & Chấm màu sắc / Size trên thẻ sản phẩm
-    scrollProgressAndTop: true  // 8. Thanh tiến độ đọc trang, Nút lên đầu trang & Thanh Mua nhanh khi cuộn
+    quickView: true,
+    wishlist: true,
+    miniCartDrawer: true,
+    liveSearch: true,
+    sizeAdvisor: true,
+    recentlyViewed: true,
+    hoverSecondImage: true,
+    scrollProgressAndTop: true
   },
   window.HK_FEATURE_FLAGS || {}
 );
@@ -41,14 +33,12 @@ window.HKStore = window.HKStore || {};
       return window.HK_FEATURE_FLAGS || {};
     },
 
-    // Kiểm tra thiết bị cấu hình rất thấp hoặc bật giảm chuyển động (Design DNA Fallback Strategy)
     isLowMotionOrLowPower: function () {
       const reduced = HK.UI && HK.UI.shouldReduceMotion && HK.UI.shouldReduceMotion();
       const lowCores = typeof navigator !== "undefined" && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2;
       return Boolean(reduced || lowCores);
     },
 
-    // Khởi tạo đồng bộ các tính năng trên trang hiện tại (được gọi tự động từ UI.initCommonUI)
     init: function () {
       const flags = Features.flags();
 
@@ -66,19 +56,14 @@ window.HKStore = window.HKStore || {};
         Features.initScrollEffectsAndTop();
       }
 
-      // Cập nhật số lượng sản phẩm thực tế trên các thẻ Bộ Sưu Tập ở Trang chủ
       Features.enhanceHomeCategoryCounts();
     },
 
-    /* ========================================================================
-       1. WISHLIST (DANH SÁCH YÊU THÍCH ♥ - TỰ ĐỘNG LỌC BỎ SẢN PHẨM ĐÃ XÓA)
-       ======================================================================== */
     getRawWishlistIds: function () {
       const raw = Storage.get(WISHLIST_KEY, []);
       return Array.isArray(raw) ? raw : [];
     },
 
-    // Chỉ trả về các sản phẩm đang hoạt động thực tế trong kho (An toàn tuyệt đối khi Admin xóa sản phẩm)
     getWishlistProducts: function () {
       if (!HK.Products) return [];
       const ids = Features.getRawWishlistIds();
@@ -129,7 +114,6 @@ window.HKStore = window.HKStore || {};
       Storage.set(WISHLIST_KEY, currentIds);
       Features.updateWishlistUI(true);
 
-      // Đồng bộ Wishlist lên MySQL nếu đã đăng nhập và Backend đang chạy
       const currentUser = HK.Auth ? HK.Auth.getCurrentUser() : null;
       if (currentUser && HK.MySQL && HK.MySQL.isOnline) {
         HK.MySQL.toggleWishlist(productId).then((res) => {
@@ -154,7 +138,6 @@ window.HKStore = window.HKStore || {};
         );
       }
 
-      // Nếu ngăn kéo Wishlist đang mở thì vẽ lại ngay
       if (activeSheetEl && activeSheetEl.dataset.sheetType === "wishlist") {
         Features.renderWishlistSheetBody();
       }
@@ -167,7 +150,6 @@ window.HKStore = window.HKStore || {};
       const savedSet = new Set(savedProducts.map((p) => p.id));
       const count = savedProducts.length;
 
-      // Cập nhật badge trên Header
       document.querySelectorAll(".js-wishlist-badge").forEach((badge) => {
         const prev = badge.textContent;
         const next = String(count);
@@ -185,7 +167,6 @@ window.HKStore = window.HKStore || {};
         }
       });
 
-      // Đồng bộ mọi nút trái tim trên trang
       document.querySelectorAll(".js-toggle-wishlist[data-product-id]").forEach((btn) => {
         const pid = btn.getAttribute("data-product-id");
         const active = savedSet.has(pid);
@@ -195,9 +176,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    /* ========================================================================
-       2. SIDE-SHEET ENGINE (DÙNG CHUNG CHO MINI-CART & WISHLIST DRAWER)
-       ======================================================================== */
     ensureSideSheetElement: function () {
       let el = document.getElementById("hk-side-sheet");
       if (el) return el;
@@ -277,9 +255,6 @@ window.HKStore = window.HKStore || {};
       }, 360);
     },
 
-    /* ========================================================================
-       3. MINI-CART DRAWER + THANH TIẾN TRÌNH FREESHIP 500.000₫
-       ======================================================================== */
     openMiniCart: function () {
       if (Features.flags().miniCartDrawer === false) {
         window.location.href = "cart.html";
@@ -302,7 +277,6 @@ window.HKStore = window.HKStore || {};
         titleEl.textContent = `GIỎ HÀNG (${summary.totalCount})`;
       }
 
-      // Thanh tiến trình Freeship 500k
       const threshold = summary.freeShippingThreshold || 500000;
       const pct = Math.min(100, Math.round((summary.subtotal / threshold) * 100));
       const achieved = summary.subtotal >= threshold && summary.subtotal > 0;
@@ -442,9 +416,6 @@ window.HKStore = window.HKStore || {};
       `;
     },
 
-    /* ========================================================================
-       4. QUICK VIEW MODAL (XEM NHANH & CHỌN SIZE/MÀU THÊM GIỎ TRỰC TIẾP)
-       ======================================================================== */
     openQuickView: function (productId) {
       if (Features.flags().quickView === false || !HK.Products || !HK.UI) return;
 
@@ -613,7 +584,6 @@ window.HKStore = window.HKStore || {};
       const getMatchedVariant = () => variants.find((v) => v.size === qvSize && v.colorName === qvColor) || null;
 
       const refreshQvStock = () => {
-        // Cập nhật trạng thái chéo Size x Màu (gạch mờ các tổ hợp không có sẵn / hết hàng)
         root.querySelectorAll(".js-qv-size").forEach((sBtn) => {
           const sVal = sBtn.getAttribute("data-size");
           const pair = variants.find((v) => v.size === sVal && v.colorName === qvColor);
@@ -716,9 +686,6 @@ window.HKStore = window.HKStore || {};
       refreshQvStock();
     },
 
-    /* ========================================================================
-       5. LIVE INSTANT SEARCH DROPDOWN (TÌM KIẾM TỨC THÌ KÈM ẢNH + PHÍM TẮT '/')
-       ======================================================================== */
     initLiveSearch: function () {
       const searchBox = document.querySelector(".js-live-search-box");
       const input = document.querySelector(".js-live-search-input");
@@ -835,14 +802,10 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    /* ========================================================================
-       6. SMART SIZE ADVISOR (GỢI Ý CHỌN SIZE THEO CHIỀU CAO & CÂN NẶNG)
-       ======================================================================== */
     calculateRecommendedSize: function (heightCm, weightKg, fitPref = "standard") {
       const h = Number(heightCm) || 170;
       const w = Number(weightKg) || 63;
 
-      // Tính bậc size cơ sở (0: S, 1: M, 2: L, 3: XL) theo chuẩn form Streetwear HK Store
       let hIdx = 1;
       if (h < 165) hIdx = 0;
       else if (h < 175) hIdx = 1;
@@ -872,7 +835,6 @@ window.HKStore = window.HKStore || {};
       if (!sizeContainer || !sizeContainer.parentElement) return;
 
       const availableSizes = Array.from(new Set((product.variants || []).map((v) => v.size)));
-      // Bỏ qua nếu là phụ kiện One size
       const standardSizes = ["S", "M", "L", "XL"];
       if (!availableSizes.some((s) => standardSizes.includes(s))) return;
 
@@ -992,9 +954,6 @@ window.HKStore = window.HKStore || {};
       refreshRecommendation();
     },
 
-    /* ========================================================================
-       7. RECENTLY VIEWED PRODUCTS (SẢN PHẨM VỪA XEM GẦN ĐÂY)
-       ======================================================================== */
     recordRecentlyViewed: function (productId) {
       if (Features.flags().recentlyViewed === false || !productId) return;
       const list = Storage.get(RECENT_KEY, []);
@@ -1049,9 +1008,6 @@ window.HKStore = window.HKStore || {};
       HK.UI.initScrollReveals(containerEl);
     },
 
-    /* ========================================================================
-       8. SCROLL PROGRESS BAR, NAVBAR ELEVATION, BACK TO TOP & STICKY BUY BAR
-       ======================================================================== */
     initScrollEffectsAndTop: function () {
       if (scrollEngineBound) return;
       scrollEngineBound = true;
@@ -1092,7 +1048,6 @@ window.HKStore = window.HKStore || {};
 
         topBtn.classList.toggle("is-visible", scrollTop > 420);
 
-        // Kiểm tra Sticky Buy Bar trên trang product.html
         const stickyBar = document.getElementById("hk-sticky-buy-bar");
         const mainAddBtn = document.getElementById("btn-add-to-cart");
         if (stickyBar && mainAddBtn) {
@@ -1117,7 +1072,6 @@ window.HKStore = window.HKStore || {};
       requestAnimationFrame(updateOnScroll);
     },
 
-    // Gắn Thanh Mua Nhanh dính đáy màn hình trên trang Chi tiết sản phẩm (product.html)
     mountProductStickyBar: function (product, getSelectedStateFn) {
       if (Features.flags().scrollProgressAndTop === false || !product) return;
       const existing = document.getElementById("hk-sticky-buy-bar");
@@ -1172,7 +1126,6 @@ window.HKStore = window.HKStore || {};
       return { sync: syncLabel };
     },
 
-    // Bổ sung số lượng sản phẩm thực tế vào 5 thẻ Danh mục trên Trang chủ
     enhanceHomeCategoryCounts: function () {
       const cards = document.querySelectorAll(".categories-showcase .category-card");
       if (!cards || cards.length === 0 || !HK.Products) return;
@@ -1200,21 +1153,16 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    /* ========================================================================
-       9. GLOBAL EVENT DELEGATION (GỌN NHẸ & KHÔNG TRÙNG LẶP LISTENER)
-       ======================================================================== */
     bindGlobalDelegation: function () {
       if (globalDelegationBound) return;
       globalDelegationBound = true;
 
-      // Đồng bộ Mini-Cart mỗi khi giỏ hàng thay đổi
       document.addEventListener("hk:cart-updated", () => {
         if (activeSheetEl && activeSheetEl.dataset.sheetType === "cart") {
           Features.renderMiniCartBody();
         }
       });
 
-      // Phím tắt '/' mở tìm kiếm & 'Escape' đóng ngăn kéo phụ
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && activeSheetEl) {
           Features.closeSideSheet();
@@ -1244,7 +1192,6 @@ window.HKStore = window.HKStore || {};
       });
 
       document.addEventListener("click", (e) => {
-        // 1. Nút Tim Yêu thích trên thẻ sản phẩm hoặc trang chi tiết
         const wishBtn = e.target.closest(".js-toggle-wishlist");
         if (wishBtn) {
           e.preventDefault();
@@ -1254,14 +1201,12 @@ window.HKStore = window.HKStore || {};
           return;
         }
 
-        // 2. Nút Mở ngăn kéo Wishlist trên Header
         if (e.target.closest(".js-open-wishlist")) {
           e.preventDefault();
           Features.openSideSheet("wishlist");
           return;
         }
 
-        // 3. Nút Xem nhanh (Quick View) trên thẻ sản phẩm
         const qvBtn = e.target.closest(".js-quick-view");
         if (qvBtn) {
           e.preventDefault();
@@ -1271,7 +1216,6 @@ window.HKStore = window.HKStore || {};
           return;
         }
 
-        // 4. Mở Quick View từ trong ngăn kéo Wishlist
         const wishToQv = e.target.closest(".js-wishlist-to-qv");
         if (wishToQv) {
           e.preventDefault();
@@ -1281,7 +1225,6 @@ window.HKStore = window.HKStore || {};
           return;
         }
 
-        // 5. Mở ngăn kéo Mini-Cart khi bấm icon Giỏ hàng trên Header (trừ khi đang ở cart.html hoặc checkout.html)
         const cartTrigger = e.target.closest(".js-header-cart-trigger");
         if (
           cartTrigger &&
@@ -1298,7 +1241,6 @@ window.HKStore = window.HKStore || {};
           }
         }
 
-        // 6. Nút tìm kiếm trên Mobile: mở Drawer và focus thẳng vào ô tìm kiếm
         const mobileSearchBtn = e.target.closest(".js-mobile-search-trigger");
         if (mobileSearchBtn && HK.UI && HK.UI.toggleMobileDrawer) {
           e.preventDefault();
@@ -1310,14 +1252,12 @@ window.HKStore = window.HKStore || {};
           return;
         }
 
-        // 7. Đóng ngăn kéo phụ (Mini-Cart / Wishlist)
         if (e.target.closest(".js-close-side-sheet")) {
           e.preventDefault();
           Features.closeSideSheet();
           return;
         }
 
-        // 8. Tăng/giảm số lượng hoặc xóa món trong Mini-Cart
         const qtyBtn = e.target.closest(".js-minicart-qty");
         if (qtyBtn && HK.Cart) {
           const pid = qtyBtn.getAttribute("data-pid");

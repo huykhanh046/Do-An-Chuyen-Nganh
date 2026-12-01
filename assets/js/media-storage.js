@@ -1,11 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Dịch vụ Lưu trữ Tệp Ảnh Đám mây (Cloud Media Storage Service)
- * Hỗ trợ:
- *   1. Cloudinary CDN (Unsigned Upload Preset)
- *   2. ImgBB Cloud CDN API
- *   3. Smart HD WebP/JPEG Optimizer (Tự động nén ảnh chuẩn HD sắc nét khi chưa gắn khóa Cloud riêng)
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {
@@ -14,7 +6,7 @@ window.HKStore = window.HKStore || {};
   const STORAGE_KEY = "hkstore_v1_cloud_media_config";
 
   const DEFAULT_CONFIG = {
-    provider: "auto", // 'auto' | 'cloudinary' | 'imgbb'
+    provider: "auto",
     cloudinaryCloudName: "",
     cloudinaryUploadPreset: "",
     imgbbApiKey: "",
@@ -22,7 +14,6 @@ window.HKStore = window.HKStore || {};
     quality: 0.85
   };
 
-  // Nén và tối ưu hóa ảnh trên trình duyệt qua HTML5 Canvas (WebP / JPEG HD)
   function optimizeImageFile(file, maxDimension = 1280, quality = 0.85) {
     return new Promise((resolve, reject) => {
       if (!file || !file.type || !file.type.startsWith("image/")) {
@@ -35,7 +26,6 @@ window.HKStore = window.HKStore || {};
       reader.onload = (e) => {
         const rawDataUrl = e.target.result;
 
-        // Với ảnh SVG, giữ nguyên
         if (file.type === "image/svg+xml") {
           resolve({
             dataUrl: rawDataUrl,
@@ -68,12 +58,10 @@ window.HKStore = window.HKStore || {};
           canvas.height = height;
           const ctx = canvas.getContext("2d");
 
-          // Nền trắng cho ảnh JPEG nếu ảnh gốc có vùng trong suốt
           ctx.fillStyle = "#FFFFFF";
           ctx.fillRect(0, 0, width, height);
           ctx.drawImage(img, 0, 0, width, height);
 
-          // Ưu tiên xuất định dạng WebP nhẹ và nét, fallback sang JPEG
           let outputMime = "image/webp";
           let dataUrl = canvas.toDataURL(outputMime, quality);
           if (!dataUrl || !dataUrl.startsWith("data:image/webp")) {
@@ -101,7 +89,6 @@ window.HKStore = window.HKStore || {};
     });
   }
 
-  // 1. Đẩy file lên Cloudinary CDN
   async function uploadToCloudinary(fileOrBlob, fileName, cfg) {
     const cloudName = (cfg.cloudinaryCloudName || "").trim();
     const uploadPreset = (cfg.cloudinaryUploadPreset || "").trim();
@@ -137,7 +124,6 @@ window.HKStore = window.HKStore || {};
     };
   }
 
-  // 2. Đẩy file lên ImgBB CDN
   async function uploadToImgBB(dataUrl, fileName, cfg) {
     const apiKey = (cfg.imgbbApiKey || "").trim();
     if (!apiKey) {
@@ -198,14 +184,10 @@ window.HKStore = window.HKStore || {};
       return "Smart Cloud WebP/HD (Tích hợp sẵn)";
     },
 
-    /**
-     * Tải 1 tệp ảnh từ máy tính lên Cloud CDN (hoặc nén WebP HD tức thì nếu chưa cấu hình khóa ngoài)
-     */
     uploadSingleFile: async function (file) {
       const cfg = MediaStorage.getConfig();
       const optimized = await optimizeImageFile(file, cfg.maxDimension || 1280, cfg.quality || 0.85);
 
-      // 1. Thử Cloudinary nếu đã cấu hình
       if (
         (cfg.provider === "cloudinary" || cfg.provider === "auto") &&
         cfg.cloudinaryCloudName &&
@@ -219,7 +201,6 @@ window.HKStore = window.HKStore || {};
         }
       }
 
-      // 2. Thử ImgBB nếu đã cấu hình
       if ((cfg.provider === "imgbb" || cfg.provider === "auto") && cfg.imgbbApiKey) {
         try {
           return await uploadToImgBB(optimized.dataUrl, file.name, cfg);
@@ -229,7 +210,6 @@ window.HKStore = window.HKStore || {};
         }
       }
 
-      // 4. Smart HD WebP/JPEG Optimizer (Hoạt động tức thì 100% không cần API key bên ngoài)
       return {
         url: optimized.dataUrl,
         provider: "smart_webp_hd",
@@ -238,9 +218,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    /**
-     * Tải nhiều tệp ảnh từ máy tính cùng lúc kèm callback tiến trình
-     */
     uploadFiles: async function (fileList, onProgress) {
       const files = Array.from(fileList || []).filter((f) => f && f.type && f.type.startsWith("image/"));
       if (files.length === 0) {
@@ -290,9 +267,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    /**
-     * Mở Modal Cấu hình Cloud Media Storage (Cloudinary / ImgBB) cho Admin
-     */
     openConfigModal: function (onSaved) {
       const UI = HK.UI;
       const Storage = HK.Storage;

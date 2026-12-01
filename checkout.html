@@ -52,9 +52,7 @@
 
     <form id="checkout-form" novalidate>
       <div class="checkout-layout">
-        <!-- Cột Trái: Thông tin giao hàng & Phương thức thanh toán -->
         <div>
-          <!-- Khối 1: Thông tin giao hàng -->
           <div class="checkout-section">
             <h2 class="checkout-section-title">1. Địa chỉ nhận hàng</h2>
             <div class="form-row-2col">
@@ -84,12 +82,10 @@
             </div>
           </div>
 
-          <!-- Khối 2: Phương thức thanh toán -->
           <div class="checkout-section">
             <h2 class="checkout-section-title">2. Phương thức thanh toán</h2>
 
             <div class="payment-options-grid">
-              <!-- Lựa chọn 1: COD -->
               <label class="payment-option-card active" data-method="cod">
                 <input type="radio" name="payment_method" value="cod" checked style="margin-top: 4px;" />
                 <div class="payment-option-info">
@@ -98,7 +94,6 @@
                 </div>
               </label>
 
-              <!-- Lựa chọn 2: Chuyển khoản ngân hàng -->
               <label class="payment-option-card" data-method="banking">
                 <input type="radio" name="payment_method" value="banking" style="margin-top: 4px;" />
                 <div class="payment-option-info">
@@ -107,7 +102,6 @@
                 </div>
               </label>
 
-              <!-- Hộp hướng dẫn chuyển khoản (Ẩn/Hiện) -->
               <div id="banking-demo-info" class="bank-transfer-box" style="display: none; margin-top: -6px; margin-bottom: 4px;">
                 <strong>Tài khoản nhận chuyển khoản HK Store:</strong>
                 <div class="bank-transfer-row">
@@ -123,7 +117,6 @@
                 <small class="text-muted">* Mã đơn hàng dùng làm nội dung chuyển khoản sẽ được cấp tự động ở bước Hoàn tất.</small>
               </div>
 
-              <!-- Lựa chọn 3: Cổng thanh toán VNPAY / Ví MoMo (Quét mã QR làm mới trong 60s) -->
               <label class="payment-option-card" data-method="gateway">
                 <input type="radio" name="payment_method" value="gateway" style="margin-top: 4px;" />
                 <div class="payment-option-info" style="flex: 1;">
@@ -138,8 +131,6 @@
                 </div>
               </label>
 
-              <!-- Hộp chọn cổng VNPAY / MoMo (Hiện khi chọn phương thức thứ 3) -->
-              <!-- CHỈNH SỬA ĐƯỜNG DẪN ẢNH MÃ QR TẠI data-qr-vnpay VÀ data-qr-momo BÊN DƯỚI (hỗ trợ .png, .jpg, .webp, .svg) -->
               <div
                 id="gateway-provider-box"
                 class="gateway-provider-box"
@@ -173,15 +164,12 @@
           </div>
         </div>
 
-        <!-- Cột Phải: Xem lại Đơn hàng & Nút Xác nhận -->
         <div>
           <div class="checkout-section" style="position: sticky; top: 90px;">
             <h2 class="checkout-section-title">Đơn hàng của bạn</h2>
 
-            <!-- Danh sách các món hàng -->
             <div id="checkout-items-list" style="max-height: 240px; overflow-y: auto; margin-bottom: 16px;"></div>
 
-            <!-- Mã giảm giá (Voucher) -->
             <div style="border-top: 1px solid var(--color-border); padding: 12px 0;">
               <label class="form-label" for="checkout-voucher-input" style="font-size: 0.78rem; margin-bottom: 6px;">Mã giảm giá (Voucher)</label>
               <div style="display: flex; gap: 6px;">
@@ -200,7 +188,6 @@
               <div id="checkout-voucher-chips" style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px;"></div>
             </div>
 
-            <!-- Tóm tắt chi phí -->
             <div style="border-top: 1px solid var(--color-border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
               <div class="summary-row">
                 <span class="text-muted">Tạm tính:</span>

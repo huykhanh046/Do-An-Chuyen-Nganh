@@ -20,7 +20,6 @@
 </head>
 <body class="admin-body">
   <div class="admin-layout">
-    <!-- 1. SIDEBAR QUẢN TRỊ -->
     <aside class="admin-sidebar">
       <div class="admin-brand">
         <div class="admin-brand-logo">HK STORE</div>
@@ -69,9 +68,7 @@
       </div>
     </aside>
 
-    <!-- 2. NỘI DUNG CHÍNH (MAIN AREA) -->
     <main class="admin-main">
-      <!-- Topbar Header -->
       <header class="admin-topbar">
         <h1 class="admin-page-title" id="admin-header-title">TỔNG QUAN HỆ THỐNG</h1>
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
@@ -90,9 +87,7 @@
       </header>
 
       <div class="admin-content-area">
-        <!-- TAB 1: TỔNG QUAN (DASHBOARD STATS) -->
         <section id="admin-pane-overview" class="js-admin-tab-content">
-          <!-- 4 Khối thống kê chỉ số cốt lõi -->
           <div class="stats-grid">
             <div class="stat-card">
               <span class="stat-label">SẢN PHẨM ĐANG BÁN</span>
@@ -119,7 +114,6 @@
             </div>
           </div>
 
-          <!-- Bảng 1: Cảnh báo Hết hàng (0 sản phẩm) -->
           <div class="admin-card">
             <div class="admin-card-header">
               <h2 class="admin-card-title text-danger">
@@ -143,7 +137,6 @@
             </div>
           </div>
 
-          <!-- Bảng 2: Cảnh báo Sắp hết hàng (1 đến 5 đơn vị) -->
           <div class="admin-card">
             <div class="admin-card-header">
               <h2 class="admin-card-title">
@@ -168,9 +161,7 @@
           </div>
         </section>
 
-        <!-- TAB 2: QUẢN LÝ SẢN PHẨM & TỒN KHO -->
         <section id="admin-pane-products" class="js-admin-tab-content" style="display: none;">
-          <!-- Quản lý ảnh 5 Bộ Sưu Tập Trang chủ (gọn ngang) -->
           <div class="admin-card" style="margin-bottom: var(--space-md);">
             <div class="admin-card-header" style="padding: 12px 16px;">
               <div>
@@ -228,7 +219,6 @@
           </div>
         </section>
 
-        <!-- TAB 3: QUẢN LÝ ĐƠN HÀNG -->
         <section id="admin-pane-orders" class="js-admin-tab-content" style="display: none;">
           <div class="admin-card">
             <div class="admin-card-header">
@@ -271,9 +261,7 @@
           </div>
         </section>
 
-        <!-- TAB 4: DỮ LIỆU NGƯỜI DÙNG & THỐNG KÊ TIẾP CẬN -->
         <section id="admin-pane-users" class="js-admin-tab-content" style="display: none;">
-          <!-- 4 Khối thống kê tiếp cận người dùng -->
           <div class="stats-grid" style="margin-bottom: var(--space-lg);">
             <div class="stat-card">
               <span class="stat-label">TỔNG NGƯỜI DÙNG THAM GIA</span>
@@ -346,7 +334,6 @@
           </div>
         </section>
 
-        <!-- TAB 5: CMS QUẢN LÝ BANNER & LOOKBOOK -->
         <section id="admin-pane-cms" class="js-admin-tab-content" style="display: none;">
           <div class="admin-card">
             <div class="admin-card-header">
@@ -380,9 +367,7 @@
           </div>
         </section>
 
-        <!-- TAB 6: FLASH SALE & MÃ GIẢM GIÁ (VOUCHER) -->
         <section id="admin-pane-promos" class="js-admin-tab-content" style="display: none;">
-          <!-- Khối 1: Quản lý Flash Sale theo đợt sự kiện -->
           <div class="admin-card" style="margin-bottom: var(--space-lg);">
             <div class="admin-card-header">
               <div>
@@ -415,7 +400,6 @@
             </div>
           </div>
 
-          <!-- Khối 2: Quản lý mục Sản phẩm mới về (Trang chủ) -->
           <div class="admin-card" style="margin-bottom: var(--space-lg);">
             <div class="admin-card-header">
               <div>
@@ -446,7 +430,6 @@
             </div>
           </div>
 
-          <!-- Khối 3: Quản lý mục Sản phẩm bán chạy nhất (Trang chủ) -->
           <div class="admin-card" style="margin-bottom: var(--space-lg);">
             <div class="admin-card-header">
               <div>
@@ -476,7 +459,6 @@
             </div>
           </div>
 
-          <!-- Khối 4: Quản lý Mã giảm giá (Voucher) -->
           <div class="admin-card">
             <div class="admin-card-header">
               <div>
@@ -513,7 +495,6 @@
     </main>
   </div>
 
-  <!-- Scripts -->
   <script src="assets/js/seed.js?v=20261201v12"></script>
   <script src="assets/js/storage.js?v=20261110v15"></script>
   <script src="assets/js/mysql-client.js?v=20261202v23"></script>

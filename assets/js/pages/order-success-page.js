@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Trang Xác nhận Đặt hàng Thành công (Order Success)
- */
 (function () {
   "use strict";
 

@@ -81,7 +81,6 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
       nextReviewId: 1
     };
 
-    // Execute SQL against transactional snapshot (with real rollback on error!)
     async function runSql(targetState, sql, params = []) {
       const s = String(sql).replace(/\s+/g, " ").trim();
 
@@ -276,13 +275,12 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
     db.query.mockImplementation((sql, params) => runSql(state, sql, params));
 
     db.withTransaction.mockImplementation(async (fn) => {
-      // Deep clone state to simulate real SQL transaction commit/rollback
       const txState = JSON.parse(JSON.stringify(state));
       const conn = {
         query: async (sql, params) => [await runSql(txState, sql, params)]
       };
       const result = await fn(conn);
-      state = txState; // Commit only if fn resolves without throwing
+      state = txState;
       return result;
     });
   });
@@ -305,9 +303,9 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
     expect(res.status).toBe(201);
     expect(res.body.status).toBe("ok");
     expect(res.body.order.subtotal).toBe(700000);
-    expect(res.body.order.shippingFee).toBe(0); // >= 500k freeship
+    expect(res.body.order.shippingFee).toBe(0);
     expect(res.body.order.total).toBe(700000);
-    expect(state.variants[0].stock_quantity).toBe(3); // 5 - 2 = 3
+    expect(state.variants[0].stock_quantity).toBe(3);
   });
 
   test("POST /api/orders rejects insufficient stock (400) and rolls back without changing stock", async () => {
@@ -327,7 +325,7 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
 
     expect(res.status).toBe(400);
     expect(res.body.status).toBe("error");
-    expect(state.variants[0].stock_quantity).toBe(5); // Rolled back!
+    expect(state.variants[0].stock_quantity).toBe(5);
     expect(state.orders.length).toBe(0);
   });
 
@@ -342,20 +340,18 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
           address: "100 Nguyễn Huệ, Q1, TP.HCM"
         },
         paymentMethod: "gateway",
-        paymentStatus: "paid", // Phải bị server bỏ qua để chống giả mạo thanh toán!
+        paymentStatus: "paid",
         items: [{ variantId: 101, quantity: 2 }]
       });
     const orderCode = createRes.body.order.id;
     expect(createRes.body.order.paymentStatus).toBe("pending");
     expect(state.variants[0].stock_quantity).toBe(3);
 
-    // Đánh dấu đã thanh toán hợp lệ bởi Admin trước khi kiểm thử hoàn tiền khi hủy
     await request(app)
       .put(`/api/orders/${orderCode}/payment`)
       .set("Authorization", `Bearer ${adminToken}`)
       .send({ paymentStatus: "paid" });
 
-    // Another customer cannot cancel this order (IDOR protection)
     const idorRes = await request(app)
       .post(`/api/orders/${orderCode}/cancel`)
       .set("Authorization", `Bearer ${otherCustomerToken}`)
@@ -363,7 +359,6 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
     expect(idorRes.status).toBe(403);
     expect(state.variants[0].stock_quantity).toBe(3);
 
-    // Owner cancels pending order -> restocks +2 back to 5 and marks refund_pending
     const cancelRes = await request(app)
       .post(`/api/orders/${orderCode}/cancel`)
       .set("Authorization", `Bearer ${customerToken}`)
@@ -373,7 +368,6 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
     expect(cancelRes.body.order.paymentStatus).toBe("refund_pending");
     expect(state.variants[0].stock_quantity).toBe(5);
 
-    // Cancelling again must fail (no double restock)
     const secondCancel = await request(app)
       .post(`/api/orders/${orderCode}/cancel`)
       .set("Authorization", `Bearer ${customerToken}`)
@@ -383,7 +377,6 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
   });
 
   test("Order status transitions enforce valid state machine and unlock Verified-Purchase Reviews only when delivered", async () => {
-    // 1. Place order (pending)
     const createRes = await request(app)
       .post("/api/orders")
       .set("Authorization", `Bearer ${customerToken}`)
@@ -398,27 +391,23 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
       });
     const orderCode = createRes.body.order.id;
 
-    // Guest cannot review (401)
     const guestRev = await request(app)
       .post("/api/products/10/reviews")
       .send({ rating: 5, comment: "Đánh giá không đăng nhập" });
     expect(guestRev.status).toBe(401);
 
-    // Customer cannot review while order is still pending (403)
     const earlyRev = await request(app)
       .post("/api/products/10/reviews")
       .set("Authorization", `Bearer ${customerToken}`)
       .send({ rating: 5, comment: "Chưa nhận hàng mà đánh giá" });
     expect(earlyRev.status).toBe(403);
 
-    // Admin cannot jump directly from pending -> delivered (400)
     const badJump = await request(app)
       .put(`/api/orders/${orderCode}/status`)
       .set("Authorization", `Bearer ${adminToken}`)
       .send({ orderStatus: "delivered" });
     expect(badJump.status).toBe(400);
 
-    // Admin transitions pending -> confirmed -> shipping -> delivered
     expect(
       (
         await request(app)
@@ -444,7 +433,6 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
       ).status
     ).toBe(200);
 
-    // Now verified buyer can submit a review (201)
     const okRev = await request(app)
       .post("/api/products/10/reviews")
       .set("Authorization", `Bearer ${customerToken}`)
@@ -453,7 +441,6 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
     expect(okRev.body.status).toBe("ok");
     expect(state.products[0].review_count).toBe(1);
 
-    // Duplicate review for the same single delivered order is blocked (409)
     const dupRev = await request(app)
       .post("/api/products/10/reviews")
       .set("Authorization", `Bearer ${customerToken}`)
@@ -482,21 +469,18 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
 
     const orderCode = createRes.body.order.id;
 
-    // Customer cannot self-confirm payment (403)
     const custPay = await request(app)
       .put(`/api/orders/${orderCode}/payment`)
       .set("Authorization", `Bearer ${customerToken}`)
       .send({ paymentStatus: "paid" });
     expect(custPay.status).toBe(403);
 
-    // Invalid payment status rejected (400)
     const badPay = await request(app)
       .put(`/api/orders/${orderCode}/payment`)
       .set("Authorization", `Bearer ${adminToken}`)
       .send({ paymentStatus: "hacked_status" });
     expect(badPay.status).toBe(400);
 
-    // Admin confirms bank transfer -> paid (200)
     const okPay = await request(app)
       .put(`/api/orders/${orderCode}/payment`)
       .set("Authorization", `Bearer ${adminToken}`)

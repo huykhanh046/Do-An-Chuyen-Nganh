@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Trang Danh sách Sản phẩm (Catalog & Filtering)
- */
 (function () {
   "use strict";
 
@@ -9,7 +5,6 @@
   const Products = HKStore.Products;
   const UI = HKStore.UI;
 
-  // Trạng thái bộ lọc
   const filterState = {
     query: "",
     category: "all",
@@ -52,7 +47,6 @@
     }
   }
 
-  // Đọc tham số từ URL vào state
   function loadStateFromUrl() {
     const params = new URLSearchParams(window.location.search);
 
@@ -76,7 +70,6 @@
     }
   }
 
-  // Cập nhật URL phản ánh trạng thái hiện tại (không reload trang)
   function syncStateToUrl() {
     const params = new URLSearchParams();
 
@@ -95,49 +88,39 @@
     window.history.replaceState({}, "", newUrl);
   }
 
-  // Đồng bộ UI form với state
   function syncInputsWithState() {
-    // Search input
     const searchInputs = document.querySelectorAll(".js-catalog-search");
     searchInputs.forEach((i) => (i.value = filterState.query));
 
-    // Category radios
     const catRadios = document.querySelectorAll('input[name="filter-cat"]');
     catRadios.forEach((r) => {
       r.checked = r.value === filterState.category;
     });
 
-    // Sort select
     const sortSelect = document.getElementById("catalog-sort");
     if (sortSelect) sortSelect.value = filterState.sortBy;
 
-    // Price inputs
     const minInput = document.getElementById("price-min");
     const maxInput = document.getElementById("price-max");
     if (minInput) minInput.value = filterState.priceMin !== null ? filterState.priceMin : "";
     if (maxInput) maxInput.value = filterState.priceMax !== null ? filterState.priceMax : "";
 
-    // Size checkboxes
     const sizeBoxes = document.querySelectorAll('input[name="filter-size"]');
     sizeBoxes.forEach((cb) => {
       cb.checked = filterState.sizes.includes(cb.value);
     });
 
-    // Color checkboxes
     const colorBoxes = document.querySelectorAll('input[name="filter-color"]');
     colorBoxes.forEach((cb) => {
       cb.checked = filterState.colors.includes(cb.value);
     });
 
-    // In stock
     const inStockBox = document.getElementById("filter-in-stock");
     if (inStockBox) inStockBox.checked = filterState.inStockOnly;
 
-    // Rating
     const ratingSelect = document.getElementById("filter-rating");
     if (ratingSelect) ratingSelect.value = filterState.minRating;
 
-    // Tự động mở nhóm thu gọn nếu đang có bộ lọc màu sắc hoặc đánh giá từ URL
     if (filterState.colors.length > 0) {
       const firstColor = document.querySelector('input[name="filter-color"]');
       const details = firstColor && firstColor.closest("details");
@@ -149,9 +132,7 @@
     }
   }
 
-  // Đăng ký các sự kiện tương tác
   function setupEventListeners() {
-    // Search với Debounce 300ms
     const searchInputs = document.querySelectorAll(".js-catalog-search");
     searchInputs.forEach((input) => {
       input.addEventListener("input", (e) => {
@@ -165,7 +146,6 @@
       });
     });
 
-    // Category Change
     const catRadios = document.querySelectorAll('input[name="filter-cat"]');
     catRadios.forEach((r) => {
       r.addEventListener("change", (e) => {
@@ -176,7 +156,6 @@
       });
     });
 
-    // Sort Change
     const sortSelect = document.getElementById("catalog-sort");
     if (sortSelect) {
       sortSelect.addEventListener("change", (e) => {
@@ -186,7 +165,6 @@
       });
     }
 
-    // Price Range Filter Button & Enter Key
     const applyPriceBtn = document.getElementById("btn-apply-price");
     const minPriceInput = document.getElementById("price-min");
     const maxPriceInput = document.getElementById("price-max");
@@ -230,7 +208,6 @@
       }
     });
 
-    // Sizes Change
     const sizeBoxes = document.querySelectorAll('input[name="filter-size"]');
     sizeBoxes.forEach((cb) => {
       cb.addEventListener("change", () => {
@@ -245,7 +222,6 @@
       });
     });
 
-    // Colors Change
     const colorBoxes = document.querySelectorAll('input[name="filter-color"]');
     colorBoxes.forEach((cb) => {
       cb.addEventListener("change", () => {
@@ -260,7 +236,6 @@
       });
     });
 
-    // In Stock Change
     const inStockBox = document.getElementById("filter-in-stock");
     if (inStockBox) {
       inStockBox.addEventListener("change", (e) => {
@@ -271,7 +246,6 @@
       });
     }
 
-    // Rating Change
     const ratingSelect = document.getElementById("filter-rating");
     if (ratingSelect) {
       ratingSelect.addEventListener("change", (e) => {
@@ -282,7 +256,6 @@
       });
     }
 
-    // Reset Filters Button
     const resetBtns = document.querySelectorAll(".js-reset-filters");
     resetBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -303,7 +276,6 @@
       });
     });
 
-    // Tablet & Mobile Filter Drawer Toggle + Scrim Backdrop
     const toggleFilterBtn = document.getElementById("js-toggle-filter-drawer");
     const closeFilterBtn = document.getElementById("js-close-filter-drawer");
     const filterSidebar = document.getElementById("catalog-sidebar");
@@ -350,7 +322,6 @@
     });
   }
 
-  // Khởi tạo thanh chọn nhanh Danh mục (Quick Category Pills) phía trên lưới sản phẩm
   function setupQuickCategoryPills() {
     const container = document.getElementById("js-catalog-quick-pills");
     if (!container) return;
@@ -367,7 +338,6 @@
     });
   }
 
-  // Hiển thị các nhãn bộ lọc đang bật (Active Filter Chips) giúp khách hàng dễ kiểm soát & gỡ từng tiêu chí
   function renderActiveFilterChips() {
     const pillsWrap = document.getElementById("js-catalog-quick-pills");
     if (pillsWrap) {
@@ -454,7 +424,6 @@
     });
   }
 
-  // Thực hiện lọc và vẽ lại danh sách
   function applyFilterAndRender() {
     const result = Products.filterAndSort({
       category: filterState.category,
@@ -518,7 +487,6 @@
           <button type="button" class="btn btn-secondary btn-sm js-reset-filters" style="margin-top: 16px;">Xóa bộ lọc</button>
         </div>
       `;
-      // Gắn sự kiện cho nút xóa bộ lọc trong empty state
       grid.querySelector(".js-reset-filters").addEventListener("click", () => {
         const mainReset = document.querySelector(".js-reset-filters");
         if (mainReset) mainReset.click();

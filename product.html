@@ -20,7 +20,6 @@
   <div id="hk-header"></div>
 
   <main class="container">
-    <!-- Breadcrumb -->
     <nav class="breadcrumb" aria-label="Đường dẫn trang">
       <a href="index.html">Trang chủ</a>
       <span class="breadcrumb-separator">/</span>
@@ -29,9 +28,7 @@
       <span class="text-primary font-bold" id="breadcrumb-product-name">Chi tiết</span>
     </nav>
 
-    <!-- Khung chi tiết sản phẩm -->
     <div class="product-detail-layout" id="product-detail-layout">
-      <!-- Cột Trái: Gallery Ảnh -->
       <div class="detail-gallery">
         <div class="main-image-wrap" id="detail-main-img-wrap" title="Nhấn để phóng to ảnh">
           <img id="detail-main-img" src="assets/images/error-404.svg" alt="Sản phẩm" class="main-image" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/images/error-404.svg'" />
@@ -43,7 +40,6 @@
         <div class="gallery-thumbs" id="detail-thumbs-wrap"></div>
       </div>
 
-      <!-- Cột Phải: Thông tin & Thao tác chọn biến thể -->
       <div class="detail-info">
         <div>
           <h1 class="detail-title" id="detail-title">Đang tải...</h1>
@@ -59,7 +55,6 @@
           <span class="detail-price-original" id="detail-price-original" style="display:none;">0₫</span>
         </div>
 
-        <!-- Bộ chọn SIZE -->
         <div>
           <div class="selector-label">
             <span>Kích cỡ (Size)</span>
@@ -71,7 +66,6 @@
           <div class="variant-picker-grid" id="size-picker-container"></div>
         </div>
 
-        <!-- Bộ chọn MÀU SẮC -->
         <div>
           <div class="selector-label">
             <span>Màu sắc</span>
@@ -79,12 +73,10 @@
           <div class="variant-picker-grid" id="color-picker-container"></div>
         </div>
 
-        <!-- Trạng thái tồn kho thời gian thực -->
         <div>
           <div id="variant-stock-indicator" class="stock-indicator">Đang kiểm tra tồn kho...</div>
         </div>
 
-        <!-- Bộ chọn SỐ LƯỢNG -->
         <div>
           <div class="selector-label"><span>Số lượng</span></div>
           <div class="qty-control">
@@ -94,7 +86,6 @@
           </div>
         </div>
 
-        <!-- Nút hành động Mua & Thêm Giỏ -->
         <div class="detail-actions">
           <button type="button" class="btn btn-secondary btn-lg" id="btn-add-to-cart">
             Thêm vào giỏ hàng
@@ -104,7 +95,6 @@
           </button>
         </div>
 
-        <!-- Thông tin chi tiết & Chất liệu -->
         <div class="product-specs-list">
           <h2 style="font-size: 0.96rem; letter-spacing: 0; margin-bottom: 4px; font-weight: 800;">Thông số &amp; Bảo quản</h2>
           <p id="detail-desc" style="line-height: 1.6; color: var(--color-muted); margin-bottom: 8px;"></p>
@@ -115,10 +105,8 @@
       </div>
     </div>
 
-    <!-- Đánh giá thực tế từ khách hàng & Cảm nhận form dáng -->
     <section class="pdp-reviews-section" id="product-reviews-section"></section>
 
-    <!-- Sản phẩm liên quan -->
     <section style="margin-top: var(--space-3xl); margin-bottom: var(--space-3xl); border-top: 1px solid var(--color-border); padding-top: var(--space-xl);">
       <div class="section-header">
         <h2 class="section-title">SẢN PHẨM CÙNG DANH MỤC</h2>
@@ -126,7 +114,6 @@
       <div class="products-grid" id="related-products-grid"></div>
     </section>
 
-    <!-- Sản phẩm vừa xem gần đây -->
     <section class="hk-recently-viewed-section" id="hk-recently-viewed-detail" style="display: none;"></section>
   </main>
 

@@ -29,7 +29,6 @@
     <h1 class="section-title" style="margin-bottom: var(--space-lg);">TÀI KHOẢN CỦA TÔI</h1>
 
     <div class="account-layout">
-      <!-- Cột Trái: Tab điều hướng -->
       <aside class="account-tabs">
         <button type="button" class="account-tab-btn js-account-tab-btn active" data-tab="orders" style="display: flex; align-items: center; gap: 10px;">
           <svg style="width: 18px; height: 18px; flex-shrink: 0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
@@ -41,19 +40,15 @@
         </button>
       </aside>
 
-      <!-- Cột Phải: Nội dung từng Tab -->
       <div>
-        <!-- TAB 1: Lịch sử Đơn hàng -->
         <div id="tab-pane-orders" class="js-account-tab-pane active">
           <h2 style="font-size: 1.2rem; font-weight: 800; text-transform: uppercase; margin-bottom: var(--space-md); padding-bottom: 8px; border-bottom: 1px solid var(--color-border);">
             LỊCH SỬ ĐƠN HÀNG
           </h2>
           <div class="orders-list" id="orders-history-container">
-            <!-- Render động từ account-page.js -->
           </div>
         </div>
 
-        <!-- TAB 2: Thông tin cá nhân -->
         <div id="tab-pane-profile" class="js-account-tab-pane" style="display: none;">
           <h2 style="font-size: 1.2rem; font-weight: 800; text-transform: uppercase; margin-bottom: var(--space-md); padding-bottom: 8px; border-bottom: 1px solid var(--color-border);">
             THÔNG TIN CÁ NHÂN

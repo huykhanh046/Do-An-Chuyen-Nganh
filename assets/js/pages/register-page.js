@@ -1,8 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Trang Đăng ký Tài khoản & Xác thực OTP Gmail Cá nhân
- * (Bảo mật SHA-256, không hiển thị lộ OTP trên giao diện)
- */
 (function () {
   "use strict";
 
@@ -19,7 +14,6 @@
 
     const safeReturnUrl = Auth.getSafeReturnUrl ? Auth.getSafeReturnUrl("index.html") : "index.html";
 
-    // Nếu đã đăng nhập, chuyển hướng luôn
     if (Auth.isLoggedIn()) {
       window.location.href = safeReturnUrl;
       return;
@@ -33,7 +27,6 @@
     const form = document.getElementById("register-form");
     if (!form) return;
 
-    // Các phần tử DOM của Bước 1 & Bước 2
     const step1Pane = document.getElementById("reg-step-1");
     const step2Pane = document.getElementById("reg-step-2");
     const stepInd1 = document.getElementById("step-ind-1");
@@ -42,7 +35,6 @@
     const authTitle = document.getElementById("auth-main-title");
     const authDesc = document.getElementById("auth-main-desc");
 
-    // Các trường form Bước 1
     const fieldMap = {
       name: document.getElementById("reg-name"),
       email: document.getElementById("reg-email"),
@@ -52,7 +44,6 @@
     };
     const addressInput = document.getElementById("reg-address");
 
-    // Các trường Bước 2 (OTP)
     const otpDisplayEmail = document.getElementById("otp-display-email");
     const otpTimerDisplay = document.getElementById("otp-timer-display");
     const btnResendOtp = document.getElementById("btn-resend-otp");
@@ -62,13 +53,9 @@
     const otpErrorMsg = document.getElementById("otp-error-msg");
     const otpInputs = Array.from(document.querySelectorAll("#otp-inputs-container .otp-digit"));
 
-    // =========================================================================
-    // 1. XỬ LÝ SUBMIT BƯỚC 1 (Kiểm tra dữ liệu & Gửi OTP thật về Gmail)
-    // =========================================================================
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
 
-      // Xóa lỗi cũ
       Object.keys(fieldMap).forEach((k) => {
         if (fieldMap[k] && UI.clearFieldError) UI.clearFieldError(fieldMap[k]);
       });
@@ -82,7 +69,6 @@
 
       const formData = { fullName, email, password, confirmPassword, phone, address };
 
-      // Xác thực dữ liệu đầu vào
       const valRes = Auth.validateRegistrationInfo(formData);
       if (!valRes.success) {
         const targetEl = valRes.field && fieldMap[valRes.field] ? fieldMap[valRes.field] : null;
@@ -94,7 +80,6 @@
         return;
       }
 
-      // Lưu tạm dữ liệu hợp lệ và yêu cầu Backend sinh + gửi mã OTP thật về Gmail
       pendingRegistrationData = formData;
       await dispatchOtpAndProceed(formData);
     });
@@ -129,7 +114,6 @@
       switchToStep2(formData.email);
     }
 
-    // Modal cấu hình cổng gửi Gmail thật (Chỉ cần thiết lập 1 lần)
     function openEmailGatewaySetupModal(formData) {
       const gasCode = EmailService.getGoogleAppsScriptCode();
       const currentCfg = EmailService.getConfig();
@@ -199,9 +183,6 @@
       }, 100);
     }
 
-    // =========================================================================
-    // 2. CHUYỂN GIAO DIỆN BƯỚC 1 -> BƯỚC 2 & BẮT ĐẦU ĐẾM NGƯỢC
-    // =========================================================================
     function switchToStep2(email) {
       if (step1Pane) step1Pane.style.display = "none";
       if (step2Pane) step2Pane.style.display = "block";
@@ -221,21 +202,15 @@
 
       if (otpDisplayEmail) otpDisplayEmail.textContent = email;
 
-      // Reset các ô nhập OTP
       clearOtpInputs();
 
-      // Bắt đầu đếm ngược 120s
       startOtpCountdown(120);
 
-      // Focus vào ô đầu tiên
       if (otpInputs[0]) {
         setTimeout(() => otpInputs[0].focus(), 150);
       }
     }
 
-    // =========================================================================
-    // 3. QUAY LẠI BƯỚC 1 (SỬA THÔNG TIN HOẶC ĐỔI EMAIL)
-    // =========================================================================
     function switchToStep1() {
       clearInterval(countdownInterval);
 
@@ -263,9 +238,6 @@
     if (btnBackStep1) btnBackStep1.addEventListener("click", switchToStep1);
     if (btnEditEmail) btnEditEmail.addEventListener("click", switchToStep1);
 
-    // =========================================================================
-    // 4. BỘ ĐẾM THỜI GIAN & GỬI LẠI MÃ OTP
-    // =========================================================================
     function startOtpCountdown(seconds = 120) {
       clearInterval(countdownInterval);
       remainingSeconds = seconds;
@@ -323,9 +295,6 @@
       });
     }
 
-    // =========================================================================
-    // 5. XỬ LÝ 6 Ô NHẬP MÃ OTP (Gõ phím, Xóa lùi, Dán chuỗi)
-    // =========================================================================
     function clearOtpInputs() {
       otpInputs.forEach((inp) => {
         inp.value = "";
@@ -352,7 +321,6 @@
           otpInputs[idx + 1].focus();
         }
 
-        // Tự động kiểm tra nếu đã nhập đủ 6 số
         if (getEnteredOtp().length === 6) {
           triggerVerify();
         }
@@ -405,9 +373,6 @@
       });
     });
 
-    // =========================================================================
-    // 6. XÁC NHẬN MÃ OTP & HOÀN TẤT ĐĂNG KÝ
-    // =========================================================================
     function showOtpError(message) {
       const container = document.getElementById("otp-inputs-container");
       if (container) {
@@ -444,7 +409,6 @@
         btnVerifyOtp.textContent = "Đang xác thực OTP trên máy chủ...";
       }
 
-      // Xác thực OTP và tạo tài khoản đồng thời trên Backend MySQL (không xác thực phía client)
       const regRes = await Auth.registerVerifiedUserAsync({
         ...pendingRegistrationData,
         otp: code

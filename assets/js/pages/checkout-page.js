@@ -1,9 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Trang Đặt hàng & Thanh toán (Checkout Page)
- * Hỗ trợ: Idempotency-Key chống tạo đơn trùng, Voucher giảm giá, Flash Sale,
- * và Cổng thanh toán VNPay (HMAC-SHA512) / MoMo (HMAC-SHA256) qua IPN phía Server.
- */
 (function () {
   "use strict";
 
@@ -35,8 +29,8 @@
 
   let isSubmitting = false;
   let currentSummary = null;
-  let appliedVoucher = null; // { code, title, discountAmount }
-  let activeFlashSaleMap = {}; // productId -> flashSale
+  let appliedVoucher = null;
+  let activeFlashSaleMap = {};
   let checkoutIdempotencyKey = `HK-IDEM-${Date.now()}-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
 
   async function initCheckoutPage() {
@@ -63,7 +57,6 @@
     setupVoucherSection();
     setupFormSubmission();
 
-    // Tải Flash Sale đang diễn ra & danh sách Voucher công khai từ Backend
     loadPromotionsFromServer();
   }
 
@@ -379,10 +372,6 @@
     return url;
   }
 
-  // Luồng thanh toán cổng VNPay / MoMo chuẩn thực tế:
-  // 1) Tạo đơn hàng trạng thái 'pending' (có Idempotency-Key + khóa tồn kho MySQL)
-  // 2) Gọi POST /api/payments/create để ký số giao dịch (HMAC-SHA512 / HMAC-SHA256)
-  // 3) Nếu có Merchant Live Key -> chuyển thẳng tới cổng VNPay/MoMo; nếu Sandbox -> mở QR ký số & xác thực qua IPN
   async function startSignedGatewayCheckout(customerInfo, initialProvider = "vnpay") {
     isSubmitting = true;
     const submitBtn = document.getElementById("btn-submit-order");

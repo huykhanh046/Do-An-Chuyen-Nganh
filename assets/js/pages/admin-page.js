@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Bảng Điều khiển Quản trị Hệ thống (Admin Dashboard)
- */
 (function () {
   "use strict";
 
@@ -12,14 +8,13 @@
   const UI = HKStore.UI;
 
   const TAB_ORDER = ["overview", "products", "orders", "users", "cms", "promos"];
-  let currentTab = ""; // 'overview' | 'products' | 'orders' | 'users' | 'cms' | 'promos'
+  let currentTab = "";
 
   async function initAdminPage() {
     if (HKStore.MySQL && HKStore.MySQL.ready) {
       await HKStore.MySQL.ready;
     }
 
-    // 1. Kiểm tra quyền Admin
     if (!Auth.requireAdmin()) return;
 
     UI.initToastContainer();
@@ -49,7 +44,6 @@
     }
   }
 
-  // Chuyển đổi các Tab quản trị
   function setupSidebar() {
     const navItems = document.querySelectorAll(".js-admin-nav-item");
     navItems.forEach((item) => {
@@ -59,7 +53,6 @@
       });
     });
 
-    // Nút đăng xuất admin
     const logoutBtn = document.getElementById("btn-admin-logout");
     if (logoutBtn) {
       logoutBtn.addEventListener("click", () => {
@@ -74,7 +67,6 @@
     const direction = prevIdx === -1 || nextIdx >= prevIdx ? 1 : -1;
     currentTab = tabKey;
 
-    // Cập nhật giao diện menu
     document.querySelectorAll(".js-admin-nav-item").forEach((item) => {
       if (item.getAttribute("data-tab") === tabKey) {
         item.classList.add("active");
@@ -83,7 +75,6 @@
       }
     });
 
-    // Tiêu đề trang
     const titleEl = document.getElementById("admin-header-title");
     if (titleEl) {
       if (tabKey === "overview") titleEl.textContent = "TỔNG QUAN HỆ THỐNG";
@@ -106,7 +97,6 @@
     const allPanes = document.querySelectorAll(".js-admin-tab-content");
     const activePane = document.getElementById(`admin-pane-${tabKey}`);
 
-    // Trang tải lần đầu hiển thị tức thì (recipes/indicator.md: Nothing moves on page load)
     if (isInitial || !UI.switchTabPane) {
       allPanes.forEach((pane) => {
         pane.style.display = pane === activePane ? "block" : "none";
@@ -118,7 +108,6 @@
     }
   }
 
-  // 2. TAB TỔNG QUAN (OVERVIEW)
   function renderOverviewTab() {
     const stats = Orders.getStatistics();
 
@@ -138,7 +127,6 @@
       }
     }
 
-    // Bảng cảnh báo sắp hết hàng (1-5 đơn vị)
     const lowStockTbody = document.getElementById("tbody-low-stock");
     if (lowStockTbody) {
       if (stats.lowStockVariants.length === 0) {
@@ -160,7 +148,6 @@
       }
     }
 
-    // Bảng cảnh báo hết hàng (0 đơn vị)
     const outStockTbody = document.getElementById("tbody-out-of-stock");
     if (outStockTbody) {
       if (stats.outOfStockVariants.length === 0) {
@@ -183,7 +170,6 @@
     }
   }
 
-  // 3. TAB QUẢN LÝ SẢN PHẨM & TỒN KHO
   const DEFAULT_COLLECTIONS_META = [
     {
       slug: "ao-thun",
@@ -332,7 +318,6 @@
             throw new Error((res.data && res.data.message) || "Không thể lưu ảnh Bộ sưu tập.");
           }
 
-          // Chỉ cập nhật bộ nhớ đệm đọc sau khi Backend MySQL xác nhận thành công
           const list = Array.isArray(Storage.get("hkstore_v1_categories", []))
             ? Storage.get("hkstore_v1_categories", [])
             : [];
@@ -371,7 +356,6 @@
         }
       });
     }
-    // Tự động xóa sạch các sản phẩm đã từng bị đưa vào 'archived' trước đây theo yêu cầu Admin
     const allStored = Storage.get(Storage.KEYS.PRODUCTS, []);
     const cleanList = allStored.filter((p) => p.status !== "archived");
     if (cleanList.length !== allStored.length) {
@@ -449,7 +433,6 @@
         })
         .join("");
 
-      // Gắn sự kiện các nút
       tbody.querySelectorAll(".js-edit-product").forEach((btn) => {
         btn.addEventListener("click", () => openProductModal(btn.getAttribute("data-id")));
       });
@@ -479,13 +462,11 @@
     if (searchInput) searchInput.oninput = filterAndRender;
     if (catSelect) catSelect.onchange = filterAndRender;
 
-    // Nút Thêm sản phẩm mới
     const addBtn = document.getElementById("btn-add-product");
     if (addBtn) {
       addBtn.onclick = () => openProductModal(null);
     }
 
-    // Nút Xuất file seed.js để lưu trực tiếp vào source code
     const exportBtn = document.getElementById("btn-export-seed");
     if (exportBtn) {
       exportBtn.onclick = () => {
@@ -522,7 +503,6 @@ window.HK_SEED_DATA = {
     filterAndRender();
   }
 
-  // Modal Thêm / Chỉnh sửa Sản phẩm & Biến thể
   function openProductModal(productId = null) {
     const isEdit = !!productId;
     const prod = isEdit ? Products.getById(productId) : null;
@@ -631,7 +611,6 @@ window.HK_SEED_DATA = {
           <textarea id="m-prod-desc" class="form-control" rows="3">${prod ? Storage.escapeHTML(prod.description || "") : ""}</textarea>
         </div>
 
-        <!-- Quản lý Biến thể -->
         <div style="border-top: 1px solid var(--color-border); padding-top: 12px; margin-top: 4px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <label class="form-label" style="margin-bottom: 0;">DANH SÁCH BIẾN THỂ (SKU, Size, Màu, Tồn kho) <span class="required">*</span></label>
@@ -741,9 +720,6 @@ window.HK_SEED_DATA = {
 
     renderVariantRows();
 
-    // =========================================================================
-    // CLOUD MEDIA STORAGE UPLOADER & LIVE THUMBNAIL PREVIEW
-    // =========================================================================
     const fileInput = document.getElementById("m-prod-file-input");
     const uploadBtn = document.getElementById("btn-trigger-cloud-upload");
     const dropzone = document.getElementById("m-prod-dropzone");
@@ -924,7 +900,6 @@ window.HK_SEED_DATA = {
       .map((s) => s.trim())
       .filter((s) => s !== "");
 
-    // Thu thập dữ liệu các dòng biến thể (giữ nguyên ID biến thể cũ để không làm mất sản phẩm trong giỏ khách hàng)
     const rows = document.querySelectorAll("#m-variant-tbody tr");
     const variants = [];
 
@@ -975,7 +950,6 @@ window.HK_SEED_DATA = {
     }
   }
 
-  // 4. TAB QUẢN LÝ ĐƠN HÀNG
   function renderOrdersTab() {
     const list = Orders.getAll();
     const tbody = document.getElementById("tbody-orders-list");
@@ -1074,7 +1048,6 @@ window.HK_SEED_DATA = {
     filterAndRender();
   }
 
-  // Modal Chi tiết & Thao tác Đơn hàng dành riêng cho Admin
   function openAdminOrderModal(orderId) {
     const order = Orders.getById(orderId);
     if (!order) return;
@@ -1182,7 +1155,6 @@ window.HK_SEED_DATA = {
           </div>
         </div>
 
-        <!-- CẬP NHẬT TRẠNG THÁI ĐƠN HÀNG -->
         <div style="border-top: 1px solid var(--color-border); padding-top: 12px;">
           <h4 style="font-size: 0.85rem; margin-bottom: 6px; text-transform: uppercase;">Xử lý Trạng thái Đơn hàng:</h4>
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -1212,7 +1184,6 @@ window.HK_SEED_DATA = {
           </div>
         </div>
 
-        <!-- MÃ VẬN ĐƠN GIAO HÀNG (HIỂN THỊ KHI ĐƠN ĐÃ XÁC NHẬN / ĐANG GIAO / ĐÃ GIAO) -->
         ${
           order.orderStatus !== "cancelled"
             ? `
@@ -1261,7 +1232,6 @@ window.HK_SEED_DATA = {
             : ""
         }
 
-        <!-- CẬP NHẬT TRẠNG THÁI THANH TOÁN -->
         <div style="border-top: 1px solid var(--color-border); padding-top: 12px;">
           <h4 style="font-size: 0.85rem; margin-bottom: 6px; text-transform: uppercase;">Thanh toán (${
             order.paymentMethod === "gateway"
@@ -1299,7 +1269,6 @@ window.HK_SEED_DATA = {
       showCancel: false
     });
 
-    // Sự kiện bật/tắt xem chi tiết data ẩn trong đơn hàng
     document.querySelectorAll(".js-toggle-hidden-item").forEach((btn) => {
       btn.addEventListener("click", () => {
         const targetId = btn.getAttribute("data-target");
@@ -1312,7 +1281,6 @@ window.HK_SEED_DATA = {
       });
     });
 
-    // Sự kiện Lưu mã vận đơn giao hàng
     const saveTrackingBtn = document.querySelector(".js-save-tracking-code");
     if (saveTrackingBtn) {
       saveTrackingBtn.addEventListener("click", async () => {
@@ -1341,7 +1309,6 @@ window.HK_SEED_DATA = {
       });
     }
 
-    // Sự kiện chuyển trạng thái
     document.querySelectorAll(".js-order-transition").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const nextStatus = btn.getAttribute("data-status");
@@ -1373,7 +1340,6 @@ window.HK_SEED_DATA = {
           renderOrdersTab();
           renderOverviewTab();
 
-          // Khi chuyển sang trạng thái Đang giao (shipping), mở lại modal để Admin tiện nhập/kiểm tra Mã vận đơn
           if (res.success && nextStatus === "shipping" && !extraData.trackingCode) {
             openAdminOrderModal(order.id);
             const newCodeEl = document.getElementById("admin-tracking-code");
@@ -1383,7 +1349,6 @@ window.HK_SEED_DATA = {
       });
     });
 
-    // Sự kiện giao COD & thu tiền
     const codDeliverBtn = document.querySelector(".js-admin-cod-deliver");
     if (codDeliverBtn) {
       codDeliverBtn.addEventListener("click", () => {
@@ -1399,7 +1364,6 @@ window.HK_SEED_DATA = {
       });
     }
 
-    // Sự kiện xác nhận đã nhận tiền chuyển khoản
     const bankingBtn = document.querySelector(".js-confirm-banking");
     if (bankingBtn) {
       bankingBtn.addEventListener("click", async () => {
@@ -1413,7 +1377,6 @@ window.HK_SEED_DATA = {
       });
     }
 
-    // Sự kiện Xuất Hóa đơn PDF (Admin)
     const printInvoiceBtn = document.querySelector(".js-admin-print-invoice");
     if (printInvoiceBtn) {
       printInvoiceBtn.addEventListener("click", () => {
@@ -1423,7 +1386,6 @@ window.HK_SEED_DATA = {
       });
     }
 
-    // Sự kiện Gửi lại Email xác nhận / vận đơn về Gmail khách hàng
     const resendEmailBtn = document.querySelector(".js-admin-resend-email");
     if (resendEmailBtn) {
       resendEmailBtn.addEventListener("click", async () => {
@@ -1449,7 +1411,6 @@ window.HK_SEED_DATA = {
       });
     }
 
-    // Sự kiện hoàn tiền
     const refundBtn = document.querySelector(".js-confirm-refund");
     if (refundBtn) {
       refundBtn.addEventListener("click", async () => {
@@ -1464,7 +1425,6 @@ window.HK_SEED_DATA = {
     }
   }
 
-  // 5. TAB DỮ LIỆU NGƯỜI DÙNG & TIẾP CẬN (USERS & REACH)
   function renderUsersTab() {
     const users = Auth.getAllUsers ? Auth.getAllUsers() : Storage.get(Storage.KEYS.USERS, []);
     const allOrders = Orders.getAll();
@@ -1474,7 +1434,6 @@ window.HK_SEED_DATA = {
     const roleFilter = document.getElementById("admin-user-role-filter");
     const exportCsvBtn = document.getElementById("btn-export-users-csv");
 
-    // Tính toán thống kê đơn hàng theo từng userId
     const ordersByUser = {};
     allOrders.forEach((ord) => {
       const uid = ord.userId;
@@ -1489,7 +1448,6 @@ window.HK_SEED_DATA = {
       ordersByUser[uid].orders.push(ord);
     });
 
-    // Cập nhật 4 thẻ thống kê tiếp cận người dùng
     const totalUsers = users.length;
     const customerUsers = users.filter((u) => u.role !== "admin");
     const verifiedUsers = users.filter((u) => u.isEmailVerified || u.role === "admin").length;
@@ -1620,7 +1578,6 @@ window.HK_SEED_DATA = {
     if (searchInput) searchInput.oninput = filterAndRenderUsers;
     if (roleFilter) roleFilter.onchange = filterAndRenderUsers;
 
-    // Xuất file CSV danh sách người dùng (Mở trực tiếp bằng Excel)
     if (exportCsvBtn) {
       exportCsvBtn.onclick = () => {
         const headers = [
@@ -1681,7 +1638,6 @@ window.HK_SEED_DATA = {
     filterAndRenderUsers();
   }
 
-  // Modal Xem hồ sơ chi tiết Người dùng & Lịch sử mua hàng
   function openAdminUserModal(userId, ordersByUserMap) {
     const user = Auth.getUserById ? Auth.getUserById(userId) : null;
     if (!user) return;
@@ -1808,7 +1764,6 @@ window.HK_SEED_DATA = {
       showCancel: false
     });
 
-    // Chuyển sang xem chi tiết đơn hàng ngay khi bấm "Xem đơn"
     document.querySelectorAll(".js-open-order-from-user").forEach((btn) => {
       btn.addEventListener("click", () => {
         const ordId = btn.getAttribute("data-order-id");
@@ -1817,7 +1772,6 @@ window.HK_SEED_DATA = {
       });
     });
 
-    // Xóa tài khoản người dùng
     const delBtn = document.querySelector(".js-delete-user-account");
     if (delBtn) {
       delBtn.addEventListener("click", () => {
@@ -1836,7 +1790,6 @@ window.HK_SEED_DATA = {
     }
   }
 
-  // 6. TAB CMS QUẢN LÝ BANNER & BLOG
   const POSITION_LABELS = {
     hero_banner: "Hero Banner (Đầu trang)",
     lookbook: "Lookbook (Phối đồ)",
@@ -1856,7 +1809,6 @@ window.HK_SEED_DATA = {
     }
 
     renderCmsTables();
-    // Đồng bộ mới nhất từ MySQL (bao gồm cả banner ẩn & bài nháp)
     const synced = await CMS.refreshFromServer(true);
     if (synced && currentTab === "cms") {
       renderCmsTables();
@@ -1867,7 +1819,6 @@ window.HK_SEED_DATA = {
     const CMS = HKStore.CMS;
     if (!CMS) return;
 
-    // 1. Bảng Banners
     const bannerTbody = document.getElementById("tbody-cms-banners");
     if (bannerTbody) {
       const banners = CMS.getBanners(false);
@@ -2067,7 +2018,6 @@ window.HK_SEED_DATA = {
       }
     });
 
-    // Gắn sự kiện Tải ảnh từ máy tính & Kéo-Thả cho Banner / Lookbook
     const bFileInput = document.getElementById("cms-b-file-input");
     const bUploadBtn = document.getElementById("btn-cms-b-upload");
     const bDropzone = document.getElementById("cms-b-dropzone");
@@ -2181,9 +2131,6 @@ window.HK_SEED_DATA = {
     }
   }
 
-  // ===========================================================================
-  // 7. TAB QUẢN LÝ FLASH SALE THEO ĐỢT SỰ KIỆN & MÃ GIẢM GIÁ (VOUCHER)
-  // ===========================================================================
   let promosEventsBound = false;
   let adminFlashSalesCache = [];
   let adminVouchersCache = [];

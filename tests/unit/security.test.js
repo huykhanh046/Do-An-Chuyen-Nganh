@@ -39,7 +39,6 @@ describe("Security utilities (scrypt, HMAC token, server OTP, rate limiter)", ()
     expect(decoded.email).toBe("admin@hkstore.vn");
     expect(decoded.role).toBe("admin");
 
-    // Tamper payload -> signature mismatch must fail
     const [payloadPart, sigPart] = token.split(".");
     const tamperedPayload = Buffer.from(
       JSON.stringify({ id: 1, email: "evil@hkstore.vn", role: "admin", exp: Date.now() + 60000 })
@@ -56,9 +55,7 @@ describe("Security utilities (scrypt, HMAC token, server OTP, rate limiter)", ()
     const regHash = hashOtp(otp, "user@hkstore.vn", "register");
     expect(verifyOtpHash(otp, "user@hkstore.vn", regHash, "register")).toBe(true);
     expect(verifyOtpHash("000000", "user@hkstore.vn", regHash, "register")).toBe(false);
-    // Cross-purpose replay must fail
     expect(verifyOtpHash(otp, "user@hkstore.vn", regHash, "reset")).toBe(false);
-    // Cross-email replay must fail
     expect(verifyOtpHash(otp, "other@hkstore.vn", regHash, "register")).toBe(false);
   });
 

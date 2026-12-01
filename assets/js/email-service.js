@@ -1,23 +1,12 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Dịch vụ Gửi Email Tự động & Xuất Hóa đơn PDF Chi tiết (Email & PDF Invoice Service)
- * Hỗ trợ tự động gửi Email về Gmail thật qua Google Apps Script (MailApp) / EmailJS khi:
- *   1. Khách đăng ký tài khoản (Mã OTP kích hoạt + Email chào mừng thành viên)
- *   2. Khách đặt hàng thành công (Kèm bảng Hóa đơn chi tiết, nút tải Hóa đơn PDF & link theo dõi vận đơn)
- *   3. Trạng thái đơn hàng chuyển sang "Đang giao hàng" (shipping) hoặc "Giao thành công" (delivered)
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {
   "use strict";
 
-  // Cấu hình mặc định trong source code (Lưu cố định khi deploy lên Vercel)
   const DEFAULT_CONFIG = {
-    // Cách 1 (Khuyên dùng - Chính chủ Google): Web App Google Apps Script gửi từ Gmail thật
     googleScriptUrl:
       "https://script.google.com/macros/s/AKfycbzmP_ihBU_BbwizaRyeeI49PoOAhc3N7J3RSELv6d7ZanoVA8ThIm8XKhjBa1f7-9yF/exec",
 
-    // Cách 2 (EmailJS): Điền thông tin từ https://www.emailjs.com
     serviceId: "",
     templateId: "",
     publicKey: ""
@@ -83,7 +72,6 @@ window.HKStore = window.HKStore || {};
     } catch (e) {}
   }
 
-  // 1. Mẫu HTML Email OTP Đăng ký
   function buildHtmlOtpTemplate({ toName, otpCode, expiresInMinutes }) {
     return [
       '<div style="font-family: Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e5e5e5; padding: 32px; background: #ffffff; color: #111111;">',
@@ -106,7 +94,6 @@ window.HKStore = window.HKStore || {};
     ].join("");
   }
 
-  // 2. Mẫu HTML Email Chào mừng sau khi kích hoạt OTP thành công
   function buildHtmlWelcomeTemplate({ toName, toEmail }) {
     const baseUrl = getBaseSiteUrl();
     return [
@@ -133,7 +120,6 @@ window.HKStore = window.HKStore || {};
     ].join("");
   }
 
-  // 3. Mẫu HTML Email Xác nhận Đặt hàng thành công & Hóa đơn PDF chi tiết
   function buildOrderConfirmationTemplate(order) {
     const baseUrl = getBaseSiteUrl();
     const orderDetailUrl = `${baseUrl}/order-detail.html?id=${encodeURIComponent(order.id)}`;
@@ -209,7 +195,6 @@ window.HKStore = window.HKStore || {};
     ].join("");
   }
 
-  // 4. Mẫu HTML Email Cập nhật Trạng thái Đơn hàng ("Đang giao hàng" / "Giao thành công")
   function buildOrderStatusTemplate(order, statusType) {
     const baseUrl = getBaseSiteUrl();
     const orderDetailUrl = `${baseUrl}/order-detail.html?id=${encodeURIComponent(order.id)}`;
@@ -282,7 +267,6 @@ window.HKStore = window.HKStore || {};
     ].join("");
   }
 
-  // Hàm cốt lõi gửi HTML Email qua Google Apps Script hoặc EmailJS
   async function dispatchRawEmail({ toEmail, toName, subject, htmlBody, type = "general", extraParams = {} }) {
     const cleanEmail = String(toEmail || "").trim();
     if (!cleanEmail) {
@@ -304,7 +288,6 @@ window.HKStore = window.HKStore || {};
       };
     }
 
-    // 1. Ưu tiên gửi qua Google Apps Script (MailApp chính chủ Google)
     if (cfg.googleScriptUrl && cfg.googleScriptUrl.trim()) {
       const payload = Object.assign(
         {
@@ -356,7 +339,6 @@ window.HKStore = window.HKStore || {};
           };
         }
       } catch (err) {
-        // Fallback no-cors khi trình duyệt chặn đọc redirect từ script.googleusercontent.com
         try {
           await fetch(cfg.googleScriptUrl.trim(), {
             method: "POST",
@@ -382,7 +364,6 @@ window.HKStore = window.HKStore || {};
       }
     }
 
-    // 2. Gửi qua EmailJS REST API
     if (cfg.serviceId && cfg.templateId && cfg.publicKey) {
       try {
         const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
@@ -495,9 +476,6 @@ window.HKStore = window.HKStore || {};
       ].join("\n");
     },
 
-    /**
-     * 1A. Gửi mã OTP kích hoạt tài khoản về Gmail thật
-     */
     sendOTPEmail: async function ({ toEmail, toName, otpCode, expiresInMinutes = 2 }) {
       const subject = "[" + otpCode + "] Mã xác thực OTP đăng ký tài khoản HK Store";
       const htmlBody = buildHtmlOtpTemplate({ toName, otpCode, expiresInMinutes });
@@ -518,9 +496,6 @@ window.HKStore = window.HKStore || {};
       return res;
     },
 
-    /**
-     * 1A-2. Gửi mã OTP đặt lại mật khẩu (Quên mật khẩu) về Gmail
-     */
     sendPasswordResetOTPEmail: async function ({ toEmail, toName, otpCode, expiresInMinutes = 5 }) {
       const subject = "[" + otpCode + "] Mã xác minh đặt lại mật khẩu HK Store";
       const htmlBody = [
@@ -556,9 +531,6 @@ window.HKStore = window.HKStore || {};
       return res;
     },
 
-    /**
-     * 1B. Gửi Email Chào mừng thành viên sau khi xác thực OTP thành công
-     */
     sendWelcomeEmail: async function ({ toEmail, toName }) {
       const subject = "[HK STORE] Chào mừng " + (toName || "bạn") + " gia nhập HK Store — Tài khoản đã kích hoạt!";
       const htmlBody = buildHtmlWelcomeTemplate({ toName, toEmail });
@@ -571,9 +543,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    /**
-     * 2. Gửi Email Xác nhận Đặt hàng thành công (Kèm Hóa đơn chi tiết, link tải PDF & theo dõi vận đơn)
-     */
     sendOrderConfirmationEmail: async function (order) {
       if (!order || !order.customerInfo || !order.customerInfo.email) {
         return { success: false, message: "Đơn hàng không có địa chỉ email khách hàng." };
@@ -595,9 +564,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    /**
-     * 3. Gửi Email tự động khi trạng thái đơn hàng chuyển sang "Đang giao hàng" (shipping) hoặc "Giao thành công" (delivered)
-     */
     sendOrderStatusEmail: async function (order, statusType) {
       if (!order || !order.customerInfo || !order.customerInfo.email) {
         return { success: false, message: "Đơn hàng không có địa chỉ email khách hàng." };
@@ -631,9 +597,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    /**
-     * Mở cửa sổ / bản in Hóa đơn PDF chuẩn A4 cho Khách hàng & Admin (Lưu thành PDF hoặc In)
-     */
     openPrintableInvoicePDF: function (orderOrId) {
       const order =
         typeof orderOrId === "string" && HK.Orders && HK.Orders.getById

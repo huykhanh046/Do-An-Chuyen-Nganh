@@ -1,17 +1,6 @@
--- ==============================================================================
--- HK STORE - E-COMMERCE DATABASE SETUP SCRIPT (MICROSOFT SQL SERVER 2019/2022/2025)
--- Quản trị qua: SQL Server Management Studio (SSMS)
--- Hệ thống: Microsoft SQL Server (T-SQL)
--- Dữ liệu chuẩn:
---   [1] Tài khoản Quản trị viên (Admin): admin@hkstore.vn (Mật khẩu: admin1234)
---   [2] Tài khoản Khách hàng gốc: khach1@hkstore.vn (Mật khẩu: khach1234)
---   Toàn bộ tài khoản thử nghiệm dư thừa đã được xóa sạch.
--- ==============================================================================
-
 USE [master];
 GO
 
--- 1. Tạo cơ sở dữ liệu hk_store nếu chưa tồn tại
 IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'hk_store')
 BEGIN
     CREATE DATABASE [hk_store] COLLATE Vietnamese_CI_AS;
@@ -21,7 +10,6 @@ GO
 USE [hk_store];
 GO
 
--- 2. Xóa các bảng cũ theo thứ tự ràng buộc khóa ngoại (Bảng con -> Bảng cha)
 IF OBJECT_ID(N'[dbo].[order_items]', N'U') IS NOT NULL DROP TABLE [dbo].[order_items];
 IF OBJECT_ID(N'[dbo].[orders]', N'U') IS NOT NULL DROP TABLE [dbo].[orders];
 IF OBJECT_ID(N'[dbo].[cart_items]', N'U') IS NOT NULL DROP TABLE [dbo].[cart_items];
@@ -32,11 +20,6 @@ IF OBJECT_ID(N'[dbo].[user_addresses]', N'U') IS NOT NULL DROP TABLE [dbo].[user
 IF OBJECT_ID(N'[dbo].[users]', N'U') IS NOT NULL DROP TABLE [dbo].[users];
 GO
 
--- ------------------------------------------------------------------------------
--- 3. ĐỊNH NGHĨA CẤU TRÚC BẢNG (T-SQL)
--- ------------------------------------------------------------------------------
-
--- 3.1 Bảng users
 CREATE TABLE [dbo].[users] (
     [id] BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [full_name] NVARCHAR(150) NOT NULL,
@@ -51,7 +34,6 @@ CREATE TABLE [dbo].[users] (
 );
 GO
 
--- 3.2 Bảng user_addresses
 CREATE TABLE [dbo].[user_addresses] (
     [id] BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [user_id] BIGINT NOT NULL CONSTRAINT [fk_addresses_user] FOREIGN KEY REFERENCES [dbo].[users]([id]) ON DELETE CASCADE,
@@ -67,7 +49,6 @@ CREATE TABLE [dbo].[user_addresses] (
 );
 GO
 
--- 3.3 Bảng categories
 CREATE TABLE [dbo].[categories] (
     [id] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [name] NVARCHAR(100) NOT NULL,
@@ -79,7 +60,6 @@ CREATE TABLE [dbo].[categories] (
 );
 GO
 
--- 3.4 Bảng products
 CREATE TABLE [dbo].[products] (
     [id] BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [category_id] INT NOT NULL CONSTRAINT [fk_products_category] FOREIGN KEY REFERENCES [dbo].[categories]([id]),
@@ -94,7 +74,6 @@ CREATE TABLE [dbo].[products] (
 );
 GO
 
--- 3.5 Bảng product_variants
 CREATE TABLE [dbo].[product_variants] (
     [id] BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [product_id] BIGINT NOT NULL CONSTRAINT [fk_variants_product] FOREIGN KEY REFERENCES [dbo].[products]([id]) ON DELETE CASCADE,
@@ -110,7 +89,6 @@ CREATE TABLE [dbo].[product_variants] (
 );
 GO
 
--- 3.6 Bảng cart_items
 CREATE TABLE [dbo].[cart_items] (
     [id] BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [user_id] BIGINT NOT NULL CONSTRAINT [fk_cart_user] FOREIGN KEY REFERENCES [dbo].[users]([id]) ON DELETE CASCADE,
@@ -122,7 +100,6 @@ CREATE TABLE [dbo].[cart_items] (
 );
 GO
 
--- 3.7 Bảng orders
 CREATE TABLE [dbo].[orders] (
     [id] BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [order_code] NVARCHAR(50) NOT NULL CONSTRAINT [uq_orders_code] UNIQUE,
@@ -142,7 +119,6 @@ CREATE TABLE [dbo].[orders] (
 );
 GO
 
--- 3.8 Bảng order_items
 CREATE TABLE [dbo].[order_items] (
     [id] BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     [order_id] BIGINT NOT NULL CONSTRAINT [fk_order_items_order] FOREIGN KEY REFERENCES [dbo].[orders]([id]) ON DELETE CASCADE,
@@ -155,11 +131,6 @@ CREATE TABLE [dbo].[order_items] (
 );
 GO
 
--- ------------------------------------------------------------------------------
--- 4. NẠP DỮ LIỆU MẪU (SEED DATA - CHỈ 2 TÀI KHOẢN CHUẨN)
--- ------------------------------------------------------------------------------
-
--- 4.1 Nạp users
 SET IDENTITY_INSERT [dbo].[users] ON;
 INSERT INTO [dbo].[users] ([id], [full_name], [email], [password_hash], [phone], [avatar_url], [role], [status], [created_at]) VALUES
 (1, N'Quản Trị Viên HK', N'admin@hkstore.vn', N'$2y$10$wT6gqL/dM85QWv77vH0E.eQG48vD1a9O5Q0Wp.XoYx1e1c.9PZ.aG', N'0965811846', N'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&q=80', N'admin', N'active', '2026-01-01 00:00:00'),
@@ -167,7 +138,6 @@ INSERT INTO [dbo].[users] ([id], [full_name], [email], [password_hash], [phone],
 SET IDENTITY_INSERT [dbo].[users] OFF;
 GO
 
--- 4.2 Nạp user_addresses
 SET IDENTITY_INSERT [dbo].[user_addresses] ON;
 INSERT INTO [dbo].[user_addresses] ([id], [user_id], [receiver_name], [receiver_phone], [street_address], [ward], [district], [city], [is_default]) VALUES
 (1, 2, N'Nguyễn Văn An', N'0901234567', N'123 Đường Lê Lợi', N'Phường Bến Nghé', N'Quận 1', N'TP. Hồ Chí Minh', 1),
@@ -175,7 +145,6 @@ INSERT INTO [dbo].[user_addresses] ([id], [user_id], [receiver_name], [receiver_
 SET IDENTITY_INSERT [dbo].[user_addresses] OFF;
 GO
 
--- 4.3 Nạp categories
 SET IDENTITY_INSERT [dbo].[categories] ON;
 INSERT INTO [dbo].[categories] ([id], [name], [slug], [description], [parent_id]) VALUES
 (1, N'Áo Thun', N'ao-thun', N'Áo thun Oversize, Boxy Fit chất liệu 100% Cotton định lượng cao thoáng mát', NULL),
@@ -185,7 +154,6 @@ INSERT INTO [dbo].[categories] ([id], [name], [slug], [description], [parent_id]
 SET IDENTITY_INSERT [dbo].[categories] OFF;
 GO
 
--- 4.4 Nạp products
 SET IDENTITY_INSERT [dbo].[products] ON;
 INSERT INTO [dbo].[products] ([id], [category_id], [name], [slug], [description], [base_price], [thumbnail_url], [is_active]) VALUES
 (1, 1, N'Áo Thun Boxy Heavyweight Minimalist', N'ao-thun-boxy-heavyweight-minimalist', N'Chất vải 100% Cotton định lượng 260gsm dày dặn, form dáng Boxy tôn dáng, bo cổ dệt 3cm không bai dão sau nhiều lần giặt.', 350000, N'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg', 1),
@@ -199,7 +167,6 @@ INSERT INTO [dbo].[products] ([id], [category_id], [name], [slug], [description]
 SET IDENTITY_INSERT [dbo].[products] OFF;
 GO
 
--- 4.5 Nạp product_variants
 SET IDENTITY_INSERT [dbo].[product_variants] ON;
 INSERT INTO [dbo].[product_variants] ([id], [product_id], [sku], [size], [color], [price], [stock_quantity], [image_url]) VALUES
 (1, 1, N'AT-BOXY-BLK-M', N'M', N'Đen', 350000, 45, N'https://6ae2d7c9faf5cc20900f415a.imgix.net/sandbox/ig-@mikeysvendetta.jpg'),
@@ -225,7 +192,6 @@ INSERT INTO [dbo].[product_variants] ([id], [product_id], [sku], [size], [color]
 SET IDENTITY_INSERT [dbo].[product_variants] OFF;
 GO
 
--- 4.6 Nạp cart_items
 SET IDENTITY_INSERT [dbo].[cart_items] ON;
 INSERT INTO [dbo].[cart_items] ([id], [user_id], [variant_id], [quantity], [added_at]) VALUES
 (1, 2, 6, 1, '2026-11-08 10:00:00'),
@@ -233,7 +199,6 @@ INSERT INTO [dbo].[cart_items] ([id], [user_id], [variant_id], [quantity], [adde
 SET IDENTITY_INSERT [dbo].[cart_items] OFF;
 GO
 
--- 4.7 Nạp orders (5 đơn hàng, đều thuộc user 2)
 SET IDENTITY_INSERT [dbo].[orders] ON;
 INSERT INTO [dbo].[orders] ([id], [order_code], [user_id], [shipping_address_snapshot], [subtotal], [shipping_fee], [total_amount], [payment_method], [payment_status], [order_status], [shipping_carrier], [tracking_code], [note], [created_at]) VALUES
 (1, N'ORD-20261101-001', 2, N'Người nhận: Nguyễn Văn An | SĐT: 0901234567 | Địa chỉ: 123 Đường Lê Lợi, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh', 700000, 0, 700000, N'cod', N'unpaid', N'pending', N'spx', NULL, N'Vui lòng gọi trước khi giao 15 phút', '2026-11-01 08:30:00'),
@@ -244,7 +209,6 @@ INSERT INTO [dbo].[orders] ([id], [order_code], [user_id], [shipping_address_sna
 SET IDENTITY_INSERT [dbo].[orders] OFF;
 GO
 
--- 4.8 Nạp order_items
 SET IDENTITY_INSERT [dbo].[order_items] ON;
 INSERT INTO [dbo].[order_items] ([id], [order_id], [variant_id], [product_name_snapshot], [variant_info_snapshot], [quantity], [unit_price], [created_at]) VALUES
 (1, 1, 1, N'Áo Thun Boxy Heavyweight Minimalist', N'SKU: AT-BOXY-BLK-M | Size: M | Màu: Đen', 2, 350000, '2026-11-01 08:30:00'),
@@ -258,9 +222,6 @@ INSERT INTO [dbo].[order_items] ([id], [order_id], [variant_id], [product_name_s
 SET IDENTITY_INSERT [dbo].[order_items] OFF;
 GO
 
--- ------------------------------------------------------------------------------
--- 5. KIỂM ĐỊNH TỔNG SỐ LƯỢNG BẢN GHI SAU KHI NẠP
--- ------------------------------------------------------------------------------
 SELECT 'users (Chỉ 2 tài khoản chuẩn)' AS [Kiểm tra], COUNT(*) AS [Tổng số dòng] FROM [dbo].[users]
 UNION ALL SELECT 'user_addresses', COUNT(*) FROM [dbo].[user_addresses]
 UNION ALL SELECT 'categories', COUNT(*) FROM [dbo].[categories]

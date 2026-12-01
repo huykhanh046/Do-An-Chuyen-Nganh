@@ -23,7 +23,6 @@
   <div id="hk-header"></div>
 
   <main class="container">
-    <!-- Breadcrumb -->
     <nav class="breadcrumb" aria-label="Đường dẫn trang">
       <a href="index.html">Trang chủ</a>
       <span class="breadcrumb-separator">/</span>
@@ -34,7 +33,6 @@
       <h1 class="section-title" id="catalog-page-title">TẤT CẢ SẢN PHẨM</h1>
     </div>
 
-    <!-- Toolbar Mobile/Tablet (<= 992px) để mở Filter Drawer -->
     <div class="catalog-drawer-only" style="margin-bottom: var(--space-md);">
       <button type="button" class="btn btn-secondary btn-block" id="js-toggle-filter-drawer" aria-controls="catalog-sidebar" aria-expanded="false">
         <svg style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
@@ -45,20 +43,17 @@
     <div class="catalog-drawer-backdrop" id="js-filter-drawer-backdrop" aria-hidden="true"></div>
 
     <div class="catalog-layout">
-      <!-- Cột Trái: BỘ LỌC TÌM KIẾM (Sidebar & Mobile/Tablet Drawer) -->
       <aside class="filter-sidebar" id="catalog-sidebar" aria-label="Bộ lọc sản phẩm">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md);">
           <h2 class="filter-title" style="margin-bottom: 0; font-size: 1rem;">Bộ lọc tìm kiếm</h2>
           <button type="button" class="catalog-drawer-only btn btn-secondary btn-sm" id="js-close-filter-drawer" aria-label="Đóng bộ lọc">&times; Đóng</button>
         </div>
 
-        <!-- 1. Tìm kiếm từ khóa -->
         <div class="filter-group">
           <label class="filter-title" for="catalog-search-input">Từ khóa</label>
           <input type="text" id="catalog-search-input" class="form-control js-catalog-search" placeholder="Nhập tên, chất liệu..." />
         </div>
 
-        <!-- 2. Danh mục (chỉ hiện trong Drawer <=992px để không lặp với thanh chọn nhanh trên Desktop) -->
         <div class="filter-group catalog-drawer-only">
           <h3 class="filter-title">Danh mục</h3>
           <div class="filter-options">
@@ -89,7 +84,6 @@
           </div>
         </div>
 
-        <!-- 3. Khoảng giá -->
         <div class="filter-group">
           <h3 class="filter-title">Khoảng giá (₫)</h3>
           <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
@@ -100,7 +94,6 @@
           <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-apply-price">Áp dụng giá</button>
         </div>
 
-        <!-- 4. Kích cỡ (Size) -->
         <div class="filter-group">
           <h3 class="filter-title">Kích cỡ (Size)</h3>
           <div class="filter-size-grid">
@@ -127,7 +120,6 @@
           </div>
         </div>
 
-        <!-- 5. Màu sắc (Thu gọn thông minh) -->
         <div class="filter-group">
           <details class="filter-disclosure" open>
             <summary>Màu sắc</summary>
@@ -164,7 +156,6 @@
           </details>
         </div>
 
-        <!-- 6. Đánh giá tối thiểu -->
         <div class="filter-group">
           <details class="filter-disclosure">
             <summary>Đánh giá tối thiểu</summary>
@@ -177,7 +168,6 @@
           </details>
         </div>
 
-        <!-- 7. Tình trạng còn hàng -->
         <div class="filter-group">
           <label class="filter-checkbox-label">
             <input type="checkbox" id="filter-in-stock" />
@@ -185,15 +175,12 @@
           </label>
         </div>
 
-        <!-- Nút Xóa bộ lọc -->
         <button type="button" class="btn btn-secondary btn-block js-reset-filters" style="margin-top: var(--space-md);">
           Xóa toàn bộ bộ lọc
         </button>
       </aside>
 
-      <!-- Cột Phải: DANH SÁCH SẢN PHẨM & PHÂN TRANG -->
       <section>
-        <!-- Thanh chọn nhanh Danh mục (Quick Category Pills) -->
         <div class="hk-catalog-pills" id="js-catalog-quick-pills" role="group" aria-label="Chọn nhanh danh mục">
           <button type="button" class="hk-cat-pill active" data-cat="all" aria-pressed="true">Tất cả</button>
           <button type="button" class="hk-cat-pill" data-cat="ao-thun" aria-pressed="false">Áo thun</button>
@@ -203,10 +190,8 @@
           <button type="button" class="hk-cat-pill" data-cat="phu-kien" aria-pressed="false">Phụ kiện</button>
         </div>
 
-        <!-- Các nhãn bộ lọc đang áp dụng (Active Filter Chips) -->
         <div class="hk-active-chips" id="js-active-filter-chips"></div>
 
-        <!-- Toolbar kết quả & Sắp xếp -->
         <div class="catalog-toolbar">
           <span class="results-count" id="results-count-text">Đang tải sản phẩm...</span>
 
@@ -221,17 +206,13 @@
           </div>
         </div>
 
-        <!-- Lưới sản phẩm -->
         <div class="products-grid" id="catalog-products-grid">
-          <!-- Render động từ products-page.js -->
         </div>
 
-        <!-- Phân trang -->
         <div class="pagination" id="catalog-pagination"></div>
       </section>
     </div>
 
-    <!-- Kệ Sản phẩm vừa xem gần đây -->
     <section class="hk-recently-viewed-section" id="hk-recently-viewed-catalog" style="display: none;"></section>
   </main>
 

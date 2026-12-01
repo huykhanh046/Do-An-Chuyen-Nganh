@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Dịch vụ Quản lý Sản phẩm & Biến thể
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {
@@ -10,39 +6,35 @@ window.HKStore = window.HKStore || {};
   const Storage = HK.Storage;
 
   const Products = {
-    // Lấy toàn bộ danh sách sản phẩm
     getAll: function (includeArchived = false) {
       const list = Storage.get(Storage.KEYS.PRODUCTS, []);
       if (includeArchived) return list;
       return list.filter((p) => p.status !== "archived");
     },
 
-    // Lấy chi tiết sản phẩm theo ID
     getById: function (id) {
       if (!id) return null;
       const list = Storage.get(Storage.KEYS.PRODUCTS, []);
       return list.find((p) => p.id === id) || null;
     },
 
-    // Tìm kiếm, lọc và phân trang nâng cao
     filterAndSort: function (options = {}) {
       const {
         category = "all",
         priceMin = null,
         priceMax = null,
-        sizes = [], // Mảng các size, ví dụ: ['M', 'L']
-        colors = [], // Mảng mã hoặc tên màu
+        sizes = [],
+        colors = [],
         minRating = 0,
         inStockOnly = false,
         query = "",
-        sortBy = "newest", // newest | price-asc | price-desc | rating-desc
+        sortBy = "newest",
         page = 1,
         pageSize = 8
       } = options;
 
       let list = Products.getAll(false);
 
-      // 1. Lọc theo từ khóa tìm kiếm (tên hoặc mô tả, không phân biệt dấu/hoa thường)
       if (query && query.trim() !== "") {
         const normalizedQuery = Storage.normalizeText(query);
         list = list.filter((p) => {
@@ -52,12 +44,10 @@ window.HKStore = window.HKStore || {};
         });
       }
 
-      // 2. Lọc theo danh mục
       if (category && category !== "all") {
         list = list.filter((p) => p.category === category);
       }
 
-      // 3. Lọc theo khoảng giá
       if (priceMin !== null && !isNaN(priceMin)) {
         list = list.filter((p) => p.price >= Number(priceMin));
       }
@@ -65,12 +55,10 @@ window.HKStore = window.HKStore || {};
         list = list.filter((p) => p.price <= Number(priceMax));
       }
 
-      // 4. Lọc theo điểm đánh giá tối thiểu
       if (minRating > 0) {
         list = list.filter((p) => (p.rating || 0) >= Number(minRating));
       }
 
-      // 5. Lọc kết hợp biến thể (Size, Màu, Còn hàng) trên CÙNG MỘT BIẾN THỂ phù hợp
       const hasSizeFilter = Array.isArray(sizes) && sizes.length > 0;
       const hasColorFilter = Array.isArray(colors) && colors.length > 0;
 
@@ -80,19 +68,15 @@ window.HKStore = window.HKStore || {};
             return false;
           }
 
-          // Kiểm tra xem sản phẩm có ít nhất 1 biến thể thỏa mãn TẤT CẢ các tiêu chí này không
           return p.variants.some((v) => {
-            // Kiểm tra size (OR trong nhóm sizes)
             if (hasSizeFilter && !sizes.includes(v.size)) {
               return false;
             }
 
-            // Kiểm tra màu (OR trong nhóm colors)
             if (hasColorFilter && !colors.includes(v.colorName) && !colors.includes(v.colorCode)) {
               return false;
             }
 
-            // Kiểm tra còn hàng
             if (inStockOnly && (Number(v.stock) || 0) <= 0) {
               return false;
             }
@@ -102,7 +86,6 @@ window.HKStore = window.HKStore || {};
         });
       }
 
-      // 6. Sắp xếp danh sách
       list.sort((a, b) => {
         switch (sortBy) {
           case "price-asc":
@@ -117,7 +100,6 @@ window.HKStore = window.HKStore || {};
         }
       });
 
-      // 7. Phân trang
       const totalResults = list.length;
       const totalPages = Math.ceil(totalResults / pageSize) || 1;
       const currentPage = Math.min(Math.max(1, Number(page) || 1), totalPages);
@@ -133,7 +115,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Kiểm tra SKU có bị trùng lặp không (ngoại trừ biến thể hiện tại)
     isSkuTaken: function (sku, currentVariantId = null) {
       if (!sku) return false;
       const normalizedSku = sku.trim().toUpperCase();
@@ -150,7 +131,6 @@ window.HKStore = window.HKStore || {};
       return false;
     },
 
-    // Thêm hoặc Cập nhật sản phẩm
     saveProduct: function (productData) {
       if (!productData.name || productData.name.trim() === "") {
         return { success: false, message: "Tên sản phẩm không được để trống." };
@@ -169,12 +149,10 @@ window.HKStore = window.HKStore || {};
         }
       }
 
-      // Kiểm tra biến thể
       if (!productData.variants || !Array.isArray(productData.variants) || productData.variants.length === 0) {
         return { success: false, message: "Sản phẩm phải có ít nhất một biến thể (size, màu, tồn kho)." };
       }
 
-      // Kiểm tra tính hợp lệ của từng biến thể
       const variantPairs = new Set();
       for (const v of productData.variants) {
         if (!v.size || !v.colorName) {
@@ -232,7 +210,6 @@ window.HKStore = window.HKStore || {};
       return { success: true, product: finalProduct };
     },
 
-    // Lưu sản phẩm trực tiếp xuống MySQL (fallback LocalStorage nếu Backend offline)
     saveProductAsync: async function (productData) {
       if (HK.MySQL) {
         const res = await HK.MySQL.saveProduct(productData);
@@ -254,13 +231,11 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Kiểm tra sản phẩm đã phát sinh trong đơn hàng nào chưa
     hasOrders: function (productId) {
       const orders = Storage.get(Storage.KEYS.ORDERS, []);
       return orders.some((ord) => (ord.items || []).some((item) => item.productId === productId));
     },
 
-    // Lưu trữ (ngừng bán) sản phẩm
     archiveProduct: function (id) {
       const allProducts = Storage.get(Storage.KEYS.PRODUCTS, []);
       const index = allProducts.findIndex((p) => p.id === id);
@@ -272,7 +247,6 @@ window.HKStore = window.HKStore || {};
       return { success: true, message: "Đã chuyển sản phẩm vào danh sách lưu trữ (ngừng bán)." };
     },
 
-    // Xóa vĩnh viễn sản phẩm khỏi hệ thống theo yêu cầu Admin
     deleteProduct: function (id) {
       const allProducts = Storage.get(Storage.KEYS.PRODUCTS, []);
       const index = allProducts.findIndex((p) => p.id === id);
@@ -288,7 +262,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Xóa vĩnh viễn sản phẩm trực tiếp trên MySQL (fallback LocalStorage nếu Backend offline)
     deleteProductAsync: async function (id) {
       if (HK.MySQL) {
         const res = await HK.MySQL.deleteProduct(id);

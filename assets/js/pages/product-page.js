@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Trang Chi tiết Sản phẩm (Product Detail)
- */
 (function () {
   "use strict";
 
@@ -126,10 +122,8 @@
   function renderProductDetail() {
     const p = currentProduct;
 
-    // Cập nhật thẻ meta title
     document.title = `${p.name} | HK Store`;
 
-    // Cập nhật Breadcrumb
     const breadcrumbTitle = document.getElementById("breadcrumb-product-name");
     const breadcrumbCat = document.getElementById("breadcrumb-category-link");
     if (breadcrumbTitle) breadcrumbTitle.textContent = p.name;
@@ -138,7 +132,6 @@
       breadcrumbCat.href = `products.html?category=${p.category}`;
     }
 
-    // Gallery ảnh
     const mainImg = document.getElementById("detail-main-img");
     const thumbsWrap = document.getElementById("detail-thumbs-wrap");
     const images = p.images && p.images.length > 0 ? p.images : ["assets/images/error-404.svg"];
@@ -167,7 +160,6 @@
       });
     }
 
-    // Lightbox phóng to ảnh chi tiết sản phẩm
     const mainImgWrap = document.getElementById("detail-main-img-wrap");
     if (mainImgWrap) {
       mainImgWrap.addEventListener("click", () => {
@@ -181,7 +173,6 @@
       });
     }
 
-    // Thông tin cơ bản
     const titleEl = document.getElementById("detail-title");
     const priceEl = document.getElementById("detail-price");
     const originalPriceEl = document.getElementById("detail-price-original");
@@ -240,7 +231,6 @@
 
     if (titleEl) titleEl.textContent = p.name;
     const initialPricing = applyProductPriceUI(p);
-    // Luôn đồng bộ nền Flash Sale mới nhất từ MySQL để giá chi tiết luôn khớp 100% với trang Flash Sale
     if (HKStore.MySQL && typeof HKStore.MySQL.fetchActiveFlashSales === "function") {
       HKStore.MySQL.fetchActiveFlashSales().then(() => {
         if (currentProduct && String(currentProduct.id) === String(p.id)) {
@@ -256,16 +246,12 @@
       ratingEl.innerHTML = `<span class="star" aria-hidden="true">★</span> ${p.rating || "5.0"} <span class="text-muted">(${p.reviewCount || 0} đánh giá)</span>`;
     }
 
-    // Thiết lập Biến thể (Size & Màu sắc)
     setupVariantPickers();
 
-    // Quantity Counter
     setupQuantityControl();
 
-    // Nút Thêm vào giỏ & Mua ngay
     setupActionButtons();
 
-    // Link hướng dẫn chọn size
     const sizeGuideLink = document.getElementById("btn-size-guide");
     if (sizeGuideLink) {
       sizeGuideLink.addEventListener("click", (e) => {
@@ -274,7 +260,6 @@
       });
     }
 
-    // Tích hợp Công cụ gợi ý Size thông minh & Thanh Mua nhanh dính đáy (nếu bật trong HK_FEATURE_FLAGS)
     if (HKStore.Features) {
       if (HKStore.Features.mountProductSizeAdvisor) {
         HKStore.Features.mountProductSizeAdvisor(p, (recommendedSz) => {
@@ -296,14 +281,12 @@
     }
   }
 
-  // Khởi tạo các nút chọn Size và Màu
   function setupVariantPickers() {
     const p = currentProduct;
     const variants = p.variants || [];
 
-    // Lấy danh sách size và màu duy nhất
     const sizeSet = new Set();
-    const colorMap = new Map(); // colorName -> colorCode
+    const colorMap = new Map();
 
     variants.forEach((v) => {
       sizeSet.add(v.size);
@@ -315,14 +298,12 @@
     const sizes = Array.from(sizeSet);
     const colors = Array.from(colorMap.entries()).map(([name, code]) => ({ name, code }));
 
-    // Mặc định chọn biến thể đầu tiên còn hàng
     const firstInStockVariant = variants.find((v) => Number(v.stock) > 0) || variants[0];
     if (firstInStockVariant) {
       selectedSize = firstInStockVariant.size;
       selectedColor = firstInStockVariant.colorName;
     }
 
-    // Render Size Pickers
     const sizeContainer = document.getElementById("size-picker-container");
     if (sizeContainer) {
       sizeContainer.innerHTML = sizes
@@ -341,7 +322,6 @@
       });
     }
 
-    // Render Color Pickers
     const colorContainer = document.getElementById("color-picker-container");
     if (colorContainer) {
       colorContainer.innerHTML = colors
@@ -372,12 +352,10 @@
     updateVariantStockStatus();
   }
 
-  // Kiểm tra tồn kho của tổ hợp Size + Màu đang chọn & đánh dấu biến thể tạm hết
   function updateVariantStockStatus() {
     const p = currentProduct;
     const variants = p.variants || [];
 
-    // Đánh dấu chéo các nút Size / Màu không còn tồn kho với lựa chọn hiện tại
     document.querySelectorAll(".js-size-btn").forEach((btn) => {
       const sz = btn.getAttribute("data-size");
       const v = variants.find((item) => item.size === sz && item.colorName === selectedColor);
@@ -445,7 +423,6 @@
     return matchedVariant;
   }
 
-  // Điều khiển số lượng
   function setupQuantityControl() {
     const minusBtn = document.getElementById("btn-qty-minus");
     const plusBtn = document.getElementById("btn-qty-plus");
@@ -490,13 +467,11 @@
     });
   }
 
-  // Xử lý nút Thêm vào giỏ, Mua ngay & Yêu thích
   function setupActionButtons() {
     const addCartBtn = document.getElementById("btn-add-to-cart");
     const buyNowBtn = document.getElementById("btn-buy-now");
     const actionsWrap = document.querySelector(".detail-actions");
 
-    // Gắn nút Lưu Yêu thích bên cạnh nút Mua nếu tính năng wishlist đang bật
     if (
       actionsWrap &&
       HKStore.Features &&
@@ -558,7 +533,6 @@
     }
   }
 
-  // Đánh giá thực tế từ khách hàng & Cảm nhận form dáng (Hỗ trợ lưu thêm đánh giá mới vào localStorage)
   function getSeededReviewsForProduct(p) {
     if (p.category === "phu-kien") {
       return [
@@ -781,7 +755,6 @@
     `;
   }
 
-  // Sản phẩm liên quan cùng danh mục
   function renderRelatedProducts() {
     const container = document.getElementById("related-products-grid");
     if (!container) return;

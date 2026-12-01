@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Trang chủ (Home Page)
- */
 (function () {
   "use strict";
 
@@ -23,7 +19,6 @@
     renderBestSellers();
     loadActiveFlashSales();
 
-    // Luôn đồng bộ nền cấu hình Banner & Ảnh Bộ sưu tập mới nhất từ MySQL (không chặn giao diện)
     if (HKStore.CMS && typeof HKStore.CMS.refreshFromServer === "function") {
       HKStore.CMS.refreshFromServer(false).then((ok) => {
         if (ok) applyCmsBanners();
@@ -46,7 +41,6 @@
       });
     }
 
-    // Đồng bộ tức thì nếu Admin vừa lưu Banner hoặc Ảnh Bộ sưu tập ở tab khác cùng trình duyệt
     window.addEventListener("storage", (e) => {
       if (e && e.key === "hkstore_v1_cms_banners") {
         applyCmsBanners();
@@ -55,7 +49,6 @@
       }
     });
 
-    // Khi dữ liệu MySQL chạy nền đồng bộ xong và có thay đổi, cập nhật lại nội dung & sản phẩm mượt mà
     window.addEventListener("hkstore:mysql-synced", (e) => {
       if (e && e.detail && e.detail.changed) {
         applyCmsBanners();
@@ -67,7 +60,6 @@
     });
   }
 
-  // Áp dụng ảnh đại diện 5 Bộ Sưu Tập động từ MySQL (Admin -> Sản phẩm & Tồn kho)
   function applyCollectionImages() {
     const cats = Storage.get("hkstore_v1_categories", []);
     if (!Array.isArray(cats) || cats.length === 0) return;
@@ -95,12 +87,10 @@
   let heroCurrentSlide = 0;
   let heroSlideCount = 1;
 
-  // Áp dụng cấu hình Hero Banner Carousel, Lookbook & Promo Bar động từ CMS (MySQL)
   function applyCmsBanners() {
     const CMS = HKStore.CMS;
     if (!CMS) return;
 
-    // 1. Xây dựng Hero Banner Carousel (hiển thị chính xác các ảnh hero_banner mà Admin đã cấu hình)
     const activeHeroes = CMS.getBanners(true).filter((b) => b.position === "hero_banner" && b.imageUrl);
     const slides = activeHeroes.length
       ? activeHeroes.slice()
@@ -112,7 +102,6 @@
           }
         ];
 
-    // Nếu CMS chỉ có 1 slide Hero, tự bổ sung thêm 1 slide Editorial phụ để nút mũi tên hoạt động mượt mà
     if (slides.length === 1) {
       slides.push({
         title: "CITY WANDERER STREETWEAR COLLECTION",
@@ -154,7 +143,6 @@
       bindHeroCarouselControls();
     }
 
-    // 2. Lookbook (hiển thị chính xác ảnh & nội dung Admin đã lưu)
     const lookbook = CMS.getActiveBannerByPosition("lookbook");
     if (lookbook) {
       const lbImg = document.querySelector(".lookbook-banner-img");
@@ -173,7 +161,6 @@
       }
     }
 
-    // 3. Thanh thông báo chiến dịch (promo_bar) nếu Admin có bật
     const promo = CMS.getActiveBannerByPosition("promo_bar");
     let promoBar = document.getElementById("hk-cms-promo-bar");
     if (promo && promo.title) {
@@ -244,7 +231,6 @@
     resetHeroAutoplay();
   }
 
-  // Hiệu ứng Animation lướt cuộn Parallax, thu phóng điện ảnh, vệt sáng & chiều sâu cho Hero Banner và Lookbook (Smooth Lerp 60fps)
   function initHeroScrollAnimation() {
     const heroBanner = document.querySelector(".hero-banner");
     const heroImg = document.querySelector(".hero-banner-img");
@@ -260,7 +246,6 @@
     const canHover =
       window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-    // 1. Hiệu ứng mở màn rèm Editorial cho ảnh Lookbook khi cuộn tới
     if (lookbookWrap) {
       lookbookWrap.classList.add("lookbook-reveal-ready");
       if ("IntersectionObserver" in window) {
@@ -285,10 +270,8 @@
     let currentScroll = targetScroll;
     let rafId = null;
 
-    // Nhịp thu phóng mở màn mượt mà cho Hero Banner (1.105 -> 1.03)
     let introScaleOffset = 0.075;
 
-    // Nội suy chuột chiều sâu (Desktop Pointer Micro-Parallax)
     const heroPtr = { tx: 0, ty: 0, cx: 0, cy: 0 };
     const lookbookPtr = { tx: 0, ty: 0, cx: 0, cy: 0 };
 
@@ -333,31 +316,26 @@
     }
 
     function animateFrame() {
-      // Nội suy mượt (Lerp damping) tạo cảm giác lướt êm có quán tính theo nhịp tay cuộn
       const scrollDiff = targetScroll - currentScroll;
       currentScroll += scrollDiff * 0.09;
 
-      // Nội suy con trỏ mượt cho chiều sâu hover
       heroPtr.cx += (heroPtr.tx - heroPtr.cx) * 0.08;
       heroPtr.cy += (heroPtr.ty - heroPtr.cy) * 0.08;
       lookbookPtr.cx += (lookbookPtr.tx - lookbookPtr.cx) * 0.08;
       lookbookPtr.cy += (lookbookPtr.ty - lookbookPtr.cy) * 0.08;
 
-      // Giảm dần độ thu phóng mở màn về 0
       if (introScaleOffset > 0.0002) {
         introScaleOffset *= 0.935;
       } else {
         introScaleOffset = 0;
       }
 
-      // 1. Animation cho Hero Banner Carousel chính
       if (heroBanner) {
         const activeHeroImgs = heroBanner.querySelectorAll(".hero-banner-img");
         const bannerHeight = heroBanner.offsetHeight || 640;
         const clampedScroll = Math.max(0, Math.min(currentScroll, bannerHeight * 1.45));
         const progress = Math.min(clampedScroll / bannerHeight, 1);
 
-        // Parallax lướt dọc sâu + thu phóng điện ảnh (1.03 -> 1.15) + micro-parallax theo chuột
         const translateY = clampedScroll * 0.28 + heroPtr.cy;
         const translateX = heroPtr.cx;
         const scale = 1.03 + progress * 0.12 + introScaleOffset;
@@ -366,14 +344,12 @@
           imgEl.style.transform = tf;
         });
 
-        // Màn chiều sâu đậm dần & vệt sáng trượt chéo theo nhịp cuộn
         const veilOpacity = 0.06 + progress * 0.44;
         const sheenX = -40 + progress * 165;
         heroBanner.style.setProperty("--hero-veil-opacity", veilOpacity.toFixed(3));
         heroBanner.style.setProperty("--hero-sheen-x", `${sheenX.toFixed(1)}%`);
       }
 
-      // 2. Animation cho ảnh Lookbook (lướt dọc sâu, thu phóng điện ảnh & vệt sáng trượt)
       if (lookbookWrap && lookbookImg) {
         const actualScroll = window.scrollY || window.pageYOffset || 0;
         const rect = lookbookWrap.getBoundingClientRect();
@@ -381,19 +357,16 @@
         const wrapHeight = rect.height || 560;
         const vh = window.innerHeight || 800;
 
-        // Tiến trình cuộn qua vùng Lookbook theo vị trí nội suy mượt currentScroll (0 -> 1)
         const totalTravel = vh + wrapHeight;
         const rawProgress = (currentScroll + vh - wrapDocTop) / (totalTravel || 1);
         const lookbookProgress = Math.max(0, Math.min(rawProgress, 1));
 
-        // Trượt dọc mượt mà (-44px -> +44px) + thu phóng tinh tế (1.14 -> 1.23) + micro-parallax chuột
         const lookbookTranslateY = (lookbookProgress - 0.5) * 88 + lookbookPtr.cy;
         const lookbookTranslateX = lookbookPtr.cx;
         const lookbookScale = 1.14 + lookbookProgress * 0.09;
 
         lookbookImg.style.transform = `translate3d(${lookbookTranslateX.toFixed(2)}px, ${lookbookTranslateY.toFixed(2)}px, 0) scale(${lookbookScale.toFixed(4)})`;
 
-        // Vệt sáng Editorial trượt ngang ảnh theo nhịp cuộn
         const lookbookSheenX = -45 + lookbookProgress * 175;
         lookbookWrap.style.setProperty("--lookbook-sheen-x", `${lookbookSheenX.toFixed(1)}%`);
       }
@@ -424,16 +397,13 @@
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
 
-    // Khởi chạy nhịp mở màn ngay khi tải trang
     requestTick();
   }
 
-  // Render thẻ sản phẩm HTML (Sử dụng chuẩn Design DNA dùng chung từ UI.renderProductCard)
   function renderProductCardHTML(product) {
     return UI.renderProductCard(product);
   }
 
-  // Sản phẩm mới nhất (New Arrivals — ưu tiên danh sách Admin cấu hình, fallback 4 SP mới nhất)
   function renderNewArrivals() {
     const container = document.getElementById("new-arrivals-grid");
     if (!container) return;
@@ -464,7 +434,6 @@
     UI.initScrollReveals(container);
   }
 
-  // Sản phẩm bán chạy (Best Sellers — ưu tiên danh sách Admin cấu hình, fallback theo badge/rating)
   function renderBestSellers() {
     const container = document.getElementById("best-sellers-grid");
     if (!container) return;
@@ -493,7 +462,6 @@
     UI.initScrollReveals(container);
   }
 
-  // Gợi ý phối đồ Lookbook (Được chọn động từ các sản phẩm đang có sẵn trong kho)
   function renderLookbook() {
     const container = document.getElementById("lookbook-items-list");
     if (!container) return;
@@ -504,7 +472,6 @@
       return;
     }
 
-    // Tự động tìm sản phẩm hợp lệ: 1 Áo (Áo thun/Hoodie/Áo khoác), 1 Quần, 1 Phụ kiện
     const topItem = all.find((p) => ["ao-thun", "hoodie-sweater", "ao-khoac"].includes(p.category)) || all[0];
     const bottomItem =
       all.find((p) => p.category === "quan" && p.id !== (topItem && topItem.id)) ||
@@ -516,7 +483,6 @@
       all[0];
 
     const rawItems = [topItem, bottomItem, accItem].filter(Boolean);
-    // Lọc trùng lặp phòng trường hợp kho có ít hơn 3 sản phẩm
     const selectedItems = [];
     const seenIds = new Set();
     for (const item of rawItems) {

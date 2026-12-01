@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * AI Chatbot Assistant Module (Design DNA & LangChain PDF/Knowledge Integration)
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {
@@ -41,14 +37,13 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
     isThinking: false,
     attachedFile: null,
     config: {
-      mode: "smart", // 'smart' | 'openai' | 'langgraph'
+      mode: "smart",
       openaiKey: "",
       langgraphUrl: "http://localhost:2024"
     },
     messages: []
   };
 
-  // Nạp cấu hình từ localStorage
   function loadConfig() {
     try {
       const saved = localStorage.getItem(CONFIG_STORAGE_KEY);
@@ -68,7 +63,6 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
     }
   }
 
-  // Nạp lịch sử chat từ localStorage
   function loadHistory() {
     try {
       const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
@@ -87,7 +81,6 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
 
   function saveHistory() {
     try {
-      // Giữ tối đa 30 tin nhắn gần nhất
       const slice = state.messages.slice(-30);
       localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(slice));
     } catch (e) {
@@ -100,14 +93,12 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
     return d.getHours().toString().padStart(2, "0") + ":" + d.getMinutes().toString().padStart(2, "0");
   }
 
-  // Tạo giao diện Chatbot DOM
   function createChatbotDOM() {
     if (document.getElementById("hk-chatbot-root")) return;
 
     const root = document.createElement("div");
     root.id = "hk-chatbot-root";
     root.innerHTML = `
-      <!-- Launcher Button -->
       <button type="button" id="hk-chatbot-launcher" class="hk-chatbot-launcher" aria-label="Mở Trợ lý AI HK Store">
         <div class="hk-chatbot-launcher-icon">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -125,9 +116,7 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
         </div>
       </button>
 
-      <!-- Chatbot Window -->
       <div id="hk-chatbot-window" class="hk-chatbot-window" role="dialog" aria-modal="false" aria-label="HK Store AI Chatbot">
-        <!-- Header -->
         <div class="hk-chatbot-header">
           <div class="hk-chatbot-brand">
             <div class="hk-chatbot-avatar">HK</div>
@@ -160,7 +149,6 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
           </div>
         </div>
 
-        <!-- Settings Panel -->
         <div id="hk-chatbot-settings" class="hk-chatbot-settings-panel">
           <div class="hk-chatbot-settings-title">Cấu hình Động Cơ AI</div>
           <div class="hk-chatbot-settings-field">
@@ -182,7 +170,6 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
           <button type="button" id="hk-chatbot-save-settings" class="hk-chatbot-settings-btn">Lưu cấu hình</button>
         </div>
 
-        <!-- Quick Pills Bar -->
         <div class="hk-chatbot-pills-bar">
           <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Tư vấn chọn size Form Boxy">👕 Tư vấn size</button>
           <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Gợi ý sản phẩm Streetwear bán chạy nhất">🔥 Bán chạy nhất</button>
@@ -191,10 +178,8 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
           <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Chính sách đổi trả 15 ngày và phí vận chuyển">🔄 Đổi trả &amp; Ship</button>
         </div>
 
-        <!-- Messages Area -->
         <div id="hk-chatbot-messages" class="hk-chatbot-messages"></div>
 
-        <!-- Attachment Preview -->
         <div id="hk-chat-attachment-preview" class="hk-chat-attachment-preview">
           <div class="hk-chat-attachment-name">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -206,7 +191,6 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
           <button type="button" id="hk-chat-attachment-remove" class="hk-chat-attachment-remove" title="Gỡ file">&times;</button>
         </div>
 
-        <!-- Footer / Input Form -->
         <div class="hk-chatbot-footer">
           <form id="hk-chatbot-form" class="hk-chatbot-form">
             <input type="file" id="hk-chatbot-file-input" accept=".pdf,image/*,.txt" style="display: none;" />
@@ -238,7 +222,6 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
     renderMessages();
   }
 
-  // Ráp các sự kiện
   function bindEvents() {
     const launcher = document.getElementById("hk-chatbot-launcher");
     const closeBtn = document.getElementById("hk-chatbot-close-btn");
@@ -383,7 +366,6 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
     }
   }
 
-  // Render danh sách tin nhắn
   function renderMessages() {
     const box = document.getElementById("hk-chatbot-messages");
     if (!box) return;
@@ -395,12 +377,10 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
 
       let contentHtml = formatMarkdown(msg.content);
 
-      // Nếu có thẻ sản phẩm đính kèm
       if (msg.productCard) {
         contentHtml += renderProductCardHTML(msg.productCard);
       }
 
-      // Nếu có thẻ vận đơn đính kèm
       if (msg.trackingCard) {
         contentHtml += renderTrackingCardHTML(msg.trackingCard);
       }
@@ -435,14 +415,11 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
     if (!text) return "";
     let str = Storage.escapeHTML(text);
 
-    // Bold **text**
     str = str.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
 
-    // Bullet points • or -
     str = str.replace(/^[•\-]\s+(.*)$/gm, "<li>$1</li>");
     str = str.replace(/(<li>.*<\/li>)/s, "<ul>$1</ul>");
 
-    // Lines to <p>
     const paras = str.split(/\n\n+/).map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`);
     return paras.join("");
   }
@@ -478,7 +455,6 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
     `;
   }
 
-  // Gửi tin nhắn người dùng
   function sendUserMessage(text) {
     if (state.isThinking) return;
 
@@ -501,25 +477,20 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
     renderMessages();
     saveHistory();
 
-    // Sinh câu trả lời theo động cơ
     generateAnswer(text, fileToProcess);
   }
 
-  // Bộ máy sinh câu trả lời
   function generateAnswer(userQuery, attachedFile) {
-    // 1. Nếu người dùng chọn LangGraph backend
     if (state.config.mode === "langgraph") {
       callLangGraphBackend(userQuery, attachedFile);
       return;
     }
 
-    // 2. Nếu người dùng chọn OpenAI trực tiếp
     if (state.config.mode === "openai" && state.config.openaiKey) {
       callOpenAI(userQuery, attachedFile);
       return;
     }
 
-    // 3. Mặc định: Động cơ Intelligent Fashion Consultant của HK Store
     setTimeout(() => {
       const responseObj = evaluateFashionQuery(userQuery, attachedFile);
       state.isThinking = false;
@@ -535,12 +506,10 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
     }, 450);
   }
 
-  // Động cơ tư vấn thời trang thông minh HK Store
   function evaluateFashionQuery(rawQuery, file) {
     const q = (rawQuery || "").toLowerCase();
     const allProducts = (HK.Products && HK.Products.getAll && HK.Products.getAll(false)) || Storage.getProducts() || [];
 
-    // 1. Phân tích tài liệu PDF đính kèm
     if (file) {
       return {
         content: `📄 **Đã tiếp nhận & phân tích tài liệu: ${Storage.escapeHTML(file.name)}**
@@ -553,10 +522,8 @@ Bạn có muốn tôi so sánh thông số này với các sản phẩm đang c�
       };
     }
 
-    // 2. Tra cứu mã vận đơn / đơn hàng
     if (q.includes("đơn") || q.includes("vận đơn") || q.includes("dh-") || q.includes("giao hàng") || q.includes("ship")) {
       const allOrders = (HK.Orders && HK.Orders.getOrders && HK.Orders.getOrders()) || Storage.getOrders() || [];
-      // Tìm xem có order nào khớp
       const matchOrder = allOrders.find(
         (o) =>
           q.includes(String(o.id).toLowerCase()) ||
@@ -594,13 +561,12 @@ Nếu bạn đã đặt hàng, vui lòng nhập chính xác **Mã đơn hàng** 
       };
     }
 
-    // 3. Tư vấn bảng size theo chiều cao cân nặng
     const heightMatch = q.match(/(?:cao|1m|m)\s*(\d{2,3})/);
     const weightMatch = q.match(/(\d{2,3})\s*(?:kg|kí|cân)/);
 
     if (heightMatch || weightMatch || q.includes("size") || q.includes("bảng size") || q.includes("chọn size")) {
       let h = heightMatch ? parseInt(heightMatch[1], 10) : 0;
-      if (h < 100 && h > 40) h += 100; // ví dụ 1m70 -> 170
+      if (h < 100 && h > 40) h += 100;
       const w = weightMatch ? parseInt(weightMatch[1], 10) : 0;
 
       let recSize = "L";
@@ -638,7 +604,6 @@ Dựa theo chỉ số của bạn (${h > 0 ? h + "cm" : ""} ${w > 0 ? w + "kg" :
       };
     }
 
-    // 4. Tìm kiếm sản phẩm trong kho HK Store
     if (
       q.includes("áo thun") ||
       q.includes("hoodie") ||
@@ -669,7 +634,6 @@ Sản phẩm **${topProduct.name}** được dệt từ chất liệu định l�
       }
     }
 
-    // 5. Chất liệu & Xuất xứ
     if (q.includes("chất liệu") || q.includes("vải") || q.includes("cotton") || q.includes("xuất xứ")) {
       return {
         content: `🧵 **Chất liệu & Tiêu chuẩn hoàn thiện HK Store:**
@@ -680,7 +644,6 @@ Sản phẩm **${topProduct.name}** được dệt từ chất liệu định l�
       };
     }
 
-    // 6. Chính sách đổi trả & Showroom
     if (q.includes("đổi trả") || q.includes("bảo hành") || q.includes("địa chỉ") || q.includes("cửa hàng") || q.includes("showroom")) {
       return {
         content: `📍 **Thông tin Cửa hàng & Chính sách Đổi trả:**
@@ -691,7 +654,6 @@ Sản phẩm **${topProduct.name}** được dệt từ chất liệu định l�
       };
     }
 
-    // Phản hồi chung
     return {
       content: `Tôi đã ghi nhận câu hỏi của bạn về **"${Storage.escapeHTML(rawQuery)}"**.
 
@@ -703,7 +665,6 @@ Tôi có thể hỗ trợ nhanh cho bạn:
     };
   }
 
-  // Kết nối LangGraph Backend
   async function callLangGraphBackend(query, file) {
     try {
       const response = await fetch(`${state.config.langgraphUrl}/runs/stream`, {
@@ -754,7 +715,6 @@ Tôi có thể hỗ trợ nhanh cho bạn:
     }
   }
 
-  // Kết nối OpenAI API
   async function callOpenAI(query, file) {
     try {
       const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -804,7 +764,6 @@ Tôi có thể hỗ trợ nhanh cho bạn:
     }
   }
 
-  // Khởi tạo công khai
   HK.Chatbot = {
     init: function () {
       loadConfig();
@@ -817,7 +776,6 @@ Tôi có thể hỗ trợ nhanh cho bạn:
     sendMessage: sendUserMessage
   };
 
-  // Tự động khởi tạo khi DOM sẵn sàng
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => HK.Chatbot.init());
   } else {

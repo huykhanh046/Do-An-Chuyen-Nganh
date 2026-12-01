@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Trang Tài khoản Khách hàng (Profile & Lịch sử Đơn hàng)
- */
 (function () {
   "use strict";
 
@@ -236,7 +232,6 @@
       })
       .join("");
 
-    // Gắn sự kiện hủy đơn
     container.querySelectorAll(".js-cancel-order").forEach((btn) => {
       btn.addEventListener("click", () => {
         const orderId = btn.getAttribute("data-id");

@@ -1,9 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * CSS Các Trang Khách hàng (Home, Catalog, Product Detail, Cart, Checkout, Auth, Account)
- */
-
-/* 1. TRANG CHỦ (HOME PAGE - SWE Streetwear Editorial Style) */
 .hero-banner {
   position: relative;
   background-color: #111111;
@@ -41,7 +35,6 @@
   transition: opacity 640ms var(--ease-out), visibility 0ms linear 0ms;
 }
 
-/* Nút mũi tên tròn trắng trái/phải chuẩn SWE */
 .hero-arrow {
   position: absolute;
   top: 50%;
@@ -86,7 +79,6 @@
   transform: translateY(-50%) scale(0.95);
 }
 
-/* Thanh chỉ báo slide mảnh ở đáy banner */
 .hero-carousel-dots {
   position: absolute;
   left: 50%;
@@ -114,7 +106,6 @@
   background-color: #FFFFFF;
 }
 
-/* Lớp ánh sáng lướt chéo tinh tế theo nhịp cuộn trang */
 .hero-banner::before {
   content: "";
   position: absolute;
@@ -132,7 +123,6 @@
   will-change: transform;
 }
 
-/* Màn chiều sâu đậm dần khi cuộn rời Hero Banner */
 .hero-banner::after {
   content: "";
   position: absolute;
@@ -229,7 +219,6 @@
   }
 }
 
-/* Value Props Strip */
 .values-strip {
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
@@ -284,7 +273,6 @@
   color: var(--color-muted);
 }
 
-/* Category Grid on Home */
 .section-header {
   display: flex;
   justify-content: space-between;
@@ -380,7 +368,6 @@
               box-shadow var(--duration-color) var(--ease-color);
 }
 
-/* Lớp phủ gradient bảo vệ độ tương phản văn bản trắng trên mọi ảnh nền (WCAG AA) */
 .category-card::after {
   content: "";
   position: absolute;
@@ -470,7 +457,6 @@
               color var(--duration-color) var(--ease-color);
 }
 
-/* Lookbook Streetwear Section */
 .lookbook-section {
   background-color: #111111;
   color: #FFFFFF;
@@ -498,7 +484,6 @@
               border-color 320ms var(--ease-out);
 }
 
-/* Hiệu ứng mở màn rèm Editorial khi cuộn tới Lookbook */
 .lookbook-image-wrap.lookbook-reveal-ready {
   opacity: 0;
   transform: translate3d(0, 32px, 0) scale(0.97);
@@ -516,7 +501,6 @@
   clip-path: inset(0 0 0 0 round var(--radius-md));
 }
 
-/* Lớp phủ chiều sâu nhẹ ở viền ảnh Lookbook */
 .lookbook-image-wrap::before {
   content: "";
   position: absolute;
@@ -530,7 +514,6 @@
   z-index: 2;
 }
 
-/* Vệt sáng Editorial trượt mượt theo nhịp cuộn qua ảnh Lookbook */
 .lookbook-image-wrap::after {
   content: "";
   position: absolute;
@@ -704,7 +687,6 @@
   }
 }
 
-/* 2. TRANG DANH SÁCH SẢN PHẨM (CATALOG / PRODUCTS) */
 .catalog-page-header {
   display: flex;
   align-items: baseline;
@@ -979,7 +961,6 @@
   color: var(--color-muted);
 }
 
-/* 3. TRANG CHI TIẾT SẢN PHẨM (PRODUCT DETAIL) */
 .product-detail-layout {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
@@ -1315,7 +1296,6 @@
   font-size: 0.88rem;
 }
 
-/* Đánh giá thực tế & Cảm nhận form dáng trên PDP */
 .pdp-reviews-section {
   margin-top: var(--space-xl);
   margin-bottom: var(--space-3xl);
@@ -1419,7 +1399,6 @@
   padding: var(--space-lg);
 }
 
-/* Thanh tiến trình 3 bước Giỏ hàng -> Đặt hàng -> Hoàn tất */
 .checkout-steps {
   display: flex;
   align-items: center;
@@ -1482,7 +1461,6 @@
   font-weight: 700;
 }
 
-/* 4. TRANG GIỎ HÀNG (CART) */
 .cart-layout {
   display: grid;
   grid-template-columns: 1fr 360px;
@@ -1588,7 +1566,6 @@
   font-size: 0.8rem;
 }
 
-/* 5. TRANG THANH TOÁN (CHECKOUT) */
 .checkout-reassurance-bar {
   display: flex;
   align-items: center;
@@ -1731,7 +1708,6 @@
   }
 }
 
-/* Cổng thanh toán QR VNPAY / Ví MoMo & Bộ đếm làm mới 60s */
 .gateway-brand-badges {
   display: inline-flex;
   align-items: center;
@@ -1828,7 +1804,6 @@
   color: var(--color-muted);
 }
 
-/* Modal Quét mã QR VNPAY / MoMo */
 .modal-overlay.hk-qr-gateway-modal .modal-box {
   max-width: 480px;
 }
@@ -2016,7 +1991,6 @@
   gap: 8px;
 }
 
-/* 6. AUTH PAGES (LOGIN / REGISTER) */
 .auth-wrapper {
   max-width: 480px;
   margin: var(--space-3xl) auto;
@@ -2049,7 +2023,6 @@
   color: var(--color-primary);
 }
 
-/* Giao diện Đăng nhập hiện đại bo tròn tối giản */
 .auth-login-card {
   max-width: 450px;
   background-color: #FFFFFF;
@@ -2243,7 +2216,6 @@
   margin-left: 4px;
 }
 
-/* Đồng bộ viền bo góc hiện đại cho trang Đăng ký (khớp với trang Đăng nhập) */
 .auth-register-card {
   background-color: #FFFFFF;
   border: 1px solid #ECECEC;
@@ -2334,7 +2306,6 @@
   }
 }
 
-/* 7. ACCOUNT & ORDERS */
 .account-layout {
   display: grid;
   grid-template-columns: 240px 1fr;
@@ -2406,7 +2377,6 @@
   gap: var(--space-sm);
 }
 
-/* Responsive Pages */
 @media (max-width: 1100px) {
   .products-grid {
     grid-template-columns: repeat(3, 1fr);
@@ -2434,7 +2404,6 @@
   .values-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  /* Mobile/Tablet Filter Sidebar Drawer trên products.html */
   .filter-sidebar {
     position: fixed;
     inset: 0 auto 0 0;
@@ -2481,9 +2450,6 @@
   }
 }
 
-/* ==========================================================================
-   XÁC THỰC EMAIL OTP & STEPPER ĐĂNG KÝ (Design DNA & Animate UI)
-   ========================================================================== */
 .auth-stepper {
   display: flex;
   align-items: center;
@@ -2550,12 +2516,10 @@
   background-color: var(--color-primary);
 }
 
-/* Auth Step Panes */
 .auth-step-pane {
   animation: auiPanelIn 0.25s var(--spring-press);
 }
 
-/* OTP Card Header */
 .otp-card-header {
   text-align: center;
   margin-bottom: var(--space-lg);
@@ -2609,7 +2573,6 @@
   background-color: var(--color-surface);
 }
 
-/* Banner OTP Demo / Tiện ích đồ án */
 .demo-otp-banner {
   display: flex;
   align-items: center;
@@ -2649,7 +2612,6 @@
   background-color: #15803d;
 }
 
-/* 6 Ô nhập OTP riêng biệt */
 .otp-inputs-grid {
   display: flex;
   gap: 10px;
@@ -2698,7 +2660,6 @@
   40%, 80% { transform: translateX(6px); }
 }
 
-/* Bộ đếm thời gian & Gửi lại */
 .otp-timer-wrap {
   display: flex;
   align-items: center;
@@ -2742,10 +2703,6 @@
   }
 }
 
-
-/* ============================================================================
- * CMS PROMO BAR STYLES
- * ============================================================================ */
 .cms-promo-bar {
   background-color: #111111;
   color: #FFFFFF;

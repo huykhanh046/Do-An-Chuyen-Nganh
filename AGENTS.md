@@ -1,111 +1,114 @@
-# Security Rules
+# Quy tắc Phát triển & Bảo mật Dự án — HK Store
 
-These rules apply to all code generated in this project. They are non-negotiable.
+Tài liệu này quy định các nguyên tắc bắt buộc khi phát triển, bảo trì, kiểm thử và triển khai hệ thống thương mại điện tử thời trang Streetwear **HK Store**. Mọi mã nguồn mới hoặc chỉnh sửa phải tuân thủ đúng ngăn xếp công nghệ thực tế của dự án.
 
-## Secrets
+---
 
-- NEVER put API keys, database credentials, or tokens in frontend code (anything under src/, app/, pages/, components/, public/)
-- NEVER put secret keys in environment variables prefixed with NEXT_PUBLIC_, VITE_, or REACT_APP_ (these are bundled into the client)
-- NEVER hardcode credentials in source files. Use environment variables loaded server-side only
-- The .env file MUST be in .gitignore before the first commit. Verify this before creating any .env file
-- Use .env.example with placeholder values only, never real credentials
+## 1. Nguồn gốc & Lịch sử Tài liệu
 
-## Database
+| Ngày | Commit | Nội dung cập nhật |
+|---|---|---|
+| `2026-11-08` | `1ab43f2` | Khởi tạo bộ quy tắc bảo mật ban đầu từ khung kiểm tra `vibe-check`. |
+| `2026-11-24` | `7427e4d` | Gỡ bỏ các quy tắc dư thừa không áp dụng sau khi chuẩn hóa CSDL MySQL. |
+| `2026-12-02` | Hiện tại | Biên soạn lại toàn bộ quy tắc theo đúng kiến trúc thực tế của HK Store (HTML/CSS/Vanilla JS, Node.js/Express, MySQL/TiDB Cloud, VNPay/MoMo, Vercel/Render) và loại bỏ mọi nội dung ngoài phạm vi dự án. |
 
-- Enable strict authorization middleware on EVERY database table/endpoint before deployment. Default policy: deny all. Write explicit access rules scoped to the authenticated user's ID
-- NEVER set a database access policy to allow all without a WHERE condition scoped to the current user
-- Firebase Security Rules MUST require `request.auth != null` and scope access to `request.auth.uid`
-- NEVER use `pickle.loads`, `pickle.load`, or any deserialization on user-supplied data. Use JSON for all network data exchange
+---
 
-## Authentication and Authorization
+## 2. Ngăn xếp Công nghệ Thực tế (HK Store Stack)
 
-- EVERY API route that returns or modifies user data MUST have authentication middleware that runs BEFORE the handler, not inside it
-- Unauthenticated requests to protected endpoints MUST return 401
-- EVERY route that takes a resource ID MUST verify the authenticated user owns that resource: `current_user.id == resource.owner_id`. This is a SEPARATE check from authentication
-- Admin endpoints MUST verify admin role and return 403 for non-admin users
-- Session cookies MUST set `httpOnly: true`, `secure: true`, and `sameSite: 'lax'`
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript (`*.html`, `assets/css/`, `assets/js/`), triển khai tĩnh trên **Vercel**.
+- **Backend:** Node.js + Express (`server/index.js`, `server/db.js`), triển khai Web Service trên **Render**.
+- **Cơ sở dữ liệu:** MySQL 8.0+ / MariaDB / **TiDB Cloud Serverless** (`mysql2/promise`, 15 bảng InnoDB, `utf8mb4`).
+- **Thanh toán & Email:** Cổng thanh toán **VNPay** (`HMAC-SHA512`) và **MoMo** (`HMAC-SHA256`), gửi OTP & thông báo qua Google Apps Script Mail Relay.
+- **Kiểm thử:** Jest + Supertest (`npm test`) và kiểm thử tranh chấp đồng thời trên MySQL thật (`npm run test:concurrency`).
 
-## Input and Output
+---
 
-- NEVER concatenate user input into SQL queries. ALWAYS use parameterized queries or ORM methods
-- NEVER use `dangerouslySetInnerHTML`, `v-html`, or `innerHTML` with user-supplied content unless it is first sanitized with DOMPurify
-- ALL user input MUST be validated server-side. Client-side validation is for UX only
-- File uploads MUST validate file type by reading magic bytes, not by checking the filename extension. Rename all uploads to UUIDs server-side. Store on a separate domain (S3, R2, GCS), never on the app origin
+## 3. Quy tắc Frontend (HTML5, CSS3 & Vanilla JavaScript)
 
-## URL Fetching (SSRF Prevention)
+### 3.1. Chống lộ bí mật & XSS phía trình duyệt
+- **KHÔNG** lưu mật khẩu CSDL, khóa ký token (`AUTH_SECRET` / `SESSION_SECRET`), khóa bí mật VNPay/MoMo hay thông tin nhạy cảm trong các tệp HTML hoặc `assets/js/`.
+- **KHÔNG** chèn trực tiếp dữ liệu người dùng nhập (tên sản phẩm, địa chỉ, đánh giá, ghi chú đơn hàng, từ khóa tìm kiếm) vào `innerHTML` mà không thoát ký tự HTML (escape) trước; ưu tiên sử dụng `textContent`.
+- Mọi kiểm tra dữ liệu trên giao diện chỉ phục vụ trải nghiệm người dùng (UX); Backend phải kiểm tra lại toàn bộ dữ liệu đầu vào.
 
-- If the application fetches URLs provided by users (link previews, image proxies, URL validators), it MUST:
-  - Block all private/internal IP ranges: 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, ::1
-  - Allow only http and https schemes
-  - Resolve the hostname and check the IP BEFORE making the request
+### 3.2. Nhất quán dữ liệu Frontend ↔ Backend
+- `localStorage` chỉ được phép dùng làm **bộ nhớ đệm đọc nhanh (Stale-While-Revalidate)**, lưu giỏ hàng tạm cho khách chưa đăng nhập và lưu Bearer Token phiên.
+- Với các thao tác ghi quan trọng (đăng ký/đăng nhập OTP, đặt hàng, hủy đơn, thanh toán, đánh giá, quản trị Admin), Frontend **bắt buộc** chờ xác nhận thành công từ Backend MySQL — không tự tạo đơn hàng hay cập nhật tồn kho giả lập vào `localStorage` khi mất kết nối Backend.
+- **KHÔNG** gửi cờ `paymentStatus: "paid"` từ trình duyệt để tự xác nhận đơn đã thanh toán.
 
-## Security Headers
+### 3.3. Đồng bộ giao diện & Khuyến mãi
+- Giá sản phẩm Flash Sale phải hiển thị nhất quán xuyên suốt Trang chủ, Danh sách sản phẩm, Xem nhanh (Quick View), Chi tiết sản phẩm, Giỏ hàng và Thanh toán theo dữ liệu từ `/api/flash-sales/active`.
+- Giữ chuẩn quản lý ảnh tải lên qua `assets/js/media-storage.js` (kiểm tra định dạng ảnh, nén kích thước hợp lý trước khi gửi API).
 
-- Set these headers on ALL responses via a single global middleware:
-  - `Content-Security-Policy` (see CSP rules below)
+---
+
+## 4. Quy tắc Backend (Node.js & Express)
+
+### 4.1. Bí mật & Biến môi trường
+- Tệp `.env` **bắt buộc** nằm trong `.gitignore`; chỉ commit `.env.example` với giá trị giữ chỗ, tuyệt đối không commit khóa thật.
+- **KHÔNG** gán cứng khóa bí mật mặc định (`SESSION_SECRET` / `AUTH_SECRET`) trong mã nguồn; nếu thiếu biến môi trường ở chế độ phát triển, sinh khóa ngẫu nhiên 256-bit bằng `crypto.randomBytes(32)`.
+
+### 4.2. Xác thực, OTP & Phân quyền (RBAC / IDOR)
+- Băm mật khẩu bằng `crypto.scryptSync` kèm salt ngẫu nhiên 16 byte và đối chiếu bằng `crypto.timingSafeEqual`. Tuyệt đối không dùng MD5, SHA-1 hay SHA-256 trần cho mật khẩu.
+- Mã OTP đăng ký tài khoản và đặt lại mật khẩu phải được **sinh, băm HMAC và xác thực hoàn toàn phía Server** (có thời hạn 5 phút, giới hạn số lần nhập sai và không bao giờ trả mã OTP trong JSON phản hồi).
+- Mọi route bảo vệ phải gắn middleware `attachOptionalAuth` và `requireAuth` (trả `401` nếu chưa đăng nhập).
+- Mọi route quản trị (`/api/users*`, `/api/admin/*`, CRUD sản phẩm/CMS/đơn hàng) phải gắn thêm `requireAdmin` (trả `403` nếu không phải `admin`).
+- Mọi route truy cập tài nguyên theo ID (xem/hủy đơn hàng, tạo thanh toán) phải kiểm tra quyền sở hữu `Number(order.user_id) === Number(req.user.id)` (trừ `admin`) để chống IDOR.
+
+### 4.3. Rate Limiting, Xử lý lỗi & Chặn tệp nhạy cảm
+- Áp dụng giới hạn tần suất (Rate Limit) cho đăng nhập, yêu cầu OTP đăng ký, đăng ký và đặt lại mật khẩu (trả `429 Too Many Requests`).
+- Khi chạy sau proxy (Render), chỉ tin tưởng `X-Forwarded-For` theo cấu hình proxy hợp lệ (`trust proxy`).
+- Không lộ stack trace, thông báo lỗi SQL hay đường dẫn nội bộ máy chủ trong JSON phản hồi lỗi cho client; chỉ ghi chi tiết lỗi vào log server.
+- Chặn tuyệt đối truy cập HTTP tĩnh tới `/.env`, `/.git`, `/server`, `/tests`, `/security` và các tệp `*.sql` (`403 Forbidden`).
+
+---
+
+## 5. Quy tắc Cơ sở dữ liệu (MySQL & TiDB Cloud)
+
+### 5.1. Truy vấn an toàn & Toàn vẹn Transaction
+- **100% truy vấn SQL** qua `mysql2/promise` phải dùng **Prepared Statements** với dấu giữ chỗ `?`. Tuyệt đối không nối chuỗi dữ liệu người dùng vào câu lệnh SQL.
+- Mọi nghiệp vụ nhạy cảm về tiền và tồn kho phải chạy trong `db.withTransaction(async (conn) => { ... })` kèm khóa bi quan mức dòng **`SELECT ... FOR UPDATE`**:
+  - Trừ tồn kho `product_variants` và trừ suất `flash_sales` khi đặt hàng (`POST /api/orders`).
+  - Kiểm tra và tăng lượt dùng `vouchers` (`used_count`).
+  - Hủy đơn, hoàn kho & hoàn suất Flash Sale đúng 1 lần duy nhất dựa trên cờ `restocked`.
+  - Xác nhận thanh toán IPN và hoàn tiền trên `orders` & `payment_transactions`.
+
+### 5.2. Chống trùng lặp & Quản trị Schema an toàn
+- Bảo vệ `POST /api/orders` bằng header `Idempotency-Key` kết hợp `UNIQUE KEY uq_orders_idempotency_key` (xử lý cả trường hợp race condition `ER_DUP_ENTRY` để trả lại đơn cũ mà không trừ kho lần hai).
+- **KHÔNG** chạy trực tiếp `database_setup.sql` (chứa lệnh `DROP TABLE IF EXISTS`) trên CSDL Production đang vận hành. Tệp này chỉ dùng cho khởi tạo mới hoặc môi trường dev/test; mọi bảng/cột mới trên Production được bổ sung an toàn bằng `CREATE TABLE IF NOT EXISTS` trong `server/db.js`.
+- Khi kết nối **TiDB Cloud Serverless**, bắt buộc bật mã hóa kết nối TLS/SSL (`DB_SSL=true`).
+
+---
+
+## 6. Quy tắc Thanh toán Trực tuyến (VNPay & MoMo)
+
+- Đơn hàng mới tạo luôn mang `payment_status = 'pending'`; chỉ chuyển sang `paid` khi xác thực thành công chữ ký IPN từ cổng thanh toán hoặc khi Quản trị viên xác nhận thủ công (đối với chuyển khoản ngân hàng/COD).
+- Ký và kiểm tra chữ ký giao dịch đúng chuẩn từng cổng bằng `crypto.timingSafeEqual`:
+  - **VNPay:** `HMAC-SHA512` trên chuỗi tham số đã sắp xếp theo chuẩn VNPay v2.1.0.
+  - **MoMo:** `HMAC-SHA256` theo thứ tự trường chuẩn MoMo v2.
+- Mọi hàm xử lý IPN (`processVnpayIpn`, `processMomoIpn`) bắt buộc thực hiện đủ 3 lớp kiểm tra:
+  1. Xác thực chữ ký hợp lệ (từ chối với `RspCode: "97"` / `resultCode: 97` nếu sai).
+  2. Đối chiếu chính xác số tiền thanh toán với `payment_transactions.amount` (từ chối với `RspCode: "04"` / `resultCode: 4` nếu lệch).
+  3. Chống xử lý trùng lặp bằng khóa `FOR UPDATE` và ràng buộc `UNIQUE(provider, gateway_trans_id)` (trả `RspCode: "02"` / `alreadyProcessed: true` khi IPN gửi lặp).
+- API hoàn tiền (`POST /api/payments/refund`) chỉ cho phép `admin`, khóa bản ghi bằng `FOR UPDATE` và trả `409 Conflict` nếu đơn đã hoàn tiền trước đó.
+- Phân tách rõ hai chế độ vận hành: **Live Merchant** (khi nạp đầy đủ biến môi trường `VNPAY_*` / `MOMO_*`) và **Sandbox nội bộ** (chạy qua cùng pipeline xác thực IPN và ghi nhận mã hoàn tiền ký số trong CSDL).
+
+---
+
+## 7. Quy tắc Triển khai, Bảo mật HTTP & Kiểm thử (Vercel & Render)
+
+### 7.1. Security Headers & CORS
+- Thiết lập đồng bộ các HTTP Security Headers ở cả Express middleware (Render) và tệp cấu hình tĩnh `vercel.json` / `_headers` (Vercel):
+  - `Content-Security-Policy` (khai báo tường minh `default-src`, `base-uri`, `form-action`, `frame-ancestors`, chỉ mở đúng origin cần thiết như Render API, Google Fonts).
   - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
   - `X-Frame-Options: DENY`
   - `X-Content-Type-Options: nosniff`
   - `Referrer-Policy: strict-origin-when-cross-origin`
-- In Express, use the `helmet` package. In Next.js, set headers in next.config.js
-- If the app is served by a host or CDN (Vercel, Netlify, Cloudflare, nginx), set the same headers in that layer's config (vercel.json, netlify.toml, _headers, nginx.conf) for static files, since those responses never pass through your app middleware
+- Cấu hình CORS theo danh sách tên miền cho phép tường minh (`CORS_ORIGINS`, gồm origin Vercel chính thức và `localhost` khi phát triển); không dùng wildcard `*` kết hợp `credentials: true`, chỉ cho phép các phương thức HTTP mà API sử dụng.
 
-## Content Security Policy
-
-- A CSP header that exists is not enough. Start from this baseline and add only the origins your app actually uses:
-  `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
-- ALWAYS declare `default-src`. Every fetch directive that isn't declared (script-src, style-src, img-src, connect-src, font-src, frame-src, media-src) falls back to it
-- ALWAYS declare `base-uri`, `form-action`, and `frame-ancestors` explicitly. They do NOT fall back to `default-src`
-- NEVER use `'unsafe-inline'`, `'unsafe-eval'`, `*`, `data:`, `http:`, or bare `https:` in `script-src`. For inline scripts, use nonces or hashes
-- NEVER use `*` in `connect-src`, `frame-src`, or `form-action`
-- `'unsafe-inline'` is tolerated in `style-src` only (many CSS-in-JS and Tailwind setups need it)
-- Roll out a new policy as `Content-Security-Policy-Report-Only` first, fix what it reports, then switch it to enforcing
-
-## CORS
-
-- NEVER set CORS origin to `*` (wildcard). Use an explicit allowlist of your actual domains
-- NEVER reflect the request's `Origin` header back without checking it against the allowlist
-- NEVER combine `origin: '*'` with `credentials: true`
-- Declare allowed methods explicitly (only the ones the API uses) instead of allowing all methods
-
-## CSRF
-
-- Every state-changing endpoint (POST, PUT, PATCH, DELETE) that uses cookie-based auth MUST be protected by SameSite=Lax/Strict session cookies, a CSRF token, or both
-- NEVER perform state changes on GET requests (SameSite=Lax still sends cookies on top-level GET navigations)
-- Set cookie flags on EVERY cookie that carries auth or session data, not just the main session cookie
-
-## Rate Limiting
-
-- Login, registration, and password reset endpoints MUST have rate limiting (block after N failed attempts per IP within a time window)
-- Do NOT trust X-Forwarded-For for rate limiting unless behind a trusted reverse proxy
-
-## Payments
-
-- Stripe webhook endpoints MUST verify the signature using `stripe.Webhook.construct_event` (or equivalent) on every request. Reject any request with an invalid or missing signature
-- Webhook handlers MUST track processed event IDs and skip duplicates (idempotency)
-- Handle the full event lifecycle: `payment_intent.succeeded`, `invoice.payment_failed`, `customer.subscription.updated` (check `status` for `past_due` / `unpaid`), `customer.subscription.deleted`
-
-## Error Handling
-
-- NEVER expose stack traces, SQL errors, file paths, or library names in API responses
-- Production error responses MUST return only generic messages: `{"error": "Something went wrong"}`
-- Full error details go to server-side logs only
-- Debug mode / development error pages MUST be disabled in production
-
-## Production Exposure
-
-- Disable or put behind auth these endpoints in production: API docs (FastAPI `/docs`, `/redoc`, `/openapi.json`; Swagger UI), GraphQL playgrounds/GraphiQL and introspection, Spring Boot Actuator, phpinfo, server-status, Werkzeug debugger
-- NEVER serve source maps (`.js.map`) publicly in production. Disable them in the build config (e.g. Vite `build.sourcemap: false`, Next.js `productionBrowserSourceMaps: false`) or upload them privately to your error tracker
-- NEVER let the web server serve `.env`, `.git/`, database dumps, backups, or log files. Only the build output directory is publicly served
-- Directory listing MUST be disabled on the web server and on any public bucket
-
-## Password Hashing
-
-- ALWAYS use bcrypt, Argon2, or scrypt for password hashing
-- NEVER use MD5, SHA-1, or plain SHA-256 for passwords
-
-## Dependencies
-
-- Before installing any package, verify it exists on the official registry with a reasonable download count and history
-- Pin exact versions in package.json / requirements.txt (no ^ or ~ in production)
-- Commit lock files (package-lock.json, poetry.lock, yarn.lock)
+### 7.2. Quản lý Phụ thuộc & Kiểm thử trước khi phát hành
+- Kiểm tra rõ nguồn gốc thư viện trên npm trước khi cài đặt và luôn commit đồng bộ `package.json` cùng `package-lock.json`.
+- Trước khi gộp nhánh hoặc phát hành, chạy đầy đủ:
+  - `npm test` (kiểm thử đơn vị & tích hợp bảo mật, RBAC, đơn hàng, tồn kho, VNPay/MoMo, Voucher, Flash Sale).
+  - `npm run test:concurrency` trên MySQL InnoDB thật khi có thay đổi liên quan đến đặt hàng, khóa tồn kho, Flash Sale hoặc `Idempotency-Key`.
+- Ghi nhận trung thực mọi giới hạn kiến trúc hiện tại trong `security/AUDIT_SUMMARY.md` và `docs/07-architecture/system-architecture.md` (không phóng đại trạng thái an toàn).

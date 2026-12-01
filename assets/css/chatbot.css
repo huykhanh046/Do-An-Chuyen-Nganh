@@ -1,9 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * AI Chatbot Widget & Assistant Styles (Design DNA & Animate UI Springs)
- */
-
-/* 1. FLOATING LAUNCHER BUTTON */
 .hk-chatbot-launcher {
   position: fixed;
   bottom: 26px;
@@ -94,7 +88,6 @@
   margin-top: 1px;
 }
 
-/* 2. CHATBOT WINDOW */
 .hk-chatbot-window {
   position: fixed;
   bottom: 84px;
@@ -131,7 +124,6 @@
               visibility 0ms linear 0ms;
 }
 
-/* 3. CHATBOT HEADER */
 .hk-chatbot-header {
   display: flex;
   align-items: center;
@@ -238,7 +230,6 @@
   transform: scale(0.92);
 }
 
-/* 4. SETTINGS PANEL (DRAWER INSIDE CHAT) */
 .hk-chatbot-settings-panel {
   display: none;
   padding: 14px;
@@ -304,7 +295,6 @@
   background-color: #E5E5E5;
 }
 
-/* 5. SUGGESTIONS PILLS BAR */
 .hk-chatbot-pills-bar {
   display: flex;
   align-items: center;
@@ -346,7 +336,6 @@
   transform: scale(0.95);
 }
 
-/* 6. MESSAGES AREA */
 .hk-chatbot-messages {
   flex-grow: 1;
   overflow-y: auto;
@@ -445,7 +434,6 @@
   text-align: right;
 }
 
-/* Product Card in Chat */
 .hk-chat-product-card {
   display: flex;
   align-items: center;
@@ -503,7 +491,6 @@
   white-space: nowrap;
 }
 
-/* Tracking Card in Chat */
 .hk-chat-tracking-card {
   background-color: #16181A;
   border: 1px solid #2A3644;
@@ -552,7 +539,6 @@
   background-color: #1D4ED8;
 }
 
-/* Typing Indicator */
 .hk-chat-typing {
   display: flex;
   align-items: center;
@@ -581,7 +567,6 @@
   40% { transform: scale(1.15); opacity: 1; }
 }
 
-/* 7. ATTACHMENT PREVIEW CHIP */
 .hk-chat-attachment-preview {
   display: none;
   align-items: center;
@@ -618,7 +603,6 @@
   padding: 0 4px;
 }
 
-/* 8. FOOTER / INPUT BAR */
 .hk-chatbot-footer {
   padding: 10px 12px;
   background-color: #171717;
@@ -703,7 +687,6 @@
   cursor: not-allowed;
 }
 
-/* RESPONSIVE DESIGN (MOBILE DRAWER MODE) */
 @media (max-width: 520px) {
   .hk-chatbot-launcher {
     bottom: 20px;

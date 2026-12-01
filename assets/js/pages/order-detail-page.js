@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Trang Chi tiết Đơn hàng (Order Detail)
- */
 (function () {
   "use strict";
 
@@ -33,7 +29,6 @@
     const currentUser = Auth.getCurrentUser();
     const isAdmin = currentUser && currentUser.role === "admin";
 
-    // Kiểm tra quyền sở hữu đơn hàng
     if (!isAdmin && order.userId !== currentUser.id) {
       renderError("Bạn không có quyền truy cập vào thông tin đơn hàng này!");
       return;
@@ -50,7 +45,6 @@
       });
     }
 
-    // Nếu người dùng mở từ nút "Tải Hóa Đơn PDF" trong Gmail (?invoice=pdf)
     if (Storage.getUrlParam("invoice") === "pdf") {
       setTimeout(() => {
         if (HKStore.EmailService && typeof HKStore.EmailService.openPrintableInvoicePDF === "function") {
@@ -59,7 +53,6 @@
       }, 350);
     }
 
-    // Nếu người dùng mở từ nút "Đánh giá sản phẩm trong đơn hàng" (?reviewProduct=...)
     const reviewProdId = Storage.getUrlParam("reviewProduct");
     if (reviewProdId && order.orderStatus === "delivered" && !isAdmin) {
       const targetItem = (order.items || []).find((it) => String(it.productId) === String(reviewProdId));
@@ -375,7 +368,6 @@
     if (shippingEl) shippingEl.textContent = order.shippingFee === 0 ? "MIỄN PHÍ" : Storage.formatCurrency(order.shippingFee);
     if (totalEl) totalEl.textContent = Storage.formatCurrency(order.total);
 
-    // Xử lý nút Hủy đơn cho khách hàng
     if (cancelActionWrap) {
       const canCancel = order.orderStatus === "pending" || (isAdmin && order.orderStatus === "confirmed");
       if (canCancel) {
@@ -394,7 +386,7 @@
                   : Orders.cancelOrder(order.id, isAdmin ? "Admin hủy đơn" : "Khách hàng hủy đơn");
                 if (res.success) {
                   UI.showToast(res.message, "success");
-                  initOrderDetailPage(); // Vẽ lại giao diện
+                  initOrderDetailPage();
                 } else {
                   UI.showToast(res.message, "error");
                 }
@@ -408,7 +400,6 @@
     }
   }
 
-  // Modal Đánh giá sản phẩm chỉ dành cho đơn hàng đã giao thành công
   function openOrderItemReviewModal(order, item) {
     const currentUser = Auth.getCurrentUser();
     if (!currentUser) return;

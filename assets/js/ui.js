@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Giao diện Dùng chung (UI Components: Header, Footer, Toast, Modal, Drawer)
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {
@@ -16,19 +12,16 @@ window.HKStore = window.HKStore || {};
   let tabSwitchTimer = null;
   let toastSeq = 0;
 
-  // Đường cong lò xo chuẩn Animate UI cho Web Animations API (spring.highlight: stiffness 500, damping 40)
   const SPRING_HIGHLIGHT_EASING =
     "linear(0, 0.0461, 0.1513, 0.2802, 0.4113, 0.5325, 0.6383, 0.7266, 0.798, 0.8541, 0.8972, 0.9294, 0.953, 0.9699, 0.9817, 0.9897, 0.995, 0.9983, 1.0002, 1.0013, 1)";
   const SPRING_TOAST_EASING =
     "linear(0, 0.0739, 0.2382, 0.4295, 0.6097, 0.7598, 0.8734, 0.952, 1.0011, 1.0275, 1.0382, 1.0388, 1.034, 1.0268, 1.0193, 1.0126, 1.0073, 1.0035, 1.0009, 0.9994, 1)";
 
   const UI = {
-    // Kiểm tra cài đặt giảm chuyển động của hệ điều hành (Animate UI Rule A1)
     shouldReduceMotion: function () {
       return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     },
 
-    // Nạp phông chữ Google Fonts chuẩn Design DNA (Montserrat toàn diện) với fallback an toàn khi offline
     injectChatbotCSS: function () {
       if (document.getElementById("hk-chatbot-css")) return;
       const link = document.createElement("link");
@@ -48,7 +41,6 @@ window.HKStore = window.HKStore || {};
       document.head.appendChild(link);
     },
 
-    // Khởi tạo giao diện chung (Header, Footer, Toast Container, Event Listeners, Number Counters, Scroll Reveals, Fashion Features)
     initCommonUI: function (activeNavKey = "") {
       UI.injectDesignDNAFonts();
       UI.injectChatbotCSS();
@@ -84,7 +76,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Animation đếm số (CountingNumber - spring.number: cuộn mượt không vượt lố, hỗ trợ trình đọc màn hình)
     animateNumberCounter: function (el, targetValue, duration = 950) {
       if (!el) return;
       const finalFormatted = Storage.formatCurrency(targetValue);
@@ -95,7 +86,6 @@ window.HKStore = window.HKStore || {};
         return;
       }
 
-      // Đảm bảo trình đọc màn hình đọc giá cuối cùng thay vì các số đang chạy (recipes/page.md)
       el.setAttribute("aria-label", finalFormatted);
 
       const startTime = performance.now();
@@ -110,7 +100,6 @@ window.HKStore = window.HKStore || {};
 
         const elapsed = currentTime - startTime;
         const progress = Math.min(elapsed / duration, 1);
-        // Đường cong tương đương spring.number (stiffness: 90, damping: 50 - không overshoot)
         const eased = progress === 1 ? 1 : 1 - Math.pow(1 - progress, 4);
         const currentVal = Math.round(startVal + (targetValue - startVal) * eased);
 
@@ -128,7 +117,6 @@ window.HKStore = window.HKStore || {};
       requestAnimationFrame(update);
     },
 
-    // Theo dõi các phần tử giá tiền khi khách hàng cuộn/lướt tới (IntersectionObserver)
     initNumberCounters: function (root = document) {
       const elements = root.querySelectorAll("[data-counter]:not(.counter-observed)");
       if (!elements || elements.length === 0) return;
@@ -172,11 +160,9 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // Hiệu ứng xuất hiện theo cuộn trang chuẩn Animate UI (recipes/page.md & Rule A17)
     initScrollReveals: function (root = document) {
       document.documentElement.classList.add("aui-ready");
 
-      // Gắn tự động cho các khối nội dung (không bao giờ ẩn tiêu đề chính h1.hero-title lúc tải trang)
       const autoSelectors = [
         ".hero-actions",
         ".values-strip .value-item",
@@ -225,7 +211,6 @@ window.HKStore = window.HKStore || {};
         });
       };
 
-      // Animate UI Rule A17: Nếu phần tử nhận focus từ bàn phím trước khi cuộn tới -> hiện ngay lập tức
       if (!UI._revealFocusBound) {
         UI._revealFocusBound = true;
         document.addEventListener(
@@ -250,7 +235,6 @@ window.HKStore = window.HKStore || {};
       if (!revealObserver) {
         revealObserver = new IntersectionObserver(
           (entries) => {
-            // Stagger trong từng khung nhìn (within each view), không tính theo tổng danh sách (recipes/page.md)
             let batchIndex = 0;
             entries.forEach((entry) => {
               if (entry.isIntersecting) {
@@ -273,7 +257,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // Bề mặt Highlight trượt mượt theo chuột & bàn phím trên thanh điều hướng (spring.highlight)
     initNavHighlight: function (headerContainer) {
       const navMenu = headerContainer.querySelector(".nav-menu");
       if (!navMenu) return;
@@ -339,7 +322,6 @@ window.HKStore = window.HKStore || {};
             }
           );
         } catch (err) {
-          // Fallback an toàn cho trình duyệt cũ
         }
       };
 
@@ -353,7 +335,6 @@ window.HKStore = window.HKStore || {};
         link.addEventListener("pointerenter", () => {
           if (!canHover || canHover.matches) moveToLink(link);
         });
-        // Rule A2: Bàn phím tạo chuyển động giống hệt con trỏ chuột
         link.addEventListener("focus", () => moveToLink(link));
       });
 
@@ -363,7 +344,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // Hiển thị Header đồng bộ trên các trang
     renderHeader: function (activeNavKey) {
       const headerContainer = document.getElementById("hk-header");
       if (!headerContainer) return;
@@ -434,7 +414,6 @@ window.HKStore = window.HKStore || {};
 
       headerContainer.innerHTML = `
         <header class="navbar navbar-swe">
-          <!-- Tầng 1: Logo + Thanh tìm kiếm trung tâm + Tài khoản / Giỏ hàng -->
           <div class="container navbar-top-row">
             <div class="navbar-left-group">
               <button type="button" class="mobile-toggle-btn js-mobile-menu-toggle" aria-label="Mở menu điều hướng">
@@ -448,7 +427,6 @@ window.HKStore = window.HKStore || {};
               </a>
             </div>
 
-            <!-- Thanh tìm kiếm trung tâm chuẩn SWE -->
             <div class="search-box swe-search-box nav-desktop-only js-live-search-box">
               <form action="products.html" method="GET" class="search-form swe-search-form">
                 <input type="text" name="q" autocomplete="off" placeholder="Tìm kiếm sản phẩm..." class="search-input js-live-search-input" />
@@ -458,7 +436,6 @@ window.HKStore = window.HKStore || {};
               </form>
             </div>
 
-            <!-- Cụm tiện ích bên phải -->
             <div class="header-actions swe-header-actions">
               <a href="products.html" class="header-action-btn nav-mobile-only js-mobile-search-trigger" aria-label="Tìm kiếm">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -487,7 +464,6 @@ window.HKStore = window.HKStore || {};
             </div>
           </div>
 
-          <!-- Tầng 2: Thanh danh mục căn giữa tinh gọn -->
           <div class="navbar-nav-row nav-desktop-only">
             <div class="container navbar-nav-inner">
               <nav class="nav-menu swe-nav-menu" aria-label="Menu chính">
@@ -497,7 +473,6 @@ window.HKStore = window.HKStore || {};
           </div>
         </header>
 
-        <!-- Mobile Drawer Navigation -->
         <div class="mobile-drawer js-mobile-drawer" aria-hidden="true">
           <div class="drawer-overlay js-close-mobile-drawer"></div>
           <div class="drawer-content">
@@ -534,7 +509,6 @@ window.HKStore = window.HKStore || {};
         </div>
       `;
 
-      // Gắn sự kiện đăng xuất
       const logoutBtns = headerContainer.querySelectorAll(".js-logout-btn");
       logoutBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -542,11 +516,9 @@ window.HKStore = window.HKStore || {};
         });
       });
 
-      // Khởi tạo bề mặt Highlight trượt chuẩn Animate UI cho menu ngang
       UI.initNavHighlight(headerContainer);
     },
 
-    // Hiển thị Footer đồng bộ
     renderFooter: function () {
       const footerContainer = document.getElementById("hk-footer");
       if (!footerContainer) return;
@@ -554,7 +526,6 @@ window.HKStore = window.HKStore || {};
       footerContainer.innerHTML = `
         <footer class="site-footer">
           <div class="container footer-grid">
-            <!-- Cột 1: Thương hiệu -->
             <div class="footer-col brand-col">
               <h3 class="footer-brand">HK STORE</h3>
               <p class="footer-desc">
@@ -562,7 +533,6 @@ window.HKStore = window.HKStore || {};
               </p>
             </div>
 
-            <!-- Cột 2: Danh mục mua sắm -->
             <div class="footer-col">
               <h4 class="footer-title">BỘ SƯU TẬP</h4>
               <ul class="footer-links">
@@ -574,7 +544,6 @@ window.HKStore = window.HKStore || {};
               </ul>
             </div>
 
-            <!-- Cột 3: Chính sách & Trợ giúp -->
             <div class="footer-col">
               <h4 class="footer-title">TRỢ GIÚP & CHÍNH SÁCH</h4>
               <ul class="footer-links">
@@ -585,7 +554,6 @@ window.HKStore = window.HKStore || {};
               </ul>
             </div>
 
-            <!-- Cột 4: Thông tin liên hệ -->
             <div class="footer-col">
               <h4 class="footer-title">LIÊN HỆ & SHOWROOM</h4>
               <p class="footer-contact-item"><strong>Store:</strong> 126 Thanh Vinh 10, Phường Hoà Khánh Bắc, Thành Phố Đà Nẵng</p>
@@ -593,7 +561,6 @@ window.HKStore = window.HKStore || {};
               <p class="footer-contact-item"><strong>Email:</strong> support@hkstore.vn</p>
             </div>
 
-            <!-- Cột 5: Fanpage Facebook -->
             <div class="footer-col footer-col-fanpage">
               <h4 class="footer-title">FANPAGE</h4>
               <div class="fb-fanpage-card">
@@ -636,7 +603,6 @@ window.HKStore = window.HKStore || {};
       `;
     },
 
-    // Container thông báo Toast
     initToastContainer: function () {
       if (!document.getElementById("toast-container")) {
         const div = document.createElement("div");
@@ -647,12 +613,10 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Hiển thị Toast thông báo chuẩn Animate UI (recipes/toast.md: spring.toast, FLIP stack, dismiss tại chỗ)
     showToast: function (message, type = "info", duration = 3500) {
       UI.initToastContainer();
       const container = document.getElementById("toast-container");
 
-      // Ghi nhận vị trí các toast cũ trước khi thêm mới để hiệu ứng trượt nhường chỗ (FLIP)
       const existingToasts = Array.from(container.querySelectorAll(".toast:not(.toast-leaving)"));
       const beforeTops = new Map();
       if (!UI.shouldReduceMotion()) {
@@ -680,7 +644,6 @@ window.HKStore = window.HKStore || {};
 
       container.appendChild(toast);
 
-      // Di chuyển các toast phía trên nhường chỗ mượt mà trên spring.toast
       if (!UI.shouldReduceMotion() && existingToasts.length > 0) {
         existingToasts.forEach((t) => {
           const oldTop = beforeTops.get(t);
@@ -702,7 +665,6 @@ window.HKStore = window.HKStore || {};
         });
       }
 
-      // Animation nổi lên từ cạnh màn hình trên spring.toast
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           toast.classList.add("toast-show");
@@ -765,7 +727,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // Render Thẻ Sản Phẩm Thời Trang Dùng Chung (Design DNA: 2nd Hover Image, Wishlist ♥, Quick View, Swatches & Sizes, NumberCounter)
     renderProductCard: function (product) {
       if (!product) return "";
       const flags = window.HK_FEATURE_FLAGS || {};
@@ -797,7 +758,6 @@ window.HKStore = window.HKStore || {};
         ? Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)
         : 0;
 
-      // Nhãn trạng thái góc trên trái
       const badges = [];
       if (isOutOfStock) {
         badges.push(`<span class="badge badge-out card-badge">Hết hàng</span>`);
@@ -816,7 +776,6 @@ window.HKStore = window.HKStore || {};
       }
       const badgesHtml = badges.length > 0 ? `<div class="card-badges-stack">${badges.join("")}</div>` : "";
 
-      // Trạng thái Yêu thích (Wishlist)
       const isSaved = Boolean(enableWishlist && HK.Features && HK.Features.isWishlisted && HK.Features.isWishlisted(product.id));
       const wishlistBtnHtml = enableWishlist
         ? `
@@ -825,7 +784,6 @@ window.HKStore = window.HKStore || {};
           </button>`
         : "";
 
-      // Nút Xem nhanh & Chọn biến thể
       const quickViewBtnHtml = enableQuickView
         ? `
           <button type="button" class="card-quickview-btn js-quick-view" data-product-id="${product.id}" aria-label="Xem nhanh ${Storage.escapeHTML(product.name)}">
@@ -834,7 +792,6 @@ window.HKStore = window.HKStore || {};
           </button>`
         : "";
 
-      // Chấm màu sắc & Size còn hàng trên thẻ sản phẩm
       let variantsPreviewHtml = "";
       if (enableSecondImg && variants.length > 0) {
         const colorMap = new Map();
@@ -912,7 +869,6 @@ window.HKStore = window.HKStore || {};
       `;
     },
 
-    // Hiển thị Modal tùy biến chuẩn Animate UI (recipes/modal.md & Rule A17 & Rule B5)
     showModal: function ({
       title = "",
       content = "",
@@ -926,7 +882,6 @@ window.HKStore = window.HKStore || {};
     }) {
       previousActiveElement = document.activeElement;
 
-      // Xóa ngay modal cũ nếu đang mở đè
       if (activeModalElement && activeModalElement.parentElement) {
         activeModalElement.parentElement.removeChild(activeModalElement);
       }
@@ -961,7 +916,6 @@ window.HKStore = window.HKStore || {};
       document.body.appendChild(modalOverlay);
       activeModalElement = modalOverlay;
 
-      // Animate UI Rule A17: Chuyển focus ngay lúc modal mở, không đợi hết animation
       const getFocusable = () =>
         Array.from(
           modalOverlay.querySelectorAll(
@@ -973,7 +927,6 @@ window.HKStore = window.HKStore || {};
         initialFocusable[0].focus();
       }
 
-      // Focus trap bàn phím (Tab / Shift+Tab) bên trong Modal
       modalOverlay.addEventListener("keydown", (e) => {
         if (e.key !== "Tab") return;
         const items = getFocusable();
@@ -989,7 +942,6 @@ window.HKStore = window.HKStore || {};
         }
       });
 
-      // Bắt đầu animation mở (spring.dialog + backdrop fade)
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           modalOverlay.classList.add("modal-active");
@@ -1008,7 +960,6 @@ window.HKStore = window.HKStore || {};
         isClosing = true;
         clearTimeout(settleTimer);
 
-        // Animate UI Rule A17: Vô hiệu tương tác phần tử đang thoát (inert) & trả focus về nút gốc ngay khi bắt đầu đóng
         modalOverlay.inert = true;
         if (activeModalElement === modalOverlay) {
           activeModalElement = null;
@@ -1017,7 +968,6 @@ window.HKStore = window.HKStore || {};
           previousActiveElement.focus();
         }
 
-        // Nội dung thoát nhanh trên transition.dismiss (200ms), nền mờ đợi 400ms mới gỡ khỏi DOM (Rule B5)
         modalOverlay.classList.remove("modal-settled", "modal-active");
         modalOverlay.classList.add("modal-leaving");
 
@@ -1028,7 +978,6 @@ window.HKStore = window.HKStore || {};
         }, 400);
       };
 
-      // Sự kiện nút đóng
       modalOverlay.querySelector(".js-modal-close").addEventListener("click", () => {
         if (onCancel) onCancel();
         closeModal();
@@ -1048,7 +997,6 @@ window.HKStore = window.HKStore || {};
         });
       }
 
-      // Đóng khi click ngoài backdrop
       modalOverlay.addEventListener("click", (e) => {
         if (e.target === modalOverlay) {
           if (onCancel) onCancel();
@@ -1059,7 +1007,6 @@ window.HKStore = window.HKStore || {};
       return { close: closeModal, element: modalOverlay };
     },
 
-    // Hiển thị hộp thoại xác nhận nhanh
     showConfirm: function (message, onConfirm, onCancel = null) {
       UI.showModal({
         title: "Xác nhận hành động",
@@ -1071,7 +1018,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // Hiển thị modal chính sách mẫu
     showPolicyModal: function (policyKey) {
       let title = "Chính sách HK Store";
       let content = "";
@@ -1161,7 +1107,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // Hiển thị hoặc xóa thông báo lỗi inline ngay dưới trường nhập liệu (Accessible Form Validation)
     setFieldError: function (inputEl, message) {
       if (!inputEl) return;
       inputEl.classList.add("is-invalid");
@@ -1212,12 +1157,10 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Xử lý các sự kiện toàn cục: Phím Escape, Click mở drawer, Click mở chính sách, Sao chép nhanh
     setupGlobalEvents: function () {
       if (UI._globalEventsBound) return;
       UI._globalEventsBound = true;
 
-      // Global Error Handler bảo mật giao diện (ngăn lộ file paths & stack trace thô ra ngoài)
       window.addEventListener("error", (event) => {
         console.warn("[HKStore Security Guard] Unhandled script error:", event.message);
       });
@@ -1226,14 +1169,12 @@ window.HKStore = window.HKStore || {};
         console.warn("[HKStore Security Guard] Unhandled promise rejection:", event.reason);
       });
 
-      // Tự động xóa lỗi inline khi người dùng sửa lại nội dung ô nhập
       document.addEventListener("input", (e) => {
         if (e.target && e.target.classList && e.target.classList.contains("is-invalid")) {
           UI.clearFieldError(e.target);
         }
       });
 
-      // Đóng modal / drawer / dropdown khi bấm Escape
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           if (activeModalElement) {
@@ -1252,7 +1193,6 @@ window.HKStore = window.HKStore || {};
         }
       });
 
-      // Mobile Drawer Toggle, Policy Popup & Copy Button
       document.addEventListener("click", (e) => {
         if (e.target.closest(".js-mobile-menu-toggle")) {
           UI.toggleMobileDrawer(true);
@@ -1268,7 +1208,6 @@ window.HKStore = window.HKStore || {};
           return;
         }
 
-        // Mở popup chính sách
         const policyTrigger = e.target.closest(".js-open-policy");
         if (policyTrigger) {
           e.preventDefault();
@@ -1278,7 +1217,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // Bật/tắt Drawer Mobile Menu chuẩn Animate UI (recipes/sheet.md: 400ms ease.drawer in, 160ms ease.in out, interruptible)
     toggleMobileDrawer: function (open) {
       const drawer = document.querySelector(".js-mobile-drawer");
       if (!drawer) return;
@@ -1304,7 +1242,6 @@ window.HKStore = window.HKStore || {};
         });
       } else {
         if (!drawer.classList.contains("drawer-open")) return;
-        // Rule A17: Vô hiệu tương tác phần tử đang đóng (inert) & trả focus ngay cho nút mở
         drawer.inert = true;
         drawer.setAttribute("aria-hidden", "true");
         const toggleBtn = document.querySelector(".js-mobile-menu-toggle");
@@ -1322,7 +1259,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Chuyển đổi nội dung Tab mượt mà chuẩn Animate UI (recipes/indicator.md: panelOut -> panelIn)
     switchTabPane: function (allPanes, nextPane, direction = 1, onBeforeShow = null) {
       if (!nextPane) return;
       const panes = Array.from(allPanes);

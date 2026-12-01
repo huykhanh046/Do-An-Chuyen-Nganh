@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Quản lý LocalStorage & Các hàm tiện ích dùng chung
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {
@@ -22,7 +18,6 @@ window.HKStore = window.HKStore || {};
   const Storage = {
     KEYS: KEYS,
 
-    // Lấy dữ liệu an toàn từ localStorage
     get: function (key, defaultValue) {
       try {
         const raw = localStorage.getItem(key);
@@ -36,7 +31,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Lưu trực tiếp vào localStorage (không làm tăng _rev)
     setRaw: function (key, value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
@@ -54,7 +48,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Lưu dữ liệu an toàn vào localStorage
     set: function (key, value) {
       if (
         Array.isArray(value) &&
@@ -92,7 +85,6 @@ window.HKStore = window.HKStore || {};
       return Storage.setRaw(key, value);
     },
 
-    // Xóa một key
     remove: function (key) {
       try {
         localStorage.removeItem(key);
@@ -103,7 +95,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Tính hash nhanh để phát hiện khi source code seed.js được chỉnh sửa
     computeHash: function (obj) {
       const str = typeof obj === "string" ? obj : JSON.stringify(obj || {});
       let hash = 0;
@@ -114,7 +105,6 @@ window.HKStore = window.HKStore || {};
       return String(hash);
     },
 
-    // Khởi tạo dữ liệu và tự động đồng bộ khi bạn chỉnh sửa trực tiếp trong source code seed.js
     initSeedData: function (forceReset = false) {
       if (!window.HK_SEED_DATA) return false;
 
@@ -122,7 +112,6 @@ window.HKStore = window.HKStore || {};
       const currentSeedHash = Storage.computeHash(window.HK_SEED_DATA.products);
       const savedSeedHash = Storage.get(KEYS.SEED_HASH, null);
 
-      // 1. Lần đầu tiên chạy
       if (!isInitialized || forceReset) {
         Storage.set(KEYS.PRODUCTS, window.HK_SEED_DATA.products);
         Storage.set(KEYS.USERS, window.HK_SEED_DATA.users);
@@ -145,8 +134,6 @@ window.HKStore = window.HKStore || {};
         return true;
       }
 
-      // 2. Khi bạn chỉnh sửa dữ liệu trong source code seed.js:
-      // Hợp nhất sản phẩm mới từ seed.js với các sản phẩm đã thêm cục bộ (không làm mất sản phẩm mới)
       if (savedSeedHash !== null && savedSeedHash !== currentSeedHash) {
         const currentProds = Storage.get(KEYS.PRODUCTS, []);
         const seedProds = Array.isArray(window.HK_SEED_DATA.products) ? window.HK_SEED_DATA.products : [];
@@ -170,7 +157,6 @@ window.HKStore = window.HKStore || {};
       return false;
     },
 
-    // Tiện ích: Format tiền tệ VND
     formatCurrency: function (amount) {
       const num = Number(amount) || 0;
       return new Intl.NumberFormat("vi-VN", {
@@ -179,7 +165,6 @@ window.HKStore = window.HKStore || {};
       }).format(num);
     },
 
-    // Tiện ích: Format ngày giờ tiếng Việt
     formatDate: function (isoString) {
       if (!isoString) return "";
       try {
@@ -197,7 +182,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Tiện ích: Chuẩn hóa chuỗi tìm kiếm (không dấu, thường)
     normalizeText: function (str) {
       if (!str) return "";
       return str
@@ -209,7 +193,6 @@ window.HKStore = window.HKStore || {};
         .trim();
     },
 
-    // Tiện ích: Tạo mã duy nhất (ID)
     generateId: function (prefix = "ID") {
       const now = new Date();
       const datePart = now.toISOString().slice(0, 10).replace(/-/g, "");
@@ -217,7 +200,6 @@ window.HKStore = window.HKStore || {};
       return `${prefix}-${datePart}-${randPart}`;
     },
 
-    // Tiện ích: Escape HTML an toàn
     escapeHTML: function (str) {
       if (str === null || str === undefined) return "";
       return String(str)
@@ -228,14 +210,12 @@ window.HKStore = window.HKStore || {};
         .replace(/'/g, "&#039;");
     },
 
-    // Tiện ích: Lấy tham số từ Query String URL
     getUrlParam: function (key) {
       const urlParams = new URLSearchParams(window.location.search);
       return urlParams.get(key);
     }
   };
 
-  // Tự động kiểm tra và khởi tạo dữ liệu khi nạp script
   Storage.initSeedData(false);
 
   HK.Storage = Storage;

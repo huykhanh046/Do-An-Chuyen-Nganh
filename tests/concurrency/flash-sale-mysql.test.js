@@ -1,10 +1,3 @@
-/**
- * REAL MYSQL CONCURRENCY PROOF TEST (NO MOCKS)
- * Chứng minh cơ chế InnoDB Transaction + SELECT ... FOR UPDATE + UNIQUE Idempotency-Key
- * khi 2 khách hàng đồng thời đặt mua sản phẩm cuối cùng trong Flash Sale.
- *
- * Chạy bằng lệnh: npm run test:concurrency
- */
 const request = require("supertest");
 const db = require("../../server/db");
 const { app, hashPasswordScrypt, signToken } = require("../../server/index");
@@ -110,7 +103,6 @@ describe("Real MySQL Flash Sale Concurrency & Idempotency Tests", () => {
         items: [{ variantId: testVariantId, quantity: 1 }]
       });
 
-    // Bắn đồng thời 2 yêu cầu vào MySQL thật (SELECT ... FOR UPDATE)
     const [resA, resB] = await Promise.all([reqA, reqB]);
 
     [resA, resB].forEach((r) => {
@@ -120,7 +112,6 @@ describe("Real MySQL Flash Sale Concurrency & Idempotency Tests", () => {
     const statuses = [resA.status, resB.status].sort((a, b) => a - b);
     expect(statuses).toEqual([201, 400]);
 
-    // Kiểm tra dữ liệu thực tế trong MySQL sau khi 2 transaction hoàn tất
     const [vRow] = await db.query("SELECT stock_quantity FROM product_variants WHERE id = ?", [testVariantId]);
     const [fsRow] = await db.query("SELECT flash_sold_count FROM flash_sales WHERE id = ?", [testFlashSaleId]);
     const [ordCnt] = await db.query("SELECT COUNT(*) AS cnt FROM order_items WHERE variant_id = ?", [testVariantId]);
@@ -131,7 +122,6 @@ describe("Real MySQL Flash Sale Concurrency & Idempotency Tests", () => {
   }, 20000);
 
   test("2 concurrent identical requests with the SAME Idempotency-Key create ONLY 1 order and deduct stock once", async () => {
-    // Nạp lại 5 tồn kho & tắt flash sale limit để kiểm thử riêng Idempotency-Key
     await db.query("UPDATE product_variants SET stock_quantity = 5 WHERE id = ?", [testVariantId]);
     await db.query("UPDATE flash_sales SET is_active = 0 WHERE id = ?", [testFlashSaleId]);
 
@@ -164,6 +154,6 @@ describe("Real MySQL Flash Sale Concurrency & Idempotency Tests", () => {
     const [dupCnt] = await db.query("SELECT COUNT(*) AS cnt FROM orders WHERE idempotency_key = ?", [sharedIdemKey]);
 
     expect(Number(dupCnt.cnt)).toBe(1);
-    expect(Number(vRow.stock_quantity)).toBe(4); // 5 - 1 = 4 (chỉ trừ 1 lần!)
+    expect(Number(vRow.stock_quantity)).toBe(4);
   }, 20000);
 });

@@ -1,13 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * MySQL Database Client Adapter & Fullstack Sync Layer
- *
- * Kết nối toàn bộ giao diện Frontend & Admin Dashboard với Backend Node.js / MySQL 8.0+.
- * - Tự động đồng bộ dữ liệu thực từ MySQL (hydrate) khi tải trang.
- * - Mọi thao tác CRUD (Đăng nhập, Đăng ký, Sản phẩm, Giỏ hàng, Đơn hàng, Đánh giá, Yêu thích)
- *   đều ghi trực tiếp xuống MySQL thông qua REST API.
- * - Fallback tự động về localStorage nếu chạy trang web tĩnh không có backend server.
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {
@@ -141,14 +131,9 @@ window.HKStore = window.HKStore || {};
     getToken: getToken,
     setToken: setToken,
 
-    /**
-     * Đồng bộ dữ liệu từ MySQL xuống bộ nhớ đệm Frontend (HK.Storage) chạy nền (Stale-While-Revalidate).
-     * Không bao giờ chặn việc hiển thị Header/Tabs hay giao diện trang.
-     */
     hydrate: async function (force = false) {
       if (hydratePromise && !force) return hydratePromise;
 
-      // Nếu vừa đồng bộ thành công trong vòng 15 giây khi chuyển tab, bỏ qua gọi lại thừa
       if (!force && getLastSyncAt() && Date.now() - getLastSyncAt() < SYNC_TTL_MS) {
         MySQLClient.isOnline = true;
         return true;
@@ -293,9 +278,6 @@ window.HKStore = window.HKStore || {};
       return hydratePromise;
     },
 
-    /**
-     * Kiểm tra trạng thái kết nối tới MySQL Backend
-     */
     checkConnection: async function () {
       const res = await apiFetch("/health", { method: "GET" }, 15000);
       if (res.networkError) {
@@ -322,7 +304,6 @@ window.HKStore = window.HKStore || {};
       return res.ok ? res.data : { status: "error", message: (res.data && res.data.message) || res.error };
     },
 
-    // --- AUTH & PROFILE ---
     login: async function (email, password) {
       return await apiFetch("/auth/login", {
         method: "POST",
@@ -369,7 +350,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // --- PRODUCTS ---
     saveProduct: async function (productData) {
       const isEdit = Boolean(productData && productData.id && /^\d+$/.test(String(productData.id)));
       const endpoint = isEdit ? `/products/${encodeURIComponent(productData.id)}` : "/products";
@@ -384,7 +364,6 @@ window.HKStore = window.HKStore || {};
       return await apiFetch(`/products/${encodeURIComponent(productId)}`, { method: "DELETE" });
     },
 
-    // --- CART ---
     addCartItem: async function (productId, variantId, quantity) {
       return await apiFetch("/cart/items", {
         method: "POST",
@@ -414,7 +393,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // --- ORDERS ---
     createOrder: async function (payload, idempotencyKey = null) {
       const headers = {};
       if (idempotencyKey) {
@@ -427,7 +405,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // --- PAYMENT GATEWAY (VNPAY / MOMO SIGNED API, IPN & REFUND) ---
     createPaymentTransaction: async function (orderId, provider = "vnpay") {
       return await apiFetch("/payments/create", {
         method: "POST",
@@ -449,7 +426,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // --- VOUCHERS & FLASH SALES ---
     fetchVouchers: async function () {
       return await apiFetch("/vouchers", { method: "GET" });
     },
@@ -486,7 +462,6 @@ window.HKStore = window.HKStore || {};
       );
     },
 
-    // --- ADMIN CRUD: FLASH SALE & VOUCHER ---
     adminFetchFlashSales: async function () {
       return await apiFetch("/admin/flash-sales", { method: "GET" });
     },
@@ -517,7 +492,6 @@ window.HKStore = window.HKStore || {};
       return await apiFetch(`/admin/vouchers/${encodeURIComponent(id)}`, { method: "DELETE" });
     },
 
-    // --- HOME SHOWCASES ('SẢN PHẨM MỚI VỀ' & 'SẢN PHẨM BÁN CHẠY NHẤT') ---
     fetchHomeShowcases: async function () {
       const res = await apiFetch("/home-showcases", { method: "GET" });
       if (res && res.ok && res.data && res.data.homeShowcases && HK.Storage) {
@@ -579,7 +553,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // --- REVIEWS & WISHLIST ---
     addReview: async function (productId, reviewData) {
       return await apiFetch(`/products/${encodeURIComponent(productId)}/reviews`, {
         method: "POST",
@@ -594,9 +567,6 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    /**
-     * Cập nhật trạng thái hiển thị trên thanh công cụ Admin
-     */
     updateStatusBadge: async function (knownOnline = null) {
       const badge = document.getElementById("mysql-db-status-indicator");
       if (!badge) return;
@@ -624,9 +594,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    /**
-     * Nạp lại dữ liệu từ database_setup.sql vào MySQL
-     */
     runDatabaseSetup: async function () {
       const res = await apiFetch("/admin/run-database-setup", { method: "POST" }, 15000);
       if (res.ok && res.data && res.data.status === "ok") {
@@ -639,10 +606,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    /**
-     * Mở Modal Quản lý Cơ sở dữ liệu MySQL (10 bảng)
-     */
-    // --- CMS (BANNERS & LOOKBOOK) ---
     fetchCmsBanners: async function (includeAll = false) {
       return apiFetch(`/cms/banners${includeAll ? "?all=1" : ""}`, { method: "GET" });
     },
@@ -855,7 +818,6 @@ window.HKStore = window.HKStore || {};
 
   HK.MySQL = MySQLClient;
 
-  // Chạy đồng bộ nền (non-blocking): UI hiển thị ngay lập tức từ cache localStorage, không bị khựng 5-10s
   MySQLClient.ready = Promise.resolve(true);
   MySQLClient.syncPromise = MySQLClient.hydrate();
 

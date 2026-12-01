@@ -1,8 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Dịch vụ Xác thực & Quản lý Tài khoản Demo
- * Lưu ý: Đây là xác thực mô phỏng trên localStorage dùng cho mục đích demo/học tập.
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {
@@ -10,13 +5,11 @@ window.HKStore = window.HKStore || {};
 
   const Storage = HK.Storage;
 
-  // Cấu hình Rate Limiting (Giới hạn brute-force đăng nhập & đăng ký spam)
   const RATE_LIMIT_LOGIN_KEY = "hkstore_v1_rate_limit_login";
   const RATE_LIMIT_REG_KEY = "hkstore_v1_rate_limit_reg";
   const MAX_FAILED_ATTEMPTS = 5;
-  const LOCKOUT_MS = 15 * 60 * 1000; // Khóa 15 phút nếu nhập sai quá 5 lần
+  const LOCKOUT_MS = 15 * 60 * 1000;
 
-  // Thuật toán băm mật khẩu chuẩn mật mã SHA-256 kèm Salt bảo vệ
   function sha256Sync(ascii) {
     function rightRotate(value, amount) {
       return (value >>> amount) | (value << (32 - amount));
@@ -85,7 +78,6 @@ window.HKStore = window.HKStore || {};
     return sha256Sync(password + ":" + salt);
   }
 
-  // Quản lý rate limit đăng nhập
   function getLoginRateLimit(email) {
     const data = Storage.get(RATE_LIMIT_LOGIN_KEY, {});
     const entry = data[email];
@@ -118,10 +110,9 @@ window.HKStore = window.HKStore || {};
     }
   }
 
-  // Quản lý rate limit OTP & Đăng ký
   const RATE_LIMIT_OTP_KEY = "hkstore_v1_rate_limit_otp";
   const PENDING_OTP_KEY = "hkstore_v1_pending_otp";
-  const OTP_EXPIRY_MS = 2 * 60 * 1000; // 2 phút
+  const OTP_EXPIRY_MS = 2 * 60 * 1000;
   const MAX_OTP_ATTEMPTS = 5;
 
   function checkOtpRateLimit(email) {
@@ -138,7 +129,6 @@ window.HKStore = window.HKStore || {};
     return true;
   }
 
-  // Quản lý rate limit đăng ký
   function checkRegistrationRateLimit() {
     const data = Storage.get(RATE_LIMIT_REG_KEY, []);
     const now = Date.now();
@@ -152,7 +142,6 @@ window.HKStore = window.HKStore || {};
   }
 
   const Auth = {
-    // Thuật toán băm mật khẩu công khai để tái sử dụng
     hashPassword: function (password, salt) {
       const s = salt || generateSalt();
       return {
@@ -162,7 +151,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Chuẩn hóa & kiểm tra số điện thoại di động Việt Nam (cho phép gõ dấu cách, dấu chấm, gạch ngang)
     normalizePhone: function (rawPhone) {
       return String(rawPhone || "").replace(/[\s.-]/g, "").trim();
     },
@@ -172,7 +160,6 @@ window.HKStore = window.HKStore || {};
       return /^(0|\+84)[0-9]{9,10}$/.test(cleaned);
     },
 
-    // Lấy đường dẫn returnUrl nội bộ an toàn (tránh open-redirect)
     getSafeReturnUrl: function (fallbackUrl = "index.html") {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -184,23 +171,19 @@ window.HKStore = window.HKStore || {};
       return fallbackUrl;
     },
 
-    // Lấy thông tin tài khoản đang đăng nhập
     getCurrentUser: function () {
       return Storage.get(Storage.KEYS.SESSION, null);
     },
 
-    // Kiểm tra xem đã đăng nhập chưa
     isLoggedIn: function () {
       return !!Auth.getCurrentUser();
     },
 
-    // Kiểm tra xem tài khoản có quyền Admin không
     isAdmin: function () {
       const user = Auth.getCurrentUser();
       return user && user.role === "admin";
     },
 
-    // Đăng nhập (kèm Rate Limiting chống Brute-force & xác thực mật khẩu băm)
     login: function (email, password) {
       if (!email || !password) {
         return { success: false, message: "Vui lòng nhập đầy đủ email và mật khẩu." };
@@ -208,7 +191,6 @@ window.HKStore = window.HKStore || {};
 
       const normalizedEmail = email.trim().toLowerCase();
 
-      // 1. Kiểm tra Rate Limiting
       const rateLimit = getLoginRateLimit(normalizedEmail);
       if (rateLimit.lockedUntil && Date.now() < rateLimit.lockedUntil) {
         const minutesLeft = Math.ceil((rateLimit.lockedUntil - Date.now()) / 60000);
@@ -228,7 +210,6 @@ window.HKStore = window.HKStore || {};
 
       if (userIndex !== -1) {
         matchedUser = users[userIndex];
-        // Hỗ trợ mật khẩu băm mật mã (passwordHash)
         if (matchedUser.passwordHash) {
           const parts = matchedUser.passwordHash.split("$");
           const salt = parts[0];
@@ -237,7 +218,6 @@ window.HKStore = window.HKStore || {};
             passwordValid = true;
           }
         } else if (matchedUser.password && matchedUser.password === password) {
-          // Tự động di chuyển (migrate) tài khoản seed cũ từ plaintext sang mật khẩu băm có salt
           passwordValid = true;
           const salt = generateSalt();
           matchedUser.passwordHash = salt + "$" + hashPassword(password, salt);
@@ -265,16 +245,13 @@ window.HKStore = window.HKStore || {};
         };
       }
 
-      // Xóa bộ đếm sai khi đăng nhập thành công
       clearLoginRateLimit(normalizedEmail);
 
-      // Ghi nhận thời điểm đăng nhập gần nhất & số lần truy cập vào dữ liệu người dùng
       matchedUser.lastLoginAt = new Date().toISOString();
       matchedUser.loginCount = (Number(matchedUser.loginCount) || 0) + 1;
       users[userIndex] = matchedUser;
       Storage.set(Storage.KEYS.USERS, users);
 
-      // Lưu phiên đăng nhập (không lưu password vào session)
       const sessionData = {
         id: matchedUser.id,
         fullName: matchedUser.fullName,
@@ -287,7 +264,6 @@ window.HKStore = window.HKStore || {};
 
       Storage.set(Storage.KEYS.SESSION, sessionData);
 
-      // Tự động hợp nhất giỏ hàng của khách (guest) vào giỏ tài khoản nếu có
       if (HK.Cart && HK.Cart.mergeGuestCart) {
         HK.Cart.mergeGuestCart(matchedUser.id);
       }
@@ -295,7 +271,6 @@ window.HKStore = window.HKStore || {};
       return { success: true, user: sessionData };
     },
 
-    // Đăng nhập đồng bộ trực tiếp với MySQL (fallback về localStorage nếu Backend offline)
     loginAsync: async function (email, password) {
       if (!email || !password) {
         return { success: false, message: "Vui lòng nhập đầy đủ email và mật khẩu." };
@@ -317,7 +292,6 @@ window.HKStore = window.HKStore || {};
             };
             Storage.setRaw(Storage.KEYS.SESSION, sessionData);
 
-            // Hợp nhất giỏ hàng khách (guest) lên MySQL nếu có
             const guestItems = Storage.get(Storage.KEYS.GUEST_CART, []);
             if (Array.isArray(guestItems) && guestItems.length > 0) {
               await HK.MySQL.mergeGuestCart(guestItems);
@@ -345,7 +319,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Kiểm tra tính hợp lệ của dữ liệu trước khi gửi mã xác thực OTP
     validateRegistrationInfo: function ({ fullName, email, password, confirmPassword, phone, address }) {
       if (!checkRegistrationRateLimit()) {
         return {
@@ -392,7 +365,6 @@ window.HKStore = window.HKStore || {};
       return { success: true };
     },
 
-    // Tạo mã xác thực OTP 6 chữ số gửi về Gmail
     generateOTP: function (email) {
       const normalizedEmail = email.trim().toLowerCase();
       if (!checkOtpRateLimit(normalizedEmail)) {
@@ -424,7 +396,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Lấy thông tin mã OTP đang chờ xác thực
     getPendingOTP: function (email) {
       try {
         const raw = sessionStorage.getItem(PENDING_OTP_KEY);
@@ -442,7 +413,6 @@ window.HKStore = window.HKStore || {};
       return null;
     },
 
-    // Xác thực mã OTP người dùng nhập
     verifyOTP: function (email, inputCode) {
       const normalizedEmail = email.trim().toLowerCase();
       const pending = Auth.getPendingOTP(normalizedEmail);
@@ -486,7 +456,6 @@ window.HKStore = window.HKStore || {};
         };
       }
 
-      // Xóa OTP sau khi xác thực thành công
       try {
         sessionStorage.removeItem(PENDING_OTP_KEY);
       } catch (e) {}
@@ -495,7 +464,6 @@ window.HKStore = window.HKStore || {};
       return { success: true };
     },
 
-    // Hoàn tất tạo tài khoản sau khi đã xác thực OTP thành công
     registerVerifiedUser: function ({ fullName, email, password, phone, address }) {
       const validateRes = Auth.validateRegistrationInfo({ fullName, email, password, phone, address });
       if (!validateRes.success) {
@@ -523,11 +491,9 @@ window.HKStore = window.HKStore || {};
       users.push(newUser);
       Storage.set(Storage.KEYS.USERS, users);
 
-      // Đăng nhập luôn sau khi đăng ký (tự động merge giỏ hàng khách vào tài khoản mới)
       return Auth.login(normalizedEmail, password);
     },
 
-    // Yêu cầu server sinh và gửi mã OTP 6 chữ số về Gmail để đăng ký tài khoản
     requestRegisterOtpAsync: async function ({ fullName, email }) {
       if (!HK.MySQL || typeof HK.MySQL.requestRegisterOtp !== "function") {
         return {
@@ -562,7 +528,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Hoàn tất đăng ký qua MySQL — xác thực OTP hoàn toàn phía Backend, không ghi cục bộ khi mất kết nối
     registerVerifiedUserAsync: async function ({ fullName, email, password, phone, address, otp }) {
       const validateRes = Auth.validateRegistrationInfo({ fullName, email, password, phone, address });
       if (!validateRes.success) {
@@ -626,7 +591,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Đăng ký tài khoản mới (Mật khẩu được băm có Salt + Rate limiting chống spam)
     register: function ({ fullName, email, password, confirmPassword, phone, address }) {
       if (!checkRegistrationRateLimit()) {
         return {
@@ -678,18 +642,16 @@ window.HKStore = window.HKStore || {};
         passwordHash: salt + "$" + hashPassword(password, salt),
         phone: cleanedPhone,
         address: address ? address.trim() : "",
-        role: "customer", // Tài khoản đăng ký luôn có role là customer
+        role: "customer",
         createdAt: new Date().toISOString()
       };
 
       users.push(newUser);
       Storage.set(Storage.KEYS.USERS, users);
 
-      // Đăng nhập luôn sau khi đăng ký (tự động merge giỏ hàng khách vào tài khoản mới)
       return Auth.login(normalizedEmail, password);
     },
 
-    // Cập nhật thông tin cá nhân
     updateProfile: function ({ fullName, phone, address }) {
       const currentUser = Auth.getCurrentUser();
       if (!currentUser) {
@@ -713,13 +675,11 @@ window.HKStore = window.HKStore || {};
         return { success: false, message: "Không tìm thấy thông tin tài khoản." };
       }
 
-      // Cập nhật trong danh sách users
       users[userIndex].fullName = trimmedName;
       users[userIndex].phone = cleanedPhone;
       users[userIndex].address = (address !== undefined ? address : currentUser.address).trim();
       Storage.set(Storage.KEYS.USERS, users);
 
-      // Cập nhật session hiện tại
       currentUser.fullName = users[userIndex].fullName;
       currentUser.phone = users[userIndex].phone;
       currentUser.address = users[userIndex].address;
@@ -728,7 +688,6 @@ window.HKStore = window.HKStore || {};
       return { success: true, user: currentUser };
     },
 
-    // Cập nhật hồ sơ trực tiếp xuống MySQL (yêu cầu xác nhận từ Backend)
     updateProfileAsync: async function ({ fullName, phone, address }) {
       const currentUser = Auth.getCurrentUser();
       if (!currentUser) {
@@ -758,7 +717,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Đăng xuất
     logout: function (redirectUrl = "index.html") {
       Storage.remove(Storage.KEYS.SESSION);
       if (HK.MySQL && typeof HK.MySQL.setToken === "function") {
@@ -769,7 +727,6 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    // Bảo vệ trang yêu cầu đăng nhập
     requireAuth: function (returnUrl) {
       const user = Auth.getCurrentUser();
       if (!user) {
@@ -780,7 +737,6 @@ window.HKStore = window.HKStore || {};
       return true;
     },
 
-    // Bảo vệ trang Admin
     requireAdmin: function () {
       const user = Auth.getCurrentUser();
       if (!user) {
@@ -794,7 +750,6 @@ window.HKStore = window.HKStore || {};
       return true;
     },
 
-    // Lấy toàn bộ danh sách người dùng đã tham gia website (Dành cho Admin)
     getAllUsers: function () {
       const users = Storage.get(Storage.KEYS.USERS, []);
       return users.slice().sort((a, b) => {
@@ -804,14 +759,12 @@ window.HKStore = window.HKStore || {};
       });
     },
 
-    // Lấy chi tiết một người dùng theo ID
     getUserById: function (userId) {
       if (!userId) return null;
       const users = Storage.get(Storage.KEYS.USERS, []);
       return users.find((u) => u.id === userId) || null;
     },
 
-    // Xóa tài khoản người dùng (Dành cho Admin)
     deleteUser: function (userId) {
       const currentUser = Auth.getCurrentUser();
       if (!currentUser || currentUser.role !== "admin") {
@@ -835,7 +788,6 @@ window.HKStore = window.HKStore || {};
       return { success: true, message: "Đã xóa dữ liệu người dùng thành công." };
     },
 
-    // Xóa tài khoản người dùng trực tiếp trên MySQL (Dành cho Admin — yêu cầu xác nhận từ Backend)
     deleteUserAsync: async function (userId) {
       if (!HK.MySQL) {
         return { success: false, message: "Không thể kết nối máy chủ Backend MySQL." };
@@ -858,7 +810,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Yêu cầu gửi mã xác minh đặt lại mật khẩu về Gmail (xử lý hoàn toàn phía Backend MySQL)
     requestPasswordResetAsync: async function (email) {
       const normalizedEmail = String(email || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -890,7 +841,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Xác nhận mã OTP và đặt lại mật khẩu mới (xác thực hoàn toàn phía Backend MySQL)
     resetPasswordAsync: async function ({ email, otp, newPassword }) {
       const normalizedEmail = String(email || "").trim().toLowerCase();
       const cleanOtp = String(otp || "").trim();

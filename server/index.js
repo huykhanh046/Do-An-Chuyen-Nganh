@@ -1,7 +1,3 @@
-/**
- * HK STORE - BACKEND REST API SERVER (EXPRESS + MYSQL)
- * Cổng giao tiếp toàn diện giữa giao diện Web Frontend và hệ CSDL MySQL 8.0+ / MariaDB 10.11+
- */
 const express = require("express");
 const cors = require("cors");
 const crypto = require("crypto");
@@ -24,7 +20,6 @@ const GOOGLE_MAIL_SCRIPT_URL =
   process.env.GOOGLE_MAIL_SCRIPT_URL ||
   "https://script.google.com/macros/s/AKfycbzmP_ihBU_BbwizaRyeeI49PoOAhc3N7J3RSELv6d7ZanoVA8ThIm8XKhjBa1f7-9yF/exec";
 
-// Bộ nhớ lưu mã OTP đăng ký & đặt lại mật khẩu phía server (băm HMAC-SHA256, hiệu lực 5 phút, tối đa 5 lần thử)
 const registerOtpStore = new Map();
 const passwordResetStore = new Map();
 const RESET_OTP_TTL_MS = 5 * 60 * 1000;
@@ -46,9 +41,6 @@ const mailTransport = {
   }
 };
 
-// -----------------------------------------------------------------------------
-// 1. BẢO MẬT: SECURITY HEADERS, CORS ALLOWLIST & CHẶN FILE NHẠY CẢM
-// -----------------------------------------------------------------------------
 const ALLOWED_ORIGINS = new Set([
   `http://localhost:${PORT}`,
   `http://127.0.0.1:${PORT}`,
@@ -85,7 +77,6 @@ app.use(
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 
-// Chặn tuyệt đối truy cập các tệp cấu hình, backend source, tests và file SQL nhạy cảm qua HTTP
 app.use((req, res, next) => {
   const reqPath = (req.path || "").toLowerCase();
   const blockedPrefixes = ["/.env", "/.git", "/server", "/node_modules", "/security", "/tests"];
@@ -106,12 +97,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Phục vụ giao diện web tĩnh
 app.use(express.static(path.join(__dirname, "..")));
 
-// -----------------------------------------------------------------------------
-// 2. TIỆN ÍCH BẢO MẬT: SCRYPT HASH, HMAC TOKEN & RATE LIMITING
-// -----------------------------------------------------------------------------
 function hashPasswordScrypt(password) {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(String(password), salt, 64).toString("hex");
@@ -163,7 +150,6 @@ function verifyToken(token) {
   }
 }
 
-// Rate limiter trong bộ nhớ (login & register)
 const rateBuckets = new Map();
 function checkRateLimit(key, maxAttempts = 10, windowMs = 15 * 60 * 1000) {
   const now = Date.now();
@@ -206,9 +192,6 @@ function verifyOtpHash(otpCode, email, expectedHash, purpose = "otp") {
   }
 }
 
-// -----------------------------------------------------------------------------
-// CẤU HÌNH CỔNG THANH TOÁN VNPAY (HMAC-SHA512) & MOMO (HMAC-SHA256)
-// -----------------------------------------------------------------------------
 const PUBLIC_API_BASE_URL = (process.env.PUBLIC_API_BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, "");
 const FRONTEND_BASE_URL = (
   process.env.FRONTEND_BASE_URL ||
@@ -373,7 +356,6 @@ function evaluateVoucher(voucherRow, subtotal, shippingFee) {
   };
 }
 
-// Auth Middlewares
 async function attachOptionalAuth(req, res, next) {
   req.user = null;
   req.tokenInvalid = false;
@@ -414,9 +396,6 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// -----------------------------------------------------------------------------
-// 3. HELPER MAPPERS (MYSQL ROW <-> FRONTEND DTO)
-// -----------------------------------------------------------------------------
 const SHIPPING_CARRIERS = {
   spx: "SPX Express (Shopee)",
   ghn: "GHN - Giao Hàng Nhanh",
@@ -722,9 +701,6 @@ function sendServerError(res, context, err) {
   return res.status(500).json({ status: "error", message: "Hệ thống đang bận hoặc gặp sự cố kỹ thuật. Vui lòng thử lại sau." });
 }
 
-// -----------------------------------------------------------------------------
-// 4. HEALTH CHECK, STATS & BOOTSTRAP HYDRATION ENDPOINTS
-// -----------------------------------------------------------------------------
 app.get("/api/health", async (req, res) => {
   const result = await db.testConnection();
   if (result.connected) {
@@ -856,9 +832,6 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
   }
 });
 
-// -----------------------------------------------------------------------------
-// 5. AUTHENTICATION & USERS ENDPOINTS
-// -----------------------------------------------------------------------------
 app.post("/api/auth/login", async (req, res) => {
   const { email, password } = req.body || {};
   if (!email || !password) {
@@ -1148,9 +1121,6 @@ function buildResetPasswordHtml({ fullName, otpCode, expiresInMinutes }) {
   ].join("");
 }
 
-/**
- * Yêu cầu gửi mã xác minh 6 chữ số về Gmail để đặt lại mật khẩu
- */
 app.post("/api/auth/forgot-password/request", async (req, res) => {
   const { email } = req.body || {};
   const normalizedEmail = String(email || "").trim().toLowerCase();
@@ -1220,9 +1190,6 @@ app.post("/api/auth/forgot-password/request", async (req, res) => {
   }
 });
 
-/**
- * Xác minh mã OTP và cập nhật mật khẩu mới trực tiếp vào MySQL
- */
 app.post("/api/auth/forgot-password/reset", async (req, res) => {
   const { email, otp, newPassword } = req.body || {};
   const normalizedEmail = String(email || "").trim().toLowerCase();
@@ -1392,9 +1359,6 @@ app.delete("/api/users/:id", attachOptionalAuth, requireAuth, requireAdmin, asyn
   }
 });
 
-// -----------------------------------------------------------------------------
-// 6. CATEGORIES & PRODUCTS & VARIANTS ENDPOINTS
-// -----------------------------------------------------------------------------
 app.get("/api/categories", async (req, res) => {
   try {
     await ensureCmsReady();
@@ -1736,7 +1700,6 @@ app.put("/api/products/:id", attachOptionalAuth, requireAuth, requireAdmin, asyn
         }
       }
 
-      // Xóa các biến thể cũ không còn trong danh sách
       for (const oldVar of existingVariants) {
         if (!keptVarIds.has(Number(oldVar.id))) {
           await conn.query("DELETE FROM product_variants WHERE id = ? AND product_id = ?", [oldVar.id, productId]);
@@ -1778,9 +1741,6 @@ app.delete("/api/products/:id", attachOptionalAuth, requireAuth, requireAdmin, a
   }
 });
 
-// -----------------------------------------------------------------------------
-// 7. CART ENDPOINTS (ĐỒNG BỘ GIỎ HÀNG VỚI BẢNG cart_items)
-// -----------------------------------------------------------------------------
 app.get("/api/cart", attachOptionalAuth, requireAuth, async (req, res) => {
   try {
     const items = await fetchUserCartRaw(req.user.id);
@@ -1962,9 +1922,6 @@ app.post("/api/cart/merge", attachOptionalAuth, requireAuth, async (req, res) =>
   }
 });
 
-// -----------------------------------------------------------------------------
-// 8. ORDERS & INVENTORY TRANSACTIONS ENDPOINTS
-// -----------------------------------------------------------------------------
 app.get("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
   try {
     const orders = await fetchOrdersForUser(req.user);
@@ -2016,13 +1973,10 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
 
   const allowedMethods = new Set(["cod", "banking", "bank_transfer", "gateway", "vnpay", "momo"]);
   const safeMethod = allowedMethods.has(paymentMethod) ? paymentMethod : "cod";
-  // BẢO MẬT: Không bao giờ tin tưởng paymentStatus='paid' gửi từ phía trình duyệt.
-  // Đơn mới luôn khởi tạo với trạng thái 'pending' và chỉ chuyển sang 'paid' qua IPN ký số hợp lệ hoặc Admin xác nhận.
   const safePayStatus = "pending";
 
   try {
     const result = await db.withTransaction(async (conn) => {
-      // 1. Chống tạo đơn hàng trùng lặp bằng Idempotency-Key
       if (idempotencyKey) {
         const [dupOrders] = await conn.query(
           `SELECT o.*, u.full_name AS user_full_name, u.email AS user_email, u.phone AS user_phone
@@ -2044,7 +1998,6 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
         }
       }
 
-      // 2. Lấy danh sách biến thể từ cart_items trong MySQL (hoặc fallback bodyItems)
       const [cartRows] = await conn.query("SELECT variant_id, quantity FROM cart_items WHERE user_id = ?", [req.user.id]);
       let requestedItems = cartRows.map((c) => ({ variantId: Number(c.variant_id), quantity: Number(c.quantity) }));
       if (requestedItems.length === 0 && Array.isArray(bodyItems) && bodyItems.length > 0) {
@@ -2059,7 +2012,6 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
         throw err;
       }
 
-      // 3. Khóa tồn kho biến thể (SELECT ... FOR UPDATE) & kiểm tra Flash Sale theo khung giờ
       const preparedItems = [];
       for (const reqItem of requestedItems) {
         const [vRows] = await conn.query(
@@ -2086,7 +2038,6 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
           throw err;
         }
 
-        // Kiểm tra & khóa hạn mức Flash Sale (nếu sản phẩm đang trong khung giờ Flash Sale)
         let unitPrice = Number(v.base_price) || Number(v.price) || 0;
         try {
           const [fsRows] = await conn.query(
@@ -2117,7 +2068,6 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
           if (fsErr && fsErr.statusCode) throw fsErr;
         }
 
-        // Trừ tồn kho chính xác trong transaction
         await conn.query("UPDATE product_variants SET stock_quantity = stock_quantity - ?, updated_at = NOW() WHERE id = ?", [
           reqItem.quantity,
           v.id
@@ -2143,7 +2093,6 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
       const subtotal = preparedItems.reduce((s, it) => s + it.lineTotal, 0);
       const shippingFee = subtotal >= 500000 || subtotal === 0 ? 0 : 30000;
 
-      // 4. Xác thực & khóa lượt dùng Voucher phía server (SELECT ... FOR UPDATE)
       let appliedVoucherCode = null;
       let discountAmount = 0;
       if (cleanVoucherCode) {
@@ -2223,7 +2172,6 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
         );
       }
 
-      // Xóa giỏ hàng của user sau khi tạo đơn thành công
       await conn.query("DELETE FROM cart_items WHERE user_id = ?", [req.user.id]);
 
       const [oRows] = await conn.query(
@@ -2246,7 +2194,6 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
 
     res.status(201).json({ status: "ok", order: result.order, message: "Đặt hàng thành công!" });
   } catch (err) {
-    // Xử lý race-condition khi 2 yêu cầu cùng Idempotency-Key chạm UNIQUE INDEX cùng một thời điểm
     if (err && err.code === "ER_DUP_ENTRY" && idempotencyKey) {
       try {
         const dupRows = await db.query(
@@ -2314,7 +2261,6 @@ app.post("/api/orders/:id/cancel", attachOptionalAuth, requireAuth, async (req, 
 
       const [items] = await conn.query("SELECT * FROM order_items WHERE order_id = ?", [order.id]);
 
-      // Hoàn kho đúng 1 lần duy nhất (kèm hoàn suất Flash Sale nếu đang áp dụng)
       if (!order.restocked) {
         for (const it of items) {
           if (it.variant_id) {
@@ -2499,9 +2445,6 @@ app.put("/api/orders/:id/payment", attachOptionalAuth, requireAuth, requireAdmin
   }
 });
 
-// -----------------------------------------------------------------------------
-// 9. PRODUCT REVIEWS & WISHLISTS ENDPOINTS
-// -----------------------------------------------------------------------------
 app.get("/api/products/:id/reviews", async (req, res) => {
   const productId = Number(req.params.id);
   if (!Number.isInteger(productId) || productId <= 0) {
@@ -2541,7 +2484,6 @@ app.post("/api/products/:id/reviews", attachOptionalAuth, requireAuth, async (re
         throw err;
       }
 
-      // Chỉ khách hàng đã đặt và NHẬN HÀNG THÀNH CÔNG (order_status = 'delivered') sản phẩm này mới được đánh giá
       const [deliveredOrders] = await conn.query(
         `SELECT COUNT(DISTINCT o.id) AS delivered_cnt
          FROM orders o
@@ -2558,7 +2500,6 @@ app.post("/api/products/:id/reviews", attachOptionalAuth, requireAuth, async (re
         throw err;
       }
 
-      // Kiểm tra mỗi đơn hàng đã giao chỉ đánh giá 1 lần cho sản phẩm đó
       const [existingRevs] = await conn.query(
         "SELECT COUNT(*) AS rev_cnt FROM product_reviews WHERE user_id = ? AND product_id = ?",
         [req.user.id, productId]
@@ -2647,9 +2588,6 @@ app.post("/api/wishlist/toggle", attachOptionalAuth, requireAuth, async (req, re
   }
 });
 
-// -----------------------------------------------------------------------------
-// 9.5. CMS QUẢN LÝ BANNER & LOOKBOOK (cms_banners)
-// -----------------------------------------------------------------------------
 let cmsInitDone = false;
 async function ensureCmsReady() {
   if (cmsInitDone) return;
@@ -2771,9 +2709,6 @@ app.delete("/api/cms/banners/:id", attachOptionalAuth, requireAuth, requireAdmin
   }
 });
 
-// -----------------------------------------------------------------------------
-// 10. CỔNG THANH TOÁN VNPAY / MOMO (TẠO GIAO DỊCH, XÁC THỰC CHỮ KÝ, IPN & HOÀN TIỀN)
-// -----------------------------------------------------------------------------
 async function processVnpayIpn(params) {
   if (!verifyVnpaySignature(params)) {
     return { httpStatus: 200, body: { RspCode: "97", Message: "Invalid Checksum" } };
@@ -2805,13 +2740,11 @@ async function processVnpayIpn(params) {
     }
     const order = oRows[0];
 
-    // Kiểm tra khớp chính xác số tiền (VNPay gửi đơn vị * 100)
     const expectedVnpAmount = Math.round(Number(tx.amount) * 100);
     if (!Number.isFinite(vnpAmount) || vnpAmount !== expectedVnpAmount) {
       return { httpStatus: 200, body: { RspCode: "04", Message: "Invalid amount" } };
     }
 
-    // Chống xử lý giao dịch trùng lặp (Idempotency)
     if (tx.status === "paid" || normalizePaymentStatus(order.payment_status) === "paid") {
       return { httpStatus: 200, body: { RspCode: "02", Message: "Order already confirmed" } };
     }
@@ -2876,7 +2809,6 @@ async function processMomoIpn(body) {
       return { httpStatus: 400, body: { resultCode: 4, message: "Invalid amount" } };
     }
 
-    // Chống xử lý trùng lặp (Idempotency)
     if (tx.status === "paid" || normalizePaymentStatus(order.payment_status) === "paid") {
       return {
         httpStatus: 200,
@@ -2910,7 +2842,6 @@ async function processMomoIpn(body) {
   });
 }
 
-// Tạo phiên giao dịch cổng thanh toán thực tế / Sandbox ký HMAC cho đơn hàng
 app.post("/api/payments/create", attachOptionalAuth, requireAuth, async (req, res) => {
   const { orderId, provider = "vnpay" } = req.body || {};
   const safeProvider = provider === "momo" ? "momo" : "vnpay";
@@ -3041,7 +2972,6 @@ app.post("/api/payments/create", attachOptionalAuth, requireAuth, async (req, re
   }
 });
 
-// VNPay IPN Webhook (GET & POST theo chuẩn VNPay v2.1.0)
 app.get("/api/payments/vnpay/ipn", async (req, res) => {
   try {
     const out = await processVnpayIpn(req.query || {});
@@ -3061,7 +2991,6 @@ app.post("/api/payments/vnpay/ipn", async (req, res) => {
   }
 });
 
-// MoMo IPN Webhook (POST theo chuẩn MoMo v2)
 app.post("/api/payments/momo/ipn", async (req, res) => {
   try {
     const out = await processMomoIpn(req.body || {});
@@ -3071,7 +3000,6 @@ app.post("/api/payments/momo/ipn", async (req, res) => {
   }
 });
 
-// VNPay & MoMo Return URLs (sau khi người dùng thanh toán xong ở cổng thật)
 app.get("/api/payments/vnpay/return", async (req, res) => {
   try {
     const out = await processVnpayIpn(req.query || {});
@@ -3093,7 +3021,6 @@ app.get("/api/payments/momo/return", async (req, res) => {
   );
 });
 
-// Sandbox Signed IPN Trigger: Ký payload chuẩn VNPay/MoMo trên server và chạy qua chính hàm xác thực IPN
 app.post("/api/payments/sandbox/confirm", attachOptionalAuth, requireAuth, async (req, res) => {
   const { txnRef, outcome = "success" } = req.body || {};
   const cleanRef = String(txnRef || "").trim();
@@ -3172,7 +3099,6 @@ app.post("/api/payments/sandbox/confirm", attachOptionalAuth, requireAuth, async
   }
 });
 
-// Hoàn tiền qua cổng thanh toán (chỉ Admin, chống hoàn tiền trùng lặp bằng SELECT ... FOR UPDATE)
 app.post("/api/payments/refund", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
   const { orderId, reason = "Admin xác nhận hoàn tiền đơn hàng" } = req.body || {};
   if (!orderId) {
@@ -3271,9 +3197,6 @@ app.get("/api/payments/order/:id", attachOptionalAuth, requireAuth, async (req, 
   }
 });
 
-// -----------------------------------------------------------------------------
-// 11. VOUCHER GIẢM GIÁ & FLASH SALE THEO KHUNG GIỜ
-// -----------------------------------------------------------------------------
 app.get("/api/vouchers", async (req, res) => {
   try {
     await ensureCmsReady();
@@ -3397,7 +3320,6 @@ app.get("/api/flash-sales/active", async (req, res) => {
   }
 });
 
-// --- ADMIN CRUD: FLASH SALE THEO ĐỢT SỰ KIỆN ---
 app.get("/api/admin/flash-sales", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
   try {
     await ensureCmsReady();
@@ -3538,7 +3460,6 @@ app.delete("/api/admin/flash-sales/:id", attachOptionalAuth, requireAuth, requir
   }
 });
 
-// --- ADMIN CRUD: MÃ GIẢM GIÁ (VOUCHER) ---
 app.get("/api/admin/vouchers", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
   try {
     await ensureCmsReady();
@@ -3681,7 +3602,6 @@ app.delete("/api/admin/vouchers/:id", attachOptionalAuth, requireAuth, requireAd
   }
 });
 
-// --- HOME SHOWCASES: QUẢN LÝ MỤC 'SẢN PHẨM MỚI VỀ' & 'SẢN PHẨM BÁN CHẠY NHẤT' ---
 function mapHomeShowcaseRow(r) {
   const imgs = parseImagesJson(r.images_json, r.thumbnail_url);
   return {
@@ -3836,14 +3756,10 @@ app.delete("/api/admin/home-showcases/:id", attachOptionalAuth, requireAuth, req
   }
 });
 
-// -----------------------------------------------------------------------------
-// 12. DATABASE RESET & SETUP EXECUTION (DÀNH CHO ADMIN / KHỞI TẠO BAN ĐẦU)
-// -----------------------------------------------------------------------------
 app.post("/api/admin/run-database-setup", attachOptionalAuth, async (req, res) => {
   try {
     let allowSetup = Boolean(req.user && req.user.role === "admin");
     if (!allowSetup && process.env.NODE_ENV !== "production") {
-      // Cho phép khởi tạo lần đầu nếu bảng users chưa tồn tại
       try {
         const uRows = await db.query("SELECT COUNT(*) AS cnt FROM users");
         if (!uRows || Number(uRows[0].cnt) === 0) allowSetup = true;
@@ -3864,7 +3780,6 @@ app.post("/api/admin/run-database-setup", attachOptionalAuth, async (req, res) =
   }
 });
 
-// Khởi động server (chỉ chạy khi gọi trực tiếp bằng node server/index.js)
 function startServer() {
   return app.listen(PORT, () => {
     console.log(`=====================================================`);

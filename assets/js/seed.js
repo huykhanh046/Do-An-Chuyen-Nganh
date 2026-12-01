@@ -1,8 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Dữ liệu hạt giống (Seed Data) chuẩn từ Admin Dashboard.
- * Cập nhật lúc: 16:26:39 8/11/2026
- */
 window.HK_SEED_DATA = {
   products: [
   {

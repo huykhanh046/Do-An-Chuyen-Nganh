@@ -1,6 +1,5 @@
 const request = require("supertest");
 
-// Mock DB before loading Express app
 jest.mock("../../server/db", () => ({
   query: jest.fn(),
   withTransaction: jest.fn(),
@@ -192,7 +191,6 @@ describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
         return true;
       });
 
-      // 1. Registering without requesting OTP must fail (400)
       const noOtpRes = await request(app).post("/api/auth/register").send({
         fullName: "Nguyễn Văn Mới",
         email: "newuser@hkstore.vn",
@@ -203,7 +201,6 @@ describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
       });
       expect(noOtpRes.status).toBe(400);
 
-      // 2. Request OTP from backend
       const otpReqRes = await request(app).post("/api/auth/register/request-otp").send({
         fullName: "Nguyễn Văn Mới",
         email: "newuser@hkstore.vn"
@@ -214,7 +211,6 @@ describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
       expect(otpReqRes.body.code).toBeUndefined();
       expect(capturedOtp).toMatch(/^\d{6}$/);
 
-      // 3. Wrong OTP must fail (400)
       const wrongOtp = capturedOtp === "111111" ? "222222" : "111111";
       const wrongOtpRes = await request(app).post("/api/auth/register").send({
         fullName: "Nguyễn Văn Mới",
@@ -226,7 +222,6 @@ describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
       });
       expect(wrongOtpRes.status).toBe(400);
 
-      // 4. Correct server-issued OTP succeeds (201)
       const okRes = await request(app).post("/api/auth/register").send({
         fullName: "Nguyễn Văn Mới",
         email: "newuser@hkstore.vn",
@@ -241,7 +236,6 @@ describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
       expect(okRes.body.user.isEmailVerified).toBe(true);
       expect(okRes.body.token).toBeTruthy();
 
-      // 5. Reusing consumed OTP must fail (400)
       const replayRes = await request(app).post("/api/auth/register").send({
         fullName: "Nguyễn Văn Mới",
         email: "newuser@hkstore.vn",
@@ -274,7 +268,6 @@ describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
       });
       expect(resetRes.status).toBe(200);
 
-      // Login with new password must succeed
       const loginRes = await request(app)
         .post("/api/auth/login")
         .send({ email: "khach1@hkstore.vn", password: "NewSecurePassword99" });

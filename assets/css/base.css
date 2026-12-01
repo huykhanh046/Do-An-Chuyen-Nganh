@@ -1,34 +1,26 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * CSS Cơ sở: Design Tokens, Biến CSS, Typography, Reset, Nút & Utilities
- */
-
 :root {
-  /* Bảng màu chủ đạo (HK Store — SWE-Inspired Minimalist Streetwear White) */
-  --color-primary: #111111;        /* Đen Obsidian chủ đạo */
+  --color-primary: #111111;
   --color-primary-hover: #262626;
-  --color-accent: #D91A1A;         /* Đỏ Streetwear sắc nét cho Sale, Điểm nhấn */
+  --color-accent: #D91A1A;
   --color-accent-soft: #FEF2F2;
-  --color-bg: #FFFFFF;             /* Nền trắng tinh khiết chuẩn Streetwear hiện đại */
-  --color-surface: #FFFFFF;        /* Bề mặt thẻ sản phẩm, ngăn kéo, ô nhập */
+  --color-bg: #FFFFFF;
+  --color-surface: #FFFFFF;
   --color-surface-elevated: rgba(255, 255, 255, 0.96);
   --color-surface-subtle: #F5F5F5;
-  --color-text: #111111;           /* Văn bản chính tương phản cực cao */
-  --color-muted: #666666;          /* Xám trung tính gọn sạch */
+  --color-text: #111111;
+  --color-muted: #666666;
   --color-placeholder: #8C8C8C;
-  --color-border: #EBEBEB;         /* Đường viền mảnh tinh tế */
+  --color-border: #EBEBEB;
   --color-border-dark: #111111;
-  --color-danger: #C62828;         /* Đỏ cảnh báo/xóa */
-  --color-success: #1E6F3D;        /* Xanh thành công */
-  --color-warning: #B85600;        /* Cam chú ý đạt chuẩn đọc trên nền sáng */
+  --color-danger: #C62828;
+  --color-success: #1E6F3D;
+  --color-warning: #B85600;
   --color-info: #026AA7;
 
-  /* Typography Design DNA: Đồng bộ 100% phông chữ Montserrat trên toàn hệ thống */
   --font-heading: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  /* Spacing (Hệ quy chiếu 8px) */
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;
@@ -37,30 +29,25 @@
   --space-2xl: 48px;
   --space-3xl: 72px;
 
-  /* Shape & Radius: Bo góc sắc sảo hiện đại */
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-pill: 999px;
 
-  /* Transitions cơ bản */
   --transition-fast: 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
   --transition-normal: 250ms cubic-bezier(0.23, 1, 0.32, 1);
 
-  /* Animate UI Standard Motion Tokens (Path C: Plain CSS & Vanilla JS) */
-  /* 1. Tween Curves (tokens.md) */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);         /* Enter, exit, reveal, swap */
-  --ease-soft: cubic-bezier(0.215, 0.61, 0.355, 1);   /* Modals, menus, dropdowns, overlays, disclosures */
-  --ease-drawer: cubic-bezier(0.22, 1, 0.36, 1);      /* Drawer slide-in smooth exponential deceleration */
-  --ease-drawer-out: cubic-bezier(0.4, 0, 1, 1);      /* Drawer exit speeding off edge */
-  --ease-away: cubic-bezier(0.33, 0.17, 0.67, 0.5);   /* Dismissed modals/toasts speeding away */
-  --ease-color: cubic-bezier(0.25, 0.1, 0.25, 1);     /* Highlight, color & shadow transitions */
-  --ease-enter: cubic-bezier(0.25, 0.1, 0.35, 1);     /* Tab panel fading in */
-  --ease-leave: cubic-bezier(0, 0, 0.58, 1);          /* Tab panel fading out */
-  --ease-resize: cubic-bezier(0.4, 0, 0.1, 1);        /* Layout height resize */
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);     /* On-screen morphs */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-soft: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-drawer: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drawer-out: cubic-bezier(0.4, 0, 1, 1);
+  --ease-away: cubic-bezier(0.33, 0.17, 0.67, 0.5);
+  --ease-color: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-enter: cubic-bezier(0.25, 0.1, 0.35, 1);
+  --ease-leave: cubic-bezier(0, 0, 0.58, 1);
+  --ease-resize: cubic-bezier(0.4, 0, 0.1, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  /* 2. Exact Mathematical Springs via CSS linear() (tokens.md: stiffness/damping mass=1) */
   --spring-press: 285ms linear(0, 0.0482, 0.1654, 0.3169, 0.4773, 0.6289, 0.7612, 0.869, 0.951, 1.009, 1.046, 1.0659, 1.073, 1.0711, 1.0634, 1.0527, 1.041, 1.0296, 1.0196, 1.0112, 1);
   --spring-dialog: 730ms linear(0, 0.0742, 0.2234, 0.3834, 0.5271, 0.6458, 0.7391, 0.8102, 0.8632, 0.9022, 0.9304, 0.9507, 0.9652, 0.9755, 0.9828, 0.988, 0.9916, 0.9941, 0.9959, 0.9971, 1);
   --spring-toast: 510ms linear(0, 0.0739, 0.2382, 0.4295, 0.6097, 0.7598, 0.8734, 0.952, 1.0011, 1.0275, 1.0382, 1.0388, 1.034, 1.0268, 1.0193, 1.0126, 1.0073, 1.0035, 1.0009, 0.9994, 1);
@@ -70,22 +57,19 @@
   --spring-entrance: 595ms linear(0, 0.0723, 0.2341, 0.424, 0.6045, 0.756, 0.8717, 0.9524, 1.0031, 1.0307, 1.0419, 1.0425, 1.0373, 1.0295, 1.0213, 1.014, 1.0081, 1.0038, 1.001, 0.9992, 1);
   --spring-check-pop: 600ms linear(0, 0.1732, 0.513, 0.8289, 1.0355, 1.1251, 1.1301, 1.0923, 1.0454, 1.0085, 0.9879, 0.9817, 0.9843, 0.9904, 0.9963, 1.0004, 1.0022, 1.0024, 1.0018, 1.0009, 1);
 
-  /* 3. Animate UI Scales */
-  --scale-press: 0.97;                                /* Buttons, toggles, pills */
-  --scale-choice: 0.985;                              /* Product cards, list rows */
-  --scale-menu: 0.9;                                  /* Dropdown menus, selects */
-  --scale-popover: 0.8;                               /* Popovers */
-  --scale-dialog: 0.8;                                /* Dialog initial scale with 3D perspective */
-  --scale-toast: 0.96;                                /* Toasts rising from edge */
-  --scale-icon: 0.5;                                  /* Swapping icons */
+  --scale-press: 0.97;
+  --scale-choice: 0.985;
+  --scale-menu: 0.9;
+  --scale-popover: 0.8;
+  --scale-dialog: 0.8;
+  --scale-toast: 0.96;
+  --scale-icon: 0.5;
 
-  /* 4. Animate UI Blurs */
-  --blur-surface: 4px;                                /* Dialogs, toasts, cards reveal */
-  --blur-icon: 2px;                                   /* Icon / text swap, text reveal */
-  --blur-disclosure: 2px;                             /* Collapsible/accordion blur */
-  --blur-panel: 5px;                                  /* Tab panel swap blur */
+  --blur-surface: 4px;
+  --blur-icon: 2px;
+  --blur-disclosure: 2px;
+  --blur-panel: 5px;
 
-  /* 5. Animate UI Shifts & Spatial Transforms (neutralized under reduced-motion) */
   --dialog-transform-from: perspective(500px) rotateX(-20deg) scale(var(--scale-dialog));
   --dialog-transform-rest: perspective(500px) rotateX(0deg) scale(1);
   --drawer-transform-from: translateX(-100%);
@@ -95,7 +79,6 @@
   --card-hover-y: -3px;
   --card-img-zoom: 1.05;
 
-  /* 6. Animate UI Tween Durations */
   --duration-press: 120ms;
   --duration-menu: 220ms;
   --duration-overlay: 400ms;
@@ -109,16 +92,13 @@
   --duration-swap: 150ms;
   --duration-color: 200ms;
 
-  /* Elevation Levels (Design DNA: soft diffused with offset) */
   --shadow-sm: 0 2px 6px rgba(17, 17, 17, 0.04);
   --shadow-md: 0 10px 24px -4px rgba(17, 17, 17, 0.09), 0 2px 6px rgba(17, 17, 17, 0.04);
   --shadow-lg: 0 24px 48px -12px rgba(17, 17, 17, 0.22), 0 4px 12px rgba(17, 17, 17, 0.08);
 
-  /* Container */
   --container-max: 1280px;
 }
 
-/* Fallback cho các trình duyệt cũ chưa hỗ trợ linear() spring */
 @supports not (transition-timing-function: linear(0, 1)) {
   :root {
     --spring-press: 120ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -132,7 +112,6 @@
   }
 }
 
-/* Reset chuẩn */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -169,7 +148,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Browser Surfaces Theming (Craft Floor & Design DNA) */
 ::selection {
   background-color: var(--color-primary);
   color: var(--color-surface);
@@ -245,7 +223,6 @@ ul, ol {
   list-style: none;
 }
 
-/* Container chuẩn */
 .container {
   width: 100%;
   max-width: var(--container-max);
@@ -262,7 +239,6 @@ ul, ol {
   }
 }
 
-/* Typography Helpers */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   font-weight: 600;
@@ -286,7 +262,6 @@ code, .tabular-nums {
   font-feature-settings: "tnum" 1;
 }
 
-/* Buttons Hệ thống HK Store - Tuân thủ Animate UI Standard (recipes/press.md) */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -311,18 +286,15 @@ code, .tabular-nums {
   transform: scale(1);
 }
 
-/* Animate UI Rule B4: Press feedback 0.97 trên spring.press, không bao giờ scale khi hover */
 .btn:active:not(:disabled) {
   transform: scale(var(--scale-press));
 }
 
-/* Animate UI Rule A17: Focus ring hiển thị tức thì không delay */
 .btn:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-/* Nút chính tương phản mạnh Đen - Trắng + Hiệu ứng ánh sáng lướt (Sheen Sweep) */
 .btn-primary {
   background-color: var(--color-primary);
   color: var(--color-surface);
@@ -357,7 +329,6 @@ code, .tabular-nums {
   color: #FFFFFF;
 }
 
-/* Animate UI Rule A3: Chỉ kích hoạt hiệu ứng hover trên con trỏ chuột thực (fine pointer) */
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover {
     background-color: var(--color-primary-hover);
@@ -400,7 +371,6 @@ code, .tabular-nums {
   pointer-events: none;
 }
 
-/* Form Controls */
 .form-group {
   margin-bottom: var(--space-md);
 }
@@ -465,7 +435,6 @@ textarea.form-control {
   min-height: 80px;
 }
 
-/* Badges & Tags */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -503,20 +472,17 @@ textarea.form-control {
   border: 1px solid #FFFFFF;
 }
 
-/* Trạng thái đơn hàng Badges */
 .badge-status-pending { background-color: #FFF3E0; color: #E65100; border: 1px solid #FFE0B2; }
 .badge-status-confirmed { background-color: #E1F5FE; color: #0277BD; border: 1px solid #B3E5FC; }
 .badge-status-shipping { background-color: #E8F5E9; color: #2E7D32; border: 1px solid #C8E6C9; }
 .badge-status-delivered { background-color: #111111; color: #FFFFFF; }
 .badge-status-cancelled { background-color: #FFEBEE; color: #C62828; border: 1px solid #FFCDD2; }
 
-/* Trạng thái thanh toán Badges */
 .badge-payment-pending { background-color: #FFF8E1; color: #F57F17; }
 .badge-payment-paid { background-color: #E8F5E9; color: #1B5E20; }
 .badge-payment-refund_pending { background-color: #EDE7F6; color: #512DA8; }
 .badge-payment-refunded { background-color: #ECEFF1; color: #455A64; }
 
-/* Utilities */
 .hidden { display: none !important; }
 
 .form-row-2col {
@@ -563,7 +529,6 @@ textarea.form-control {
   }
 }
 
-/* Animate UI Page & Scroll Reveal (recipes/page.md) */
 .aui-ready .aui-reveal:not(.aui-revealed) {
   opacity: 0;
   transform: translateY(var(--shift-reveal));
@@ -589,7 +554,6 @@ textarea.form-control {
   transition: none;
 }
 
-/* Animate UI Tab Panel Swap (recipes/indicator.md: panelOut -> panelIn) */
 @keyframes auiPanelIn {
   from {
     opacity: 0;
@@ -625,7 +589,6 @@ textarea.form-control {
   pointer-events: none;
 }
 
-/* Animate UI Badge Pop & Tactile Entrance */
 @keyframes auiBadgePop {
   0% { transform: scale(0.65); }
   55% { transform: scale(1.16); }
@@ -636,8 +599,6 @@ textarea.form-control {
   animation: auiBadgePop var(--spring-pop);
 }
 
-/* Animate UI Quality Rule A1: Hỗ trợ giảm chuyển động (prefers-reduced-motion)
- * Giữ nguyên hiệu ứng mờ (opacity, filter, color); triệt tiêu hoàn toàn chuyển dịch, phóng thu & xoay */
 @media (prefers-reduced-motion: reduce) {
   main {
     animation: none;

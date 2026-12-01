@@ -389,7 +389,6 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
   });
 
   test("VNPay flow: creates HMAC-SHA512 txn, rejects bad checksum/amount, confirms valid IPN once (idempotent), and refunds once via Admin", async () => {
-    // 1. Create order (Flash Sale applies 299k x 2 = 598k, freeship)
     const ordRes = await request(app)
       .post("/api/orders")
       .set("Authorization", `Bearer ${customerToken}`)
@@ -397,15 +396,14 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
         customerInfo: { fullName: "Nguyễn Minh Khách", phone: "0912345678", address: "100 Lê Lợi, Q1" },
         paymentMethod: "gateway",
         paymentProvider: "vnpay",
-        paymentStatus: "paid", // Spoof attempt must be ignored!
+        paymentStatus: "paid",
         items: [{ variantId: 101, quantity: 2 }]
       });
 
     expect(ordRes.status).toBe(201);
     expect(ordRes.body.order.paymentStatus).toBe("pending");
-    expect(ordRes.body.order.total).toBe(598000); // Flash Sale price 299k * 2
+    expect(ordRes.body.order.total).toBe(598000);
 
-    // 2. Initiate signed VNPay transaction
     const initRes = await request(app)
       .post("/api/payments/create")
       .set("Authorization", `Bearer ${customerToken}`)
@@ -415,7 +413,6 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
     expect(initRes.body.transaction.signatureAlgorithm).toBe("HMAC-SHA512");
     const txnRef = initRes.body.transaction.txnRef;
 
-    // 3. Forged signature IPN -> RspCode 97
     const badSig = await request(app).get("/api/payments/vnpay/ipn").query({
       vnp_TxnRef: txnRef,
       vnp_Amount: 598000 * 100,
@@ -425,7 +422,6 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
     });
     expect(badSig.body.RspCode).toBe("97");
 
-    // 4. Valid signature but tampered amount -> RspCode 04
     const wrongAmtParams = {
       vnp_TxnRef: txnRef,
       vnp_Amount: 1000 * 100,
@@ -437,7 +433,6 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
     const badAmt = await request(app).get("/api/payments/vnpay/ipn").query(wrongAmtParams);
     expect(badAmt.body.RspCode).toBe("04");
 
-    // 5. Valid signed IPN -> RspCode 00 & order becomes paid
     const okParams = {
       vnp_TxnRef: txnRef,
       vnp_Amount: 598000 * 100,
@@ -450,11 +445,9 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
     expect(okIpn.body.RspCode).toBe("00");
     expect(state.orders[0].payment_status).toBe("paid");
 
-    // 6. Duplicate IPN replay -> RspCode 02 (idempotency!)
     const dupIpn = await request(app).get("/api/payments/vnpay/ipn").query(okParams);
     expect(dupIpn.body.RspCode).toBe("02");
 
-    // 7. Customer cannot refund (403); Admin refunds once (200); second refund rejected (409)
     const custRefund = await request(app)
       .post("/api/payments/refund")
       .set("Authorization", `Bearer ${customerToken}`)
@@ -486,7 +479,7 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
         paymentProvider: "momo",
         items: [{ variantId: 101, quantity: 1 }]
       });
-    const orderTotal = ordRes.body.order.total; // 299k + 30k ship = 329k
+    const orderTotal = ordRes.body.order.total;
 
     const initRes = await request(app)
       .post("/api/payments/create")
@@ -511,19 +504,16 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
       extraData: ""
     };
 
-    // Invalid signature -> 400
     const badRes = await request(app)
       .post("/api/payments/momo/ipn")
       .send({ ...momoIpnPayload, signature: "bad-sig" });
     expect(badRes.status).toBe(400);
 
-    // Valid signature -> 200 & paid
     momoIpnPayload.signature = signMomoIpnPayload(momoIpnPayload);
     const okRes = await request(app).post("/api/payments/momo/ipn").send(momoIpnPayload);
     expect(okRes.status).toBe(200);
     expect(state.orders[0].payment_status).toBe("paid");
 
-    // Duplicate MoMo IPN -> alreadyProcessed: true
     const dupRes = await request(app).post("/api/payments/momo/ipn").send(momoIpnPayload);
     expect(dupRes.status).toBe(200);
     expect(dupRes.body.alreadyProcessed).toBe(true);
@@ -553,19 +543,16 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
     expect(retry.status).toBe(200);
     expect(retry.body.deduplicated).toBe(true);
     expect(retry.body.order.id).toBe(first.body.order.id);
-    expect(state.variants[0].stock_quantity).toBe(9); // Deducted ONLY ONCE!
+    expect(state.variants[0].stock_quantity).toBe(9);
   });
 
   test("Voucher validation & Flash Sale stock cap enforcement in POST /api/orders", async () => {
-    // Expired voucher rejected
     const expRes = await request(app).post("/api/vouchers/validate").send({ code: "EXPIRED50", subtotal: 500000 });
     expect(expRes.status).toBe(400);
 
-    // Below min_order_amount rejected
     const minRes = await request(app).post("/api/vouchers/validate").send({ code: "HK10", subtotal: 200000 });
     expect(minRes.status).toBe(400);
 
-    // Exceeding Flash Sale stock limit (limit = 2, requesting 3) rejected with 400!
     const overFlash = await request(app)
       .post("/api/orders")
       .set("Authorization", `Bearer ${customerToken}`)
@@ -575,9 +562,8 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
         items: [{ variantId: 101, quantity: 3 }]
       });
     expect(overFlash.status).toBe(400);
-    expect(state.variants[0].stock_quantity).toBe(10); // Rolled back!
+    expect(state.variants[0].stock_quantity).toBe(10);
 
-    // Valid Flash Sale (299k x 2 = 598k) + Voucher HK10 (-10% = -59,800 -> 538,200)
     const okOrd = await request(app)
       .post("/api/orders")
       .set("Authorization", `Bearer ${customerToken}`)
@@ -597,7 +583,6 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
   });
 
   test("Admin CRUD APIs for Flash Sale & custom Voucher enforce RBAC and business validation", async () => {
-    // Customer blocked (403)
     const custFs = await request(app)
       .post("/api/admin/flash-sales")
       .set("Authorization", `Bearer ${customerToken}`)
@@ -610,7 +595,6 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
       .send({ code: "VIP20", discountType: "percent", discountValue: 20 });
     expect(custVch.status).toBe(403);
 
-    // Admin Flash Sale: reject salePrice >= basePrice (400), accept valid (201)
     const badPriceFs = await request(app)
       .post("/api/admin/flash-sales")
       .set("Authorization", `Bearer ${adminToken}`)
@@ -631,7 +615,6 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
     expect(okFs.status).toBe(201);
     expect(okFs.body.flashSale.salePrice).toBe(250000);
 
-    // Admin custom Voucher: reject duplicate code (409), accept new custom code (201)
     const dupVch = await request(app)
       .post("/api/admin/vouchers")
       .set("Authorization", `Bearer ${adminToken}`)
@@ -653,7 +636,6 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
     expect(okVch.status).toBe(201);
     expect(okVch.body.voucher.code).toBe("TET2026");
 
-    // Admin Home Showcases ('new_arrivals' & 'best_sellers'): RBAC 403 -> create 201 -> duplicate 409
     const custHs = await request(app)
       .post("/api/admin/home-showcases")
       .set("Authorization", `Bearer ${customerToken}`)

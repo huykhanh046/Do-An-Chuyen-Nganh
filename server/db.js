@@ -1,8 +1,3 @@
-/**
- * HK STORE - MYSQL DATABASE CONNECTION & POOL MANAGER
- * Hệ quản trị: MySQL 8.0+ / MariaDB 10.11+
- * Thư viện: mysql2/promise
- */
 const mysql = require("mysql2/promise");
 const path = require("path");
 const fs = require("fs");
@@ -34,9 +29,6 @@ function getPool() {
   return pool;
 }
 
-/**
- * Thực thi các thao tác trong một MySQL Transaction an toàn (tự động commit/rollback)
- */
 async function withTransaction(callback) {
   const conn = await getPool().getConnection();
   try {
@@ -56,16 +48,12 @@ async function withTransaction(callback) {
   }
 }
 
-/**
- * Kiểm tra kết nối tới MySQL và kiểm tra trạng thái database
- */
 async function testConnection() {
   try {
     const currentPool = getPool();
     const [rows] = await currentPool.query("SELECT 1 + 1 AS result, NOW() AS server_time, VERSION() AS version");
     const [dbRows] = await currentPool.query("SELECT DATABASE() AS current_db");
 
-    // Thống kê nhanh số lượng bản ghi các bảng chính
     let counts = {};
     try {
       const [u] = await currentPool.query("SELECT COUNT(*) AS total FROM users");
@@ -118,18 +106,12 @@ async function testConnection() {
   }
 }
 
-/**
- * Thực thi câu truy vấn SQL an toàn
- */
 async function query(sql, params = []) {
   const currentPool = getPool();
   const [results] = await currentPool.query(sql, params);
   return results;
 }
 
-/**
- * Lấy số lượng chi tiết tất cả 11 bảng trong MySQL
- */
 async function getTableStats() {
   const currentPool = getPool();
   const tables = [
@@ -162,10 +144,6 @@ async function getTableStats() {
   return stats;
 }
 
-/**
- * Tự động khởi tạo bảng CMS (cms_banners) & dữ liệu mẫu mặc định nếu chưa có
- * Giúp triển khai liền mạch trên TiDB Cloud / Render / XAMPP mà không cần chạy tay SQL.
- */
 async function ensureCmsTables() {
   const currentPool = getPool();
   await currentPool.query(`
@@ -186,8 +164,6 @@ async function ensureCmsTables() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  // Helper nâng cấp cột sang MEDIUMTEXT an toàn 100% trên cả MySQL 8, MariaDB và TiDB Cloud Serverless
-  // (TiDB không cho MODIFY trực tiếp từ VARCHAR -> MEDIUMTEXT nên cần bước chuyển qua cột tạm)
   const ensureMediumTextColumn = async (tableName, colName, notNull = false) => {
     try {
       const [cols] = await currentPool.query(`SHOW COLUMNS FROM \`${tableName}\` LIKE ?`, [colName]);
@@ -200,7 +176,6 @@ async function ensureCmsTables() {
         await currentPool.query(`ALTER TABLE \`${tableName}\` MODIFY COLUMN \`${colName}\` MEDIUMTEXT ${nullClause}`);
         return;
       } catch (modErr) {
-        // Fallback chuẩn TiDB Cloud cho VARCHAR -> MEDIUMTEXT
         const tmpCol = `${colName}_mt_tmp`;
         try {
           await currentPool.query(`ALTER TABLE \`${tableName}\` ADD COLUMN \`${tmpCol}\` MEDIUMTEXT DEFAULT NULL`);
@@ -217,7 +192,6 @@ async function ensureCmsTables() {
     }
   };
 
-  // Đảm bảo bảng categories luôn có cột image_url (MEDIUMTEXT)
   try {
     const [catCols] = await currentPool.query("SHOW COLUMNS FROM `categories` LIKE 'image_url'");
     if (!catCols || catCols.length === 0) {
@@ -233,7 +207,6 @@ async function ensureCmsTables() {
   await ensureMediumTextColumn("product_variants", "image_url", false);
   await ensureMediumTextColumn("order_items", "image_snapshot", false);
 
-  // Đảm bảo bảng orders có các cột idempotency_key, voucher_code, discount_amount
   const ensureColumn = async (tableName, colName, colDef) => {
     try {
       const [cols] = await currentPool.query(`SHOW COLUMNS FROM \`${tableName}\` LIKE ?`, [colName]);
@@ -258,7 +231,6 @@ async function ensureCmsTables() {
     console.warn("[MySQL] orders.uq_orders_idempotency_key warning:", idxErr.message);
   }
 
-  // Bảng giao dịch cổng thanh toán thực tế / Sandbox (VNPay & MoMo)
   await currentPool.query(`
     CREATE TABLE IF NOT EXISTS \`payment_transactions\` (
       \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -286,7 +258,6 @@ async function ensureCmsTables() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  // Bảng Voucher giảm giá có điều kiện
   await currentPool.query(`
     CREATE TABLE IF NOT EXISTS \`vouchers\` (
       \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -308,7 +279,6 @@ async function ensureCmsTables() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  // Bảng Flash Sale theo khung giờ & giới hạn số lượng
   await currentPool.query(`
     CREATE TABLE IF NOT EXISTS \`flash_sales\` (
       \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -327,7 +297,6 @@ async function ensureCmsTables() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  // Bảng Trưng bày Trang chủ: quản lý danh sách sản phẩm cho 'Sản phẩm mới về' & 'Sản phẩm bán chạy nhất'
   await currentPool.query(`
     CREATE TABLE IF NOT EXISTS \`home_showcases\` (
       \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -343,7 +312,6 @@ async function ensureCmsTables() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  // Tự động nạp sản phẩm mẫu cho mục 'Sản phẩm mới về' và 'Sản phẩm bán chạy nhất' nếu bảng trống
   try {
     const [hsCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM home_showcases");
     if (!hsCount[0] || Number(hsCount[0].cnt) === 0) {
@@ -371,7 +339,6 @@ async function ensureCmsTables() {
     console.warn("[MySQL] seed home_showcases warning:", hsErr.message);
   }
 
-  // Nạp dữ liệu Voucher mẫu nếu bảng trống
   try {
     const [vCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM vouchers");
     if (!vCount[0] || Number(vCount[0].cnt) === 0) {
@@ -386,7 +353,6 @@ async function ensureCmsTables() {
     console.warn("[MySQL] seed vouchers warning:", vErr.message);
   }
 
-  // Nạp Flash Sale mẫu khung giờ đang diễn ra nếu bảng trống
   try {
     const [fCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM flash_sales");
     if (!fCount[0] || Number(fCount[0].cnt) === 0) {
@@ -409,7 +375,6 @@ async function ensureCmsTables() {
     );
   }
 
-  // Tự động khắc phục các link imgix.net sandbox đã hết hạn (HTTP 402) trong CSDL sang ảnh hoạt động ổn định
   try {
     await currentPool.query(
       "UPDATE cms_banners SET image_url = 'assets/images/hero-streetwear-1.jpg' WHERE position = 'hero_banner' AND image_url LIKE '%6ae2d7c9faf5cc20900f415a.imgix.net%'"
@@ -472,9 +437,6 @@ async function ensureCmsTables() {
   }
 }
 
-/**
- * Khởi tạo hoặc nạp lại seed script từ database_setup.sql
- */
 async function runSetupScript() {
   const sqlPath = path.join(__dirname, "..", "database_setup.sql");
   if (!fs.existsSync(sqlPath)) {
@@ -482,7 +444,6 @@ async function runSetupScript() {
   }
   const sqlContent = fs.readFileSync(sqlPath, "utf8");
 
-  // Kết nối không chọn DB trước để tạo DB nếu chưa có
   const adminConnection = await mysql.createConnection({
     host: dbConfig.host,
     port: dbConfig.port,

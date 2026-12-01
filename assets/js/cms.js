@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Mô-đun CMS Quản lý Banner & Lookbook (Storefront + Admin + MySQL Sync)
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {

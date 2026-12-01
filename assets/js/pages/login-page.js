@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Trang Đăng nhập (Login Page)
- */
 (function () {
   "use strict";
 
@@ -17,19 +13,16 @@
 
     const safeReturnUrl = Auth.getSafeReturnUrl ? Auth.getSafeReturnUrl("") : Storage.getUrlParam("returnUrl") || "";
 
-    // Nếu đã đăng nhập sẵn rồi thì chuyển trang luôn
     if (Auth.isLoggedIn()) {
       window.location.href = safeReturnUrl || (Auth.isAdmin() ? "admin.html" : "index.html");
       return;
     }
 
-    // Bảo toàn returnUrl khi khách chuyển sang trang Đăng ký
     const regLink = document.getElementById("login-register-link");
     if (regLink && safeReturnUrl) {
       regLink.href = `register.html?returnUrl=${encodeURIComponent(safeReturnUrl)}`;
     }
 
-    // Hiển thị thông báo ngữ cảnh rõ ràng nếu được chuyển hướng từ Thanh toán / Tài khoản
     const contextBanner = document.getElementById("login-context-banner");
     if (contextBanner && safeReturnUrl) {
       contextBanner.classList.remove("hidden");
@@ -103,7 +96,6 @@
 
       const modalHtml = `
         <div id="fp-modal-wrap" style="font-size: 0.9rem; line-height: 1.55;">
-          <!-- Bước 1: Nhập Email nhận mã xác minh -->
           <div id="fp-step-1">
             <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 14px;">
               Nhập địa chỉ Gmail bạn đã dùng để đăng ký tài khoản HK Store. Hệ thống sẽ gửi mã xác minh 6 chữ số về hộp thư của bạn.
@@ -118,7 +110,6 @@
             </button>
           </div>
 
-          <!-- Bước 2: Nhập mã OTP & Đặt mật khẩu mới -->
           <div id="fp-step-2" style="display: none;">
             <div style="background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 4px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.83rem;">
               Mã xác minh 6 số đã được gửi tới <strong id="fp-display-email"></strong>.

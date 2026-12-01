@@ -1,7 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Logic Trang Giỏ hàng (Cart Page)
- */
 (function () {
   "use strict";
 
@@ -32,7 +28,6 @@
     if (emptyState) emptyState.style.display = "none";
     if (contentLayout) contentLayout.style.display = "grid";
 
-    // Vẽ từng dòng sản phẩm
     if (tableBody) {
       tableBody.innerHTML = summary.items
         .map((item) => {
@@ -78,7 +73,6 @@
         })
         .join("");
 
-      // Gắn sự kiện tăng giảm số lượng & xóa
       tableBody.querySelectorAll("tr").forEach((row) => {
         const prodId = row.getAttribute("data-prod");
         const variantId = row.getAttribute("data-variant");
@@ -128,7 +122,6 @@
       });
     }
 
-    // Cập nhật Thẻ Tóm tắt Giỏ hàng
     const subtotalEl = document.getElementById("cart-subtotal");
     const shippingEl = document.getElementById("cart-shipping");
     const totalEl = document.getElementById("cart-total");
@@ -150,7 +143,6 @@
       }
     }
 
-    // Sự kiện xóa sạch giỏ
     const clearBtn = document.getElementById("btn-clear-cart");
     if (clearBtn) {
       clearBtn.onclick = () => {

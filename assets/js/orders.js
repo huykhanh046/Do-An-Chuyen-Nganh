@@ -1,8 +1,3 @@
-/**
- * HK STORE - STREETWEAR MINIMALIST
- * Dịch vụ Đơn hàng & Quản lý Kho (Orders Service)
- * Đảm bảo tính nhất quán dữ liệu, snapshot sản phẩm, trừ tồn kho và hoàn kho một lần duy nhất.
- */
 window.HKStore = window.HKStore || {};
 
 (function (HK) {
@@ -22,7 +17,6 @@ window.HKStore = window.HKStore || {};
   ];
 
   const Orders = {
-    // Danh sách đơn vị vận chuyển hỗ trợ
     getCarriers: function () {
       return SHIPPING_CARRIERS.slice();
     },
@@ -46,12 +40,10 @@ window.HKStore = window.HKStore || {};
       return found.trackUrl + encodeURIComponent(cleanCode);
     },
 
-    // Lấy toàn bộ đơn hàng (cho Admin)
     getAll: function () {
       return Storage.get(Storage.KEYS.ORDERS, []);
     },
 
-    // Lấy danh sách đơn hàng của một người dùng cụ thể
     getByUserId: function (userId) {
       if (!userId) return [];
       const orders = Orders.getAll();
@@ -60,27 +52,23 @@ window.HKStore = window.HKStore || {};
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     },
 
-    // Lấy chi tiết một đơn hàng theo ID
     getById: function (orderId) {
       if (!orderId) return null;
       const orders = Orders.getAll();
       return orders.find((o) => o.id === orderId) || null;
     },
 
-    // Tạo đơn hàng mới từ giỏ hàng hiện tại
     createOrder: function ({ customerInfo, paymentMethod, paymentProvider = null, paymentRef = null, paymentStatus = "pending" }) {
       const currentUser = HK.Auth.getCurrentUser();
       if (!currentUser) {
         return { success: false, message: "Bạn cần đăng nhập để hoàn tất đặt hàng." };
       }
 
-      // 1. Kiểm tra giỏ hàng
       const summary = HK.Cart.getCartSummary(currentUser.id);
       if (!summary.items || summary.items.length === 0) {
         return { success: false, message: "Giỏ hàng của bạn đang trống." };
       }
 
-      // 2. KIỂM TRA LẠI GIÁ VÀ TỒN KHO THỜI GIAN THỰC NGAY TRƯỚC KHI TẠO ĐƠN
       const products = Storage.get(Storage.KEYS.PRODUCTS, []);
       const orderItems = [];
 
@@ -109,7 +97,6 @@ window.HKStore = window.HKStore || {};
           };
         }
 
-        // Tạo bản chụp dữ liệu (SNAPSHOT) để tránh bị thay đổi khi sau này sản phẩm sửa giá/sửa tên
         orderItems.push({
           productId: prod.id,
           variantId: variant.id,
@@ -124,7 +111,6 @@ window.HKStore = window.HKStore || {};
         });
       }
 
-      // 3. TRỪ TỒN KHO TỪ DANH SÁCH SẢN PHẨM
       for (const item of orderItems) {
         const prod = products.find((p) => p.id === item.productId);
         const variant = prod.variants.find((v) => v.id === item.variantId);
@@ -132,12 +118,10 @@ window.HKStore = window.HKStore || {};
       }
       Storage.set(Storage.KEYS.PRODUCTS, products);
 
-      // 4. TÍNH TOÁN LẠI TỔNG TIỀN TỪ DỮ LIỆU ĐƠN THỰC TẾ
       const subtotal = orderItems.reduce((sum, item) => sum + item.lineTotal, 0);
       const shippingFee = subtotal >= 500000 || subtotal === 0 ? 0 : 30000;
       const total = subtotal + shippingFee;
 
-      // 5. TẠO BẢN GHI ĐƠN HÀNG
       const newOrder = {
         id: Storage.generateId("ORD"),
         userId: currentUser.id,
@@ -152,16 +136,16 @@ window.HKStore = window.HKStore || {};
         subtotal: subtotal,
         shippingFee: shippingFee,
         total: total,
-        paymentMethod: paymentMethod, // 'cod' | 'banking' | 'gateway'
-        paymentProvider: paymentProvider, // 'vnpay' | 'momo' | null
-        paymentRef: paymentRef, // Mã phiên giao dịch QR (nếu có)
-        paymentStatus: paymentStatus, // 'pending' | 'paid' | 'refund_pending' | 'refunded'
-        orderStatus: "pending", // Mặc định là 'pending' (Chờ xác nhận)
-        shippingCarrier: "", // Mã đơn vị vận chuyển (spx, ghn, ghtk, viettelpost, jt, vnpost...)
-        shippingCarrierName: "", // Tên hiển thị đơn vị vận chuyển
-        trackingCode: "", // Mã vận đơn giao hàng
+        paymentMethod: paymentMethod,
+        paymentProvider: paymentProvider,
+        paymentRef: paymentRef,
+        paymentStatus: paymentStatus,
+        orderStatus: "pending",
+        shippingCarrier: "",
+        shippingCarrierName: "",
+        trackingCode: "",
         trackingUpdatedAt: null,
-        restocked: false, // Cờ kiểm soát hoàn kho chỉ chạy 1 lần khi hủy
+        restocked: false,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -171,7 +155,6 @@ window.HKStore = window.HKStore || {};
       const saveOrderSuccess = Storage.set(Storage.KEYS.ORDERS, orders);
 
       if (!saveOrderSuccess) {
-        // Rollback kho nếu lưu đơn thất bại
         for (const item of orderItems) {
           const prod = products.find((p) => p.id === item.productId);
           const variant = prod.variants.find((v) => v.id === item.variantId);
@@ -181,10 +164,8 @@ window.HKStore = window.HKStore || {};
         return { success: false, message: "Lỗi lưu trữ dữ liệu. Vui lòng thử lại!" };
       }
 
-      // 6. XÓA SẠCH GIỎ HÀNG CỦA TÀI KHOẢN SAU KHI ĐẶT THÀNH CÔNG
       HK.Cart.clearCart(currentUser.id);
 
-      // 7. GỬI EMAIL XÁC NHẬN ĐƠN HÀNG & HÓA ĐƠN CHI TIẾT VỀ GMAIL KHÁCH HÀNG (BẤT ĐỒNG BỘ)
       if (HK.EmailService && typeof HK.EmailService.sendOrderConfirmationEmail === "function") {
         HK.EmailService.sendOrderConfirmationEmail(newOrder).catch(() => {});
       }
@@ -196,7 +177,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Tạo đơn hàng trực tiếp trong MySQL Transaction (trừ tồn kho + Idempotency-Key + Voucher + Flash Sale)
     createOrderAsync: async function ({
       customerInfo,
       paymentMethod,
@@ -261,7 +241,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Khách hàng hoặc Admin hủy đơn hàng
     cancelOrder: function (orderId, reason = "Khách hàng yêu cầu hủy") {
       const orders = Orders.getAll();
       const index = orders.findIndex((o) => o.id === orderId);
@@ -272,7 +251,6 @@ window.HKStore = window.HKStore || {};
 
       const order = orders[index];
 
-      // Chỉ được hủy khi đơn ở trạng thái 'pending' (hoặc 'confirmed' nếu là Admin)
       const currentUser = HK.Auth.getCurrentUser();
       const isAdmin = currentUser && currentUser.role === "admin";
 
@@ -289,7 +267,6 @@ window.HKStore = window.HKStore || {};
         }
       }
 
-      // HOÀN KHO ĐÚNG 1 LẦN DUY NHẤT
       if (!order.restocked) {
         const products = Storage.get(Storage.KEYS.PRODUCTS, []);
         for (const item of order.items) {
@@ -305,7 +282,6 @@ window.HKStore = window.HKStore || {};
         order.restocked = true;
       }
 
-      // Nếu đơn đã thanh toán thì chuyển trạng thái thanh toán sang 'refund_pending' (Chờ hoàn tiền)
       if (order.paymentStatus === "paid") {
         order.paymentStatus = "refund_pending";
       }
@@ -320,7 +296,6 @@ window.HKStore = window.HKStore || {};
       return { success: true, order: order, message: "Đã hủy đơn hàng và hoàn lại tồn kho thành công." };
     },
 
-    // Hủy đơn hàng đồng bộ MySQL (hoàn tồn kho trong Transaction)
     cancelOrderAsync: async function (orderId, reason = "Khách hàng yêu cầu hủy") {
       if (HK.MySQL) {
         const res = await HK.MySQL.cancelOrder(orderId, reason);
@@ -346,8 +321,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Cập nhật trạng thái đơn hàng (Luồng Admin)
-    // Luồng chuẩn: "pending" (Chờ xác nhận) -> "confirmed" (Đã xác nhận) -> "shipping" (Đang giao) -> "delivered" (Đã giao)
     updateOrderStatus: function (orderId, newStatus, extraData = {}) {
       const orders = Orders.getAll();
       const index = orders.findIndex((o) => o.id === orderId);
@@ -355,7 +328,6 @@ window.HKStore = window.HKStore || {};
 
       const order = orders[index];
 
-      // Đơn đã hủy hoặc đã giao không được phép quay lại trạng thái trước
       if (order.orderStatus === "cancelled") {
         return { success: false, message: "Đơn hàng đã hủy, không thể thay đổi trạng thái." };
       }
@@ -399,7 +371,6 @@ window.HKStore = window.HKStore || {};
       orders[index] = order;
       Storage.set(Storage.KEYS.ORDERS, orders);
 
-      // Tự động gửi email thông báo khi đơn hàng chuyển sang "Đang giao hàng" (shipping) hoặc "Giao thành công" (delivered)
       if (
         (newStatus === "shipping" || newStatus === "delivered") &&
         HK.EmailService &&
@@ -420,7 +391,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Cập nhật trạng thái đơn hàng trực tiếp trên MySQL
     updateOrderStatusAsync: async function (orderId, newStatus, extraData = {}) {
       if (HK.MySQL) {
         const res = await HK.MySQL.updateOrderStatus(orderId, newStatus, extraData);
@@ -458,7 +428,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Cập nhật Mã vận đơn giao hàng & Đơn vị vận chuyển (Admin)
     updateTrackingInfo: function (orderId, { shippingCarrier = "spx", trackingCode = "" } = {}) {
       const orders = Orders.getAll();
       const index = orders.findIndex((o) => o.id === orderId);
@@ -484,7 +453,6 @@ window.HKStore = window.HKStore || {};
       orders[index] = order;
       Storage.set(Storage.KEYS.ORDERS, orders);
 
-      // Nếu đơn hàng đang ở trạng thái Đang giao hàng, gửi email cập nhật mã vận đơn mới cho khách
       if (
         order.orderStatus === "shipping" &&
         HK.EmailService &&
@@ -525,7 +493,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Cập nhật trạng thái thanh toán
     updatePaymentStatus: function (orderId, newStatus) {
       const orders = Orders.getAll();
       const index = orders.findIndex((o) => o.id === orderId);
@@ -556,7 +523,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Xác nhận đã nhận tiền chuyển khoản (Mô phỏng thao tác Admin)
     confirmBankTransfer: function (orderId) {
       return Orders.updatePaymentStatus(orderId, "paid");
     },
@@ -565,7 +531,6 @@ window.HKStore = window.HKStore || {};
       return Orders.updatePaymentStatusAsync(orderId, "paid");
     },
 
-    // Xác nhận đã thu tiền khi giao hàng COD (Admin/Shipper)
     confirmCodDeliveredWithCash: function (orderId) {
       const orders = Orders.getAll();
       const index = orders.findIndex((o) => o.id === orderId);
@@ -577,7 +542,6 @@ window.HKStore = window.HKStore || {};
 
       Storage.set(Storage.KEYS.ORDERS, orders);
 
-      // Gửi email thông báo Giao hàng thành công về Gmail khách hàng
       if (HK.EmailService && typeof HK.EmailService.sendOrderStatusEmail === "function") {
         HK.EmailService.sendOrderStatusEmail(orders[index], "delivered").catch(() => {});
       }
@@ -614,7 +578,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Xác nhận đã hoàn tiền mô phỏng (Admin)
     confirmRefund: function (orderId) {
       return Orders.updatePaymentStatus(orderId, "refunded");
     },
@@ -645,7 +608,6 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Tính toán số liệu thống kê Dashboard Admin theo thời gian thực
     getStatistics: function () {
       const products = HK.Products.getAll(false);
       const orders = Orders.getAll();
@@ -654,12 +616,10 @@ window.HKStore = window.HKStore || {};
       const totalOrders = orders.length;
       const pendingOrders = orders.filter((o) => o.orderStatus === "pending").length;
 
-      // Doanh thu chỉ tính từ đơn hàng đã giao (delivered) VÀ đã thanh toán (paid)
       const revenue = orders
         .filter((o) => o.orderStatus === "delivered" && o.paymentStatus === "paid")
         .reduce((sum, o) => sum + (Number(o.total) || 0), 0);
 
-      // Thống kê tồn kho biến thể
       const lowStockVariants = [];
       const outOfStockVariants = [];
 

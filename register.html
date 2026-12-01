@@ -24,13 +24,11 @@
 
   <main class="container">
     <div class="auth-wrapper auth-register-card" style="max-width: 540px;">
-      <!-- Tiêu đề Header -->
       <div class="auth-header">
         <h1 class="auth-title" id="auth-main-title">ĐĂNG KÝ TÀI KHOẢN</h1>
         <p class="text-muted" id="auth-main-desc" style="display: none;"></p>
       </div>
 
-      <!-- Stepper 2 bước -->
       <div class="auth-stepper" id="reg-stepper" role="navigation" aria-label="Tiến trình đăng ký">
         <div class="stepper-step active" id="step-ind-1">
           <span class="step-num">1</span>
@@ -43,9 +41,6 @@
         </div>
       </div>
 
-      <!-- ==========================================
-           BƯỚC 1: NHẬP THÔNG TIN TÀI KHOẢN
-           ========================================== -->
       <div id="reg-step-1" class="auth-step-pane">
         <form id="register-form" novalidate>
           <div class="form-group">
@@ -95,9 +90,6 @@
         </div>
       </div>
 
-      <!-- ==========================================
-           BƯỚC 2: XÁC THỰC MÃ OTP QUA GMAIL
-           ========================================== -->
       <div id="reg-step-2" class="auth-step-pane" style="display: none;">
         <div class="otp-card-header">
           <div class="otp-icon-wrap" aria-hidden="true">
@@ -114,7 +106,6 @@
           </p>
         </div>
 
-        <!-- Hộp hiển thị Email nhận mã -->
         <div class="otp-target-box">
           <div>
             <span style="font-size: 0.78rem; color: var(--color-text-muted); display: block;">Hộp thư Gmail nhận mã:</span>
@@ -129,7 +120,6 @@
           Vui lòng mở <strong>Gmail</strong> trên điện thoại hoặc máy tính (kiểm tra mục <em>Hộp thư đến</em> hoặc <em>Thư rác / Spam</em>) để lấy mã OTP.
         </p>
 
-        <!-- 6 ô nhập mã OTP -->
         <div class="form-group" style="margin-bottom: 12px;">
           <label class="form-label" style="text-align: center; display: block; margin-bottom: 8px;">
             Nhập mã xác thực 6 chữ số <span class="required">*</span>
@@ -145,7 +135,6 @@
           <div id="otp-error-msg" class="field-error-message" style="display: none; text-align: center; margin-top: 8px;"></div>
         </div>
 
-        <!-- Bộ đếm thời gian & Gửi lại mã -->
         <div class="otp-timer-wrap">
           <span id="otp-timer-desc">
             Hiệu lực mã: <strong class="otp-timer-highlight" id="otp-timer-display">02:00</strong>
@@ -153,7 +142,6 @@
           <button type="button" class="btn-resend-otp" id="btn-resend-otp" disabled>Gửi lại mã OTP</button>
         </div>
 
-        <!-- Nút xác nhận & Nút quay lại -->
         <button type="button" class="btn btn-primary btn-block btn-lg" id="btn-verify-otp">
           XÁC NHẬN &amp; HOÀN TẤT ĐĂNG KÝ
         </button>
