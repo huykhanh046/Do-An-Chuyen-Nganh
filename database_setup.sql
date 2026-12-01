@@ -173,7 +173,10 @@ CREATE TABLE `orders` (
   `shipping_address_snapshot` TEXT NOT NULL COMMENT 'Bản chụp thông tin người nhận và địa chỉ lúc mua',
   `subtotal` DECIMAL(12,0) NOT NULL DEFAULT 0 COMMENT 'Tiền hàng trước ship (VNĐ)',
   `shipping_fee` DECIMAL(12,0) NOT NULL DEFAULT 0 COMMENT 'Phí giao hàng (VNĐ)',
-  `total_amount` DECIMAL(12,0) NOT NULL DEFAULT 0 COMMENT 'Tổng thanh toán = subtotal + shipping_fee',
+  `voucher_code` VARCHAR(50) DEFAULT NULL COMMENT 'Mã voucher áp dụng (nếu có)',
+  `discount_amount` DECIMAL(12,0) NOT NULL DEFAULT 0 COMMENT 'Số tiền giảm giá từ voucher (VNĐ)',
+  `total_amount` DECIMAL(12,0) NOT NULL DEFAULT 0 COMMENT 'Tổng thanh toán = subtotal + shipping_fee - discount_amount',
+  `idempotency_key` VARCHAR(128) DEFAULT NULL COMMENT 'Khóa chống tạo đơn trùng lặp',
   `payment_method` ENUM('cod', 'banking', 'bank_transfer', 'gateway', 'vnpay', 'momo') NOT NULL DEFAULT 'cod' COMMENT 'Phương thức thanh toán',
   `payment_provider` VARCHAR(30) DEFAULT NULL COMMENT 'Cổng thanh toán QR (vnpay, momo)',
   `payment_ref` VARCHAR(100) DEFAULT NULL COMMENT 'Mã phiên giao dịch thanh toán QR',
@@ -190,6 +193,7 @@ CREATE TABLE `orders` (
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_orders_code` (`order_code`),
+  UNIQUE KEY `uq_orders_idempotency_key` (`idempotency_key`),
   INDEX `idx_orders_user_id` (`user_id`),
   INDEX `idx_orders_status` (`order_status`),
   INDEX `idx_orders_payment_status` (`payment_status`),
@@ -268,6 +272,71 @@ CREATE TABLE `cms_banners` (
   PRIMARY KEY (`id`),
   INDEX `idx_cms_banners_position_active` (`position`, `is_active`, `sort_order`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CMS quản lý Banner & Lookbook';
+
+-- 12. Bảng payment_transactions: Lịch sử giao dịch cổng thanh toán VNPay / MoMo (IPN & hoàn tiền)
+CREATE TABLE `payment_transactions` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_id` BIGINT UNSIGNED NOT NULL,
+  `order_code` VARCHAR(50) NOT NULL,
+  `provider` ENUM('vnpay', 'momo') NOT NULL,
+  `txn_ref` VARCHAR(100) NOT NULL,
+  `gateway_trans_id` VARCHAR(120) DEFAULT NULL,
+  `amount` DECIMAL(12,2) NOT NULL,
+  `currency` VARCHAR(10) NOT NULL DEFAULT 'VND',
+  `status` ENUM('initiated', 'paid', 'failed', 'refund_pending', 'refunded') NOT NULL DEFAULT 'initiated',
+  `mode` ENUM('sandbox', 'live') NOT NULL DEFAULT 'sandbox',
+  `signature` VARCHAR(255) DEFAULT NULL,
+  `pay_url` TEXT DEFAULT NULL,
+  `ipn_payload_json` TEXT DEFAULT NULL,
+  `refund_ref` VARCHAR(100) DEFAULT NULL,
+  `refund_reason` VARCHAR(255) DEFAULT NULL,
+  `refunded_at` TIMESTAMP NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_payment_txn_ref` (`txn_ref`),
+  UNIQUE KEY `uq_payment_gateway_trans` (`provider`, `gateway_trans_id`),
+  KEY `idx_payment_order_id` (`order_id`),
+  CONSTRAINT `fk_payment_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Giao dịch thanh toán & hoàn tiền VNPay/MoMo';
+
+-- 13. Bảng vouchers: Mã giảm giá theo điều kiện & lượt dùng
+CREATE TABLE `vouchers` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(50) NOT NULL,
+  `title` VARCHAR(150) NOT NULL,
+  `discount_type` ENUM('percent', 'fixed', 'freeship') NOT NULL DEFAULT 'percent',
+  `discount_value` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `max_discount` DECIMAL(12,2) DEFAULT NULL,
+  `min_order_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `usage_limit` INT UNSIGNED NOT NULL DEFAULT 100,
+  `used_count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `starts_at` TIMESTAMP NULL DEFAULT NULL,
+  `ends_at` TIMESTAMP NULL DEFAULT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_vouchers_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Mã giảm giá có điều kiện';
+
+-- 14. Bảng flash_sales: Chương trình Flash Sale theo khung giờ & giới hạn số lượng
+CREATE TABLE `flash_sales` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `product_id` BIGINT UNSIGNED NOT NULL,
+  `title` VARCHAR(150) NOT NULL DEFAULT 'FLASH SALE KHUNG GIỜ VÀNG',
+  `sale_price` DECIMAL(12,2) NOT NULL,
+  `flash_stock_limit` INT UNSIGNED NOT NULL DEFAULT 10,
+  `flash_sold_count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `starts_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `ends_at` TIMESTAMP NOT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_flash_sales_product_active` (`product_id`, `is_active`, `starts_at`, `ends_at`),
+  CONSTRAINT `fk_flash_sale_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Flash Sale theo khung giờ & giới hạn suất bán';
 
 -- Kích hoạt lại kiểm tra ràng buộc khóa ngoại
 SET FOREIGN_KEY_CHECKS = 1;
@@ -388,6 +457,17 @@ INSERT INTO `wishlists` (`id`, `user_id`, `product_id`, `created_at`) VALUES
 INSERT INTO `cms_banners` (`id`, `position`, `title`, `subtitle`, `image_url`, `link_url`, `cta_text`, `is_active`, `sort_order`) VALUES
 (1, 'hero_banner', 'HK STORE EDITORIAL COLLECTION', 'Bộ sưu tập Streetwear tối giản mới nhất 2026', 'assets/images/hero-streetwear-1.jpg', 'products.html', 'Khám phá ngay', 1, 1),
 (2, 'lookbook', 'CITY WANDERER LOOKBOOK', 'Gợi ý bản phối nhiều lớp (Layering) đề cao sự phóng khoáng trong từng chuyển động: kết hợp áo khoác form Boxy, áo thun Cotton Heavyweight và quần ống rộng giúp tôn tỉ lệ cơ thể và thoải mái suốt ngày dài.', 'assets/images/lookbook-streetwear.jpg', 'products.html', 'Khám phá trọn bộ sưu tập', 1, 1);
+
+-- 12. Nạp Voucher giảm giá mẫu (vouchers)
+INSERT INTO `vouchers` (`code`, `title`, `discount_type`, `discount_value`, `max_discount`, `min_order_amount`, `usage_limit`, `used_count`, `starts_at`, `ends_at`, `is_active`) VALUES
+('HK10', 'Giảm 10% (tối đa 100K) đơn từ 300K', 'percent', 10, 100000, 300000, 500, 0, DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 180 DAY), 1),
+('STREET50K', 'Giảm trực tiếp 50K đơn từ 450K', 'fixed', 50000, 50000, 450000, 200, 0, DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 180 DAY), 1),
+('FREESHIP', 'Miễn phí vận chuyển đơn từ 150K', 'freeship', 30000, 30000, 150000, 1000, 0, DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 180 DAY), 1);
+
+-- 13. Nạp Flash Sale mẫu theo khung giờ (flash_sales)
+INSERT INTO `flash_sales` (`product_id`, `title`, `sale_price`, `flash_stock_limit`, `flash_sold_count`, `starts_at`, `ends_at`, `is_active`) VALUES
+(1, 'FLASH SALE KHUNG GIỜ VÀNG', 289000, 20, 4, DATE_SUB(NOW(), INTERVAL 1 HOUR), DATE_ADD(NOW(), INTERVAL 7 DAY), 1),
+(4, 'FLASH SALE KHUNG GIỜ VÀNG', 469000, 15, 3, DATE_SUB(NOW(), INTERVAL 1 HOUR), DATE_ADD(NOW(), INTERVAL 7 DAY), 1);
 
 -- ------------------------------------------------------------------------------
 -- PHẦN 5: BÁO CÁO TỔNG HỢP KIỂM ĐỊNH SAU KHI NẠP DỮ LIỆU (11 BẢNG)

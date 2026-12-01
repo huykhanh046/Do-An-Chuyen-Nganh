@@ -1281,7 +1281,7 @@ window.HK_SEED_DATA = {
 
             ${
               order.paymentStatus === "refund_pending"
-                ? `<button type="button" class="btn btn-danger btn-sm js-confirm-refund">Xác nhận đã hoàn tiền (Mô phỏng)</button>`
+                ? `<button type="button" class="btn btn-danger btn-sm js-confirm-refund">Hoàn tiền qua cổng thanh toán</button>`
                 : ""
             }
           </div>

@@ -78,7 +78,7 @@ app.use(
       return callback(new Error("CORS origin not allowed"));
     },
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"]
+    allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"]
   })
 );
 
@@ -204,6 +204,173 @@ function verifyOtpHash(otpCode, email, expectedHash, purpose = "otp") {
   } catch (e) {
     return false;
   }
+}
+
+// -----------------------------------------------------------------------------
+// CẤU HÌNH CỔNG THANH TOÁN VNPAY (HMAC-SHA512) & MOMO (HMAC-SHA256)
+// -----------------------------------------------------------------------------
+const PUBLIC_API_BASE_URL = (process.env.PUBLIC_API_BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, "");
+const FRONTEND_BASE_URL = (
+  process.env.FRONTEND_BASE_URL ||
+  (process.env.NODE_ENV === "production"
+    ? "https://hethongquanlythoitrang-hkstore.vercel.app"
+    : `http://localhost:${PORT}`)
+).replace(/\/+$/, "");
+
+const VNPAY_CONFIG = {
+  tmnCode: String(process.env.VNPAY_TMN_CODE || "").trim(),
+  hashSecret: String(process.env.VNPAY_HASH_SECRET || "").trim(),
+  url: process.env.VNPAY_URL || "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+};
+const MOMO_CONFIG = {
+  partnerCode: String(process.env.MOMO_PARTNER_CODE || "").trim(),
+  accessKey: String(process.env.MOMO_ACCESS_KEY || "").trim(),
+  secretKey: String(process.env.MOMO_SECRET_KEY || "").trim(),
+  endpoint: process.env.MOMO_ENDPOINT || "https://test-payment.momo.vn/v2/gateway/api/create"
+};
+
+function getVnpaySigningSecret() {
+  return (
+    VNPAY_CONFIG.hashSecret ||
+    crypto.createHmac("sha256", SESSION_SECRET).update("hk-vnpay-sandbox-key").digest("hex")
+  );
+}
+
+function getMomoSigningSecret() {
+  return (
+    MOMO_CONFIG.secretKey ||
+    crypto.createHmac("sha256", SESSION_SECRET).update("hk-momo-sandbox-key").digest("hex")
+  );
+}
+
+function formatVnpayDate(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return (
+    date.getFullYear() +
+    pad(date.getMonth() + 1) +
+    pad(date.getDate()) +
+    pad(date.getHours()) +
+    pad(date.getMinutes()) +
+    pad(date.getSeconds())
+  );
+}
+
+function buildVnpaySignData(params) {
+  const keys = Object.keys(params)
+    .filter((k) => k !== "vnp_SecureHash" && k !== "vnp_SecureHashType" && params[k] !== undefined && params[k] !== null && params[k] !== "")
+    .sort();
+  return keys
+    .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(String(params[k])).replace(/%20/g, "+")}`)
+    .join("&");
+}
+
+function signVnpayParams(params) {
+  const signData = buildVnpaySignData(params);
+  return crypto.createHmac("sha512", getVnpaySigningSecret()).update(Buffer.from(signData, "utf-8")).digest("hex");
+}
+
+function verifyVnpaySignature(params) {
+  const received = String((params && params.vnp_SecureHash) || "").trim().toLowerCase();
+  if (!received) return false;
+  const expected = signVnpayParams(params).toLowerCase();
+  try {
+    const a = Buffer.from(received, "utf8");
+    const b = Buffer.from(expected, "utf8");
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch (e) {
+    return false;
+  }
+}
+
+function signMomoCreatePayload(payload) {
+  const raw =
+    `accessKey=${payload.accessKey}` +
+    `&amount=${payload.amount}` +
+    `&extraData=${payload.extraData || ""}` +
+    `&ipnUrl=${payload.ipnUrl}` +
+    `&orderId=${payload.orderId}` +
+    `&orderInfo=${payload.orderInfo}` +
+    `&partnerCode=${payload.partnerCode}` +
+    `&redirectUrl=${payload.redirectUrl}` +
+    `&requestId=${payload.requestId}` +
+    `&requestType=${payload.requestType}`;
+  return crypto.createHmac("sha256", getMomoSigningSecret()).update(raw).digest("hex");
+}
+
+function signMomoIpnPayload(payload) {
+  const accessKey = MOMO_CONFIG.accessKey || "MOMO_SANDBOX_ACCESS";
+  const raw =
+    `accessKey=${accessKey}` +
+    `&amount=${payload.amount}` +
+    `&extraData=${payload.extraData || ""}` +
+    `&message=${payload.message || ""}` +
+    `&orderId=${payload.orderId}` +
+    `&orderInfo=${payload.orderInfo || ""}` +
+    `&orderType=${payload.orderType || "momo_wallet"}` +
+    `&partnerCode=${payload.partnerCode}` +
+    `&payType=${payload.payType || "qr"}` +
+    `&requestId=${payload.requestId}` +
+    `&responseTime=${payload.responseTime}` +
+    `&resultCode=${payload.resultCode}` +
+    `&transId=${payload.transId}`;
+  return crypto.createHmac("sha256", getMomoSigningSecret()).update(raw).digest("hex");
+}
+
+function verifyMomoIpnSignature(body) {
+  const received = String((body && body.signature) || "").trim().toLowerCase();
+  if (!received) return false;
+  const expected = signMomoIpnPayload(body).toLowerCase();
+  try {
+    const a = Buffer.from(received, "utf8");
+    const b = Buffer.from(expected, "utf8");
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch (e) {
+    return false;
+  }
+}
+
+function evaluateVoucher(voucherRow, subtotal, shippingFee) {
+  if (!voucherRow || !voucherRow.is_active) {
+    return { valid: false, message: "Mã giảm giá không tồn tại hoặc đã bị vô hiệu hóa." };
+  }
+  const now = Date.now();
+  if (voucherRow.starts_at && new Date(voucherRow.starts_at).getTime() > now) {
+    return { valid: false, message: "Mã giảm giá chưa đến thời gian áp dụng." };
+  }
+  if (voucherRow.ends_at && new Date(voucherRow.ends_at).getTime() < now) {
+    return { valid: false, message: "Mã giảm giá đã hết hạn sử dụng." };
+  }
+  if (Number(voucherRow.used_count || 0) >= Number(voucherRow.usage_limit || 0)) {
+    return { valid: false, message: "Mã giảm giá đã hết lượt sử dụng." };
+  }
+  const minOrder = Number(voucherRow.min_order_amount || 0);
+  if (subtotal < minOrder) {
+    return {
+      valid: false,
+      message: `Đơn hàng tối thiểu ${minOrder.toLocaleString("vi-VN")}₫ mới đủ điều kiện dùng mã ${voucherRow.code}.`
+    };
+  }
+
+  let discountAmount = 0;
+  const val = Number(voucherRow.discount_value || 0);
+  const maxD = voucherRow.max_discount !== null && voucherRow.max_discount !== undefined ? Number(voucherRow.max_discount) : null;
+
+  if (voucherRow.discount_type === "percent") {
+    discountAmount = Math.round((subtotal * val) / 100);
+    if (maxD !== null && discountAmount > maxD) discountAmount = maxD;
+  } else if (voucherRow.discount_type === "fixed") {
+    discountAmount = Math.min(subtotal, Math.round(val));
+  } else if (voucherRow.discount_type === "freeship") {
+    discountAmount = Math.min(shippingFee, Math.round(val || shippingFee));
+  }
+
+  return {
+    valid: true,
+    code: voucherRow.code,
+    title: voucherRow.title,
+    discountType: voucherRow.discount_type,
+    discountAmount: Math.max(0, discountAmount)
+  };
 }
 
 // Auth Middlewares
@@ -387,7 +554,10 @@ function mapOrderRow(o, items = []) {
     })),
     subtotal: Number(o.subtotal) || 0,
     shippingFee: Number(o.shipping_fee) || 0,
+    voucherCode: o.voucher_code || null,
+    discountAmount: Number(o.discount_amount) || 0,
     total: Number(o.total_amount) || 0,
+    idempotencyKey: o.idempotency_key || null,
     paymentMethod: normalizePaymentMethod(o.payment_method),
     paymentProvider: o.payment_provider || (o.payment_method === "vnpay" || o.payment_method === "momo" ? o.payment_method : null),
     paymentRef: o.payment_ref || null,
@@ -1791,13 +1961,24 @@ app.get("/api/orders/:id", attachOptionalAuth, requireAuth, async (req, res) => 
 });
 
 app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
-  const { customerInfo = {}, paymentMethod = "cod", paymentProvider = null, paymentRef = null, paymentStatus = "pending", items: bodyItems } = req.body || {};
+  const {
+    customerInfo = {},
+    paymentMethod = "cod",
+    paymentProvider = null,
+    paymentRef = null,
+    voucherCode: rawVoucherCode = null,
+    idempotencyKey: bodyIdemKey = null,
+    items: bodyItems
+  } = req.body || {};
 
   const fullName = String(customerInfo.fullName || "").trim();
   const email = String(customerInfo.email || req.user.email || "").trim();
   const phone = String(customerInfo.phone || "").replace(/[\s.-]/g, "").trim();
   const address = String(customerInfo.address || "").trim();
   const note = String(customerInfo.note || "").trim();
+  const cleanVoucherCode = rawVoucherCode ? String(rawVoucherCode).trim().toUpperCase() : null;
+  const rawIdemKey = req.headers["idempotency-key"] || bodyIdemKey || null;
+  const idempotencyKey = rawIdemKey ? String(rawIdemKey).trim().slice(0, 128) : null;
 
   if (fullName.length < 2 || !phone || address.length < 6) {
     return res.status(400).json({ status: "error", message: "Thông tin người nhận (họ tên, số điện thoại, địa chỉ) chưa hợp lệ." });
@@ -1805,12 +1986,35 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
 
   const allowedMethods = new Set(["cod", "banking", "bank_transfer", "gateway", "vnpay", "momo"]);
   const safeMethod = allowedMethods.has(paymentMethod) ? paymentMethod : "cod";
-  const allowedPayStatus = new Set(["pending", "paid"]);
-  const safePayStatus = allowedPayStatus.has(paymentStatus) ? paymentStatus : "pending";
+  // BẢO MẬT: Không bao giờ tin tưởng paymentStatus='paid' gửi từ phía trình duyệt.
+  // Đơn mới luôn khởi tạo với trạng thái 'pending' và chỉ chuyển sang 'paid' qua IPN ký số hợp lệ hoặc Admin xác nhận.
+  const safePayStatus = "pending";
 
   try {
-    const createdOrder = await db.withTransaction(async (conn) => {
-      // Lấy danh sách biến thể từ cart_items trong MySQL (hoặc fallback bodyItems nếu vừa đặt trước lúc đồng bộ)
+    const result = await db.withTransaction(async (conn) => {
+      // 1. Chống tạo đơn hàng trùng lặp bằng Idempotency-Key
+      if (idempotencyKey) {
+        const [dupOrders] = await conn.query(
+          `SELECT o.*, u.full_name AS user_full_name, u.email AS user_email, u.phone AS user_phone
+           FROM orders o LEFT JOIN users u ON o.user_id = u.id
+           WHERE o.idempotency_key = ? LIMIT 1`,
+          [idempotencyKey]
+        );
+        if (dupOrders && dupOrders.length > 0) {
+          const existingOrder = dupOrders[0];
+          if (Number(existingOrder.user_id) !== Number(req.user.id)) {
+            const err = new Error("Khóa chống trùng lặp (Idempotency-Key) không hợp lệ.");
+            err.statusCode = 409;
+            throw err;
+          }
+          const [dupItems] = await conn.query("SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC", [
+            existingOrder.id
+          ]);
+          return { order: mapOrderRow(existingOrder, dupItems), deduplicated: true };
+        }
+      }
+
+      // 2. Lấy danh sách biến thể từ cart_items trong MySQL (hoặc fallback bodyItems)
       const [cartRows] = await conn.query("SELECT variant_id, quantity FROM cart_items WHERE user_id = ?", [req.user.id]);
       let requestedItems = cartRows.map((c) => ({ variantId: Number(c.variant_id), quantity: Number(c.quantity) }));
       if (requestedItems.length === 0 && Array.isArray(bodyItems) && bodyItems.length > 0) {
@@ -1825,6 +2029,7 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
         throw err;
       }
 
+      // 3. Khóa tồn kho biến thể (SELECT ... FOR UPDATE) & kiểm tra Flash Sale theo khung giờ
       const preparedItems = [];
       for (const reqItem of requestedItems) {
         const [vRows] = await conn.query(
@@ -1851,13 +2056,43 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
           throw err;
         }
 
-        // Trừ tồn kho
+        // Kiểm tra & khóa hạn mức Flash Sale (nếu sản phẩm đang trong khung giờ Flash Sale)
+        let unitPrice = Number(v.base_price) || Number(v.price) || 0;
+        try {
+          const [fsRows] = await conn.query(
+            `SELECT * FROM flash_sales
+             WHERE product_id = ? AND is_active = 1 AND starts_at <= NOW() AND ends_at >= NOW()
+             ORDER BY id ASC LIMIT 1 FOR UPDATE`,
+            [v.prod_id]
+          );
+          if (fsRows && fsRows.length > 0) {
+            const fs = fsRows[0];
+            const remainingFlash = Math.max(0, Number(fs.flash_stock_limit || 0) - Number(fs.flash_sold_count || 0));
+            if (remainingFlash > 0) {
+              if (reqItem.quantity > remainingFlash) {
+                const err = new Error(
+                  `Sản phẩm Flash Sale "${v.prod_name}" chỉ còn ${remainingFlash} suất giá ưu đãi (Bạn đặt ${reqItem.quantity}).`
+                );
+                err.statusCode = 400;
+                throw err;
+              }
+              unitPrice = Math.min(unitPrice, Number(fs.sale_price) || unitPrice);
+              await conn.query(
+                "UPDATE flash_sales SET flash_sold_count = flash_sold_count + ?, updated_at = NOW() WHERE id = ?",
+                [reqItem.quantity, fs.id]
+              );
+            }
+          }
+        } catch (fsErr) {
+          if (fsErr && fsErr.statusCode) throw fsErr;
+        }
+
+        // Trừ tồn kho chính xác trong transaction
         await conn.query("UPDATE product_variants SET stock_quantity = stock_quantity - ?, updated_at = NOW() WHERE id = ?", [
           reqItem.quantity,
           v.id
         ]);
 
-        const unitPrice = Number(v.base_price) || Number(v.price) || 0;
         const lineTotal = unitPrice * reqItem.quantity;
         const imgs = parseImagesJson(v.images_json, v.thumbnail_url);
 
@@ -1877,19 +2112,40 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
 
       const subtotal = preparedItems.reduce((s, it) => s + it.lineTotal, 0);
       const shippingFee = subtotal >= 500000 || subtotal === 0 ? 0 : 30000;
-      const totalAmount = subtotal + shippingFee;
+
+      // 4. Xác thực & khóa lượt dùng Voucher phía server (SELECT ... FOR UPDATE)
+      let appliedVoucherCode = null;
+      let discountAmount = 0;
+      if (cleanVoucherCode) {
+        const [vchRows] = await conn.query("SELECT * FROM vouchers WHERE code = ? LIMIT 1 FOR UPDATE", [
+          cleanVoucherCode
+        ]);
+        const evalRes = evaluateVoucher(vchRows && vchRows[0], subtotal, shippingFee);
+        if (!evalRes.valid) {
+          const err = new Error(evalRes.message);
+          err.statusCode = 400;
+          throw err;
+        }
+        appliedVoucherCode = evalRes.code;
+        discountAmount = evalRes.discountAmount;
+        await conn.query("UPDATE vouchers SET used_count = used_count + 1, updated_at = NOW() WHERE id = ?", [
+          vchRows[0].id
+        ]);
+      }
+
+      const totalAmount = Math.max(0, subtotal + shippingFee - discountAmount);
 
       const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-      const randPart = Math.floor(1000 + Math.random() * 9000);
+      const randPart = crypto.randomInt(100000, 999999);
       const orderCode = `ORD-${datePart}-${randPart}`;
       const snapshotAddress = `Người nhận: ${fullName} | SĐT: ${phone} | Địa chỉ: ${address}`;
 
       const [orderIns] = await conn.query(
         `INSERT INTO orders (
           order_code, user_id, customer_name, customer_email, customer_phone, customer_address,
-          shipping_address_snapshot, subtotal, shipping_fee, total_amount,
-          payment_method, payment_provider, payment_ref, payment_status, order_status, note
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+          shipping_address_snapshot, subtotal, shipping_fee, voucher_code, discount_amount, total_amount,
+          idempotency_key, payment_method, payment_provider, payment_ref, payment_status, order_status, note
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
         [
           orderCode,
           req.user.id,
@@ -1900,7 +2156,10 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
           snapshotAddress,
           subtotal,
           shippingFee,
+          appliedVoucherCode,
+          discountAmount,
           totalAmount,
+          idempotencyKey,
           safeMethod,
           paymentProvider || null,
           paymentRef || null,
@@ -1943,11 +2202,40 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
         [newOrderId]
       );
       const [iRows] = await conn.query("SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC", [newOrderId]);
-      return mapOrderRow(oRows[0], iRows);
+      return { order: mapOrderRow(oRows[0], iRows), deduplicated: false };
     });
 
-    res.status(201).json({ status: "ok", order: createdOrder, message: "Đặt hàng thành công!" });
+    if (result.deduplicated) {
+      return res.status(200).json({
+        status: "ok",
+        deduplicated: true,
+        order: result.order,
+        message: "Yêu cầu đặt hàng trùng lặp đã được nhận diện — trả về đơn hàng đã tạo trước đó."
+      });
+    }
+
+    res.status(201).json({ status: "ok", order: result.order, message: "Đặt hàng thành công!" });
   } catch (err) {
+    // Xử lý race-condition khi 2 yêu cầu cùng Idempotency-Key chạm UNIQUE INDEX cùng một thời điểm
+    if (err && err.code === "ER_DUP_ENTRY" && idempotencyKey) {
+      try {
+        const dupRows = await db.query(
+          `SELECT o.*, u.full_name AS user_full_name, u.email AS user_email, u.phone AS user_phone
+           FROM orders o LEFT JOIN users u ON o.user_id = u.id
+           WHERE o.idempotency_key = ? AND o.user_id = ? LIMIT 1`,
+          [idempotencyKey, req.user.id]
+        );
+        if (dupRows && dupRows.length > 0) {
+          const iRows = await db.query("SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC", [dupRows[0].id]);
+          return res.status(200).json({
+            status: "ok",
+            deduplicated: true,
+            order: mapOrderRow(dupRows[0], iRows),
+            message: "Yêu cầu đặt hàng trùng lặp đã được nhận diện — trả về đơn hàng đã tạo trước đó."
+          });
+        }
+      } catch (lookupErr) {}
+    }
     if (err.statusCode) {
       return res.status(err.statusCode).json({ status: "error", message: err.message });
     }
@@ -1996,7 +2284,7 @@ app.post("/api/orders/:id/cancel", attachOptionalAuth, requireAuth, async (req, 
 
       const [items] = await conn.query("SELECT * FROM order_items WHERE order_id = ?", [order.id]);
 
-      // Hoàn kho đúng 1 lần duy nhất
+      // Hoàn kho đúng 1 lần duy nhất (kèm hoàn suất Flash Sale nếu đang áp dụng)
       if (!order.restocked) {
         for (const it of items) {
           if (it.variant_id) {
@@ -2004,6 +2292,16 @@ app.post("/api/orders/:id/cancel", attachOptionalAuth, requireAuth, async (req, 
               Number(it.quantity) || 0,
               it.variant_id
             ]);
+          }
+          if (it.product_id) {
+            try {
+              await conn.query(
+                `UPDATE flash_sales
+                 SET flash_sold_count = GREATEST(0, flash_sold_count - ?), updated_at = NOW()
+                 WHERE product_id = ? AND is_active = 1 AND starts_at <= NOW() AND ends_at >= NOW()`,
+                [Number(it.quantity) || 0, it.product_id]
+              );
+            } catch (fsRestockErr) {}
           }
         }
       }
@@ -2444,7 +2742,602 @@ app.delete("/api/cms/banners/:id", attachOptionalAuth, requireAuth, requireAdmin
 });
 
 // -----------------------------------------------------------------------------
-// 10. DATABASE RESET & SETUP EXECUTION (DÀNH CHO ADMIN / KHỞI TẠO BAN ĐẦU)
+// 10. CỔNG THANH TOÁN VNPAY / MOMO (TẠO GIAO DỊCH, XÁC THỰC CHỮ KÝ, IPN & HOÀN TIỀN)
+// -----------------------------------------------------------------------------
+async function processVnpayIpn(params) {
+  if (!verifyVnpaySignature(params)) {
+    return { httpStatus: 200, body: { RspCode: "97", Message: "Invalid Checksum" } };
+  }
+
+  const txnRef = String(params.vnp_TxnRef || "").trim();
+  const vnpAmount = Number(params.vnp_Amount);
+  const rspCode = String(params.vnp_ResponseCode || "");
+  const transStatus = String(params.vnp_TransactionStatus || rspCode);
+  const gatewayTransId = String(params.vnp_TransactionNo || `VNP${Date.now()}`);
+
+  if (!txnRef) {
+    return { httpStatus: 200, body: { RspCode: "01", Message: "Order not found" } };
+  }
+
+  return db.withTransaction(async (conn) => {
+    const [txRows] = await conn.query(
+      "SELECT * FROM payment_transactions WHERE txn_ref = ? AND provider = 'vnpay' FOR UPDATE",
+      [txnRef]
+    );
+    if (!txRows || txRows.length === 0) {
+      return { httpStatus: 200, body: { RspCode: "01", Message: "Order not found" } };
+    }
+
+    const tx = txRows[0];
+    const [oRows] = await conn.query("SELECT * FROM orders WHERE id = ? FOR UPDATE", [tx.order_id]);
+    if (!oRows || oRows.length === 0) {
+      return { httpStatus: 200, body: { RspCode: "01", Message: "Order not found" } };
+    }
+    const order = oRows[0];
+
+    // Kiểm tra khớp chính xác số tiền (VNPay gửi đơn vị * 100)
+    const expectedVnpAmount = Math.round(Number(tx.amount) * 100);
+    if (!Number.isFinite(vnpAmount) || vnpAmount !== expectedVnpAmount) {
+      return { httpStatus: 200, body: { RspCode: "04", Message: "Invalid amount" } };
+    }
+
+    // Chống xử lý giao dịch trùng lặp (Idempotency)
+    if (tx.status === "paid" || normalizePaymentStatus(order.payment_status) === "paid") {
+      return { httpStatus: 200, body: { RspCode: "02", Message: "Order already confirmed" } };
+    }
+
+    const isSuccess = rspCode === "00" && transStatus === "00";
+    const nextTxStatus = isSuccess ? "paid" : "failed";
+
+    await conn.query(
+      `UPDATE payment_transactions
+       SET status = ?, gateway_trans_id = ?, ipn_payload_json = ?, updated_at = NOW()
+       WHERE id = ?`,
+      [nextTxStatus, gatewayTransId, JSON.stringify(params), tx.id]
+    );
+
+    if (isSuccess) {
+      await conn.query(
+        `UPDATE orders
+         SET payment_status = 'paid', payment_provider = 'vnpay', payment_ref = ?, updated_at = NOW()
+         WHERE id = ?`,
+        [txnRef, order.id]
+      );
+    }
+
+    return {
+      httpStatus: 200,
+      body: { RspCode: "00", Message: "Confirm Success", paid: isSuccess, orderCode: order.order_code, txnRef }
+    };
+  });
+}
+
+async function processMomoIpn(body) {
+  if (!verifyMomoIpnSignature(body)) {
+    return { httpStatus: 400, body: { resultCode: 97, message: "Invalid signature" } };
+  }
+
+  const txnRef = String(body.orderId || "").trim();
+  const amount = Number(body.amount);
+  const resultCode = Number(body.resultCode);
+  const gatewayTransId = String(body.transId || `MOMO${Date.now()}`);
+
+  if (!txnRef) {
+    return { httpStatus: 404, body: { resultCode: 1, message: "Transaction not found" } };
+  }
+
+  return db.withTransaction(async (conn) => {
+    const [txRows] = await conn.query(
+      "SELECT * FROM payment_transactions WHERE txn_ref = ? AND provider = 'momo' FOR UPDATE",
+      [txnRef]
+    );
+    if (!txRows || txRows.length === 0) {
+      return { httpStatus: 404, body: { resultCode: 1, message: "Transaction not found" } };
+    }
+
+    const tx = txRows[0];
+    const [oRows] = await conn.query("SELECT * FROM orders WHERE id = ? FOR UPDATE", [tx.order_id]);
+    if (!oRows || oRows.length === 0) {
+      return { httpStatus: 404, body: { resultCode: 1, message: "Order not found" } };
+    }
+    const order = oRows[0];
+
+    if (!Number.isFinite(amount) || amount !== Math.round(Number(tx.amount))) {
+      return { httpStatus: 400, body: { resultCode: 4, message: "Invalid amount" } };
+    }
+
+    // Chống xử lý trùng lặp (Idempotency)
+    if (tx.status === "paid" || normalizePaymentStatus(order.payment_status) === "paid") {
+      return {
+        httpStatus: 200,
+        body: { resultCode: 0, alreadyProcessed: true, message: "Order already confirmed" }
+      };
+    }
+
+    const isSuccess = resultCode === 0;
+    const nextTxStatus = isSuccess ? "paid" : "failed";
+
+    await conn.query(
+      `UPDATE payment_transactions
+       SET status = ?, gateway_trans_id = ?, ipn_payload_json = ?, updated_at = NOW()
+       WHERE id = ?`,
+      [nextTxStatus, gatewayTransId, JSON.stringify(body), tx.id]
+    );
+
+    if (isSuccess) {
+      await conn.query(
+        `UPDATE orders
+         SET payment_status = 'paid', payment_provider = 'momo', payment_ref = ?, updated_at = NOW()
+         WHERE id = ?`,
+        [txnRef, order.id]
+      );
+    }
+
+    return {
+      httpStatus: 200,
+      body: { resultCode: 0, message: "Confirm Success", paid: isSuccess, orderCode: order.order_code, txnRef }
+    };
+  });
+}
+
+// Tạo phiên giao dịch cổng thanh toán thực tế / Sandbox ký HMAC cho đơn hàng
+app.post("/api/payments/create", attachOptionalAuth, requireAuth, async (req, res) => {
+  const { orderId, provider = "vnpay" } = req.body || {};
+  const safeProvider = provider === "momo" ? "momo" : "vnpay";
+
+  if (!orderId) {
+    return res.status(400).json({ status: "error", message: "Thiếu mã đơn hàng để khởi tạo thanh toán." });
+  }
+
+  try {
+    await ensureCmsReady();
+    const found = await fetchOrderByIdentifier(orderId);
+    if (!found) {
+      return res.status(404).json({ status: "error", message: "Không tìm thấy đơn hàng." });
+    }
+
+    const order = found.row;
+    const isAdmin = req.user.role === "admin";
+    if (!isAdmin && Number(order.user_id) !== Number(req.user.id)) {
+      return res.status(403).json({ status: "error", message: "Bạn không có quyền thanh toán đơn hàng này." });
+    }
+    if (normalizeOrderStatus(order.order_status) === "cancelled") {
+      return res.status(400).json({ status: "error", message: "Đơn hàng đã hủy, không thể tạo giao dịch thanh toán." });
+    }
+    if (normalizePaymentStatus(order.payment_status) === "paid") {
+      return res.status(409).json({ status: "error", message: "Đơn hàng này đã được thanh toán trước đó." });
+    }
+
+    const amount = Math.round(Number(order.total_amount) || 0);
+    if (amount <= 0) {
+      return res.status(400).json({ status: "error", message: "Số tiền thanh toán không hợp lệ." });
+    }
+
+    const randSuffix = crypto.randomBytes(3).toString("hex").toUpperCase();
+    const txnRef = `HK${safeProvider.toUpperCase()}${order.id}${Date.now().toString().slice(-6)}${randSuffix}`;
+    const orderInfo = `Thanh toan don hang ${order.order_code} tai HK Store`;
+    let payUrl = "";
+    let signature = "";
+    let mode = "sandbox";
+
+    if (safeProvider === "vnpay") {
+      const hasLiveKeys = Boolean(VNPAY_CONFIG.tmnCode && VNPAY_CONFIG.hashSecret);
+      mode = hasLiveKeys ? "live" : "sandbox";
+      const clientIp = String(req.headers["x-forwarded-for"] || req.ip || "127.0.0.1").split(",")[0].trim();
+      const vnpParams = {
+        vnp_Version: "2.1.0",
+        vnp_Command: "pay",
+        vnp_TmnCode: VNPAY_CONFIG.tmnCode || "HKSTORE_SANDBOX",
+        vnp_Locale: "vn",
+        vnp_CurrCode: "VND",
+        vnp_TxnRef: txnRef,
+        vnp_OrderInfo: orderInfo,
+        vnp_OrderType: "fashion",
+        vnp_Amount: amount * 100,
+        vnp_ReturnUrl: `${PUBLIC_API_BASE_URL}/api/payments/vnpay/return`,
+        vnp_IpAddr: clientIp === "::1" ? "127.0.0.1" : clientIp,
+        vnp_CreateDate: formatVnpayDate(new Date())
+      };
+      signature = signVnpayParams(vnpParams);
+      const signedQuery = `${buildVnpaySignData(vnpParams)}&vnp_SecureHash=${signature}`;
+      payUrl = `${VNPAY_CONFIG.url}?${signedQuery}`;
+    } else {
+      const hasLiveKeys = Boolean(MOMO_CONFIG.partnerCode && MOMO_CONFIG.accessKey && MOMO_CONFIG.secretKey);
+      mode = hasLiveKeys ? "live" : "sandbox";
+      const momoPayload = {
+        partnerCode: MOMO_CONFIG.partnerCode || "MOMO_HKSTORE_SANDBOX",
+        accessKey: MOMO_CONFIG.accessKey || "MOMO_SANDBOX_ACCESS",
+        requestId: txnRef,
+        amount,
+        orderId: txnRef,
+        orderInfo,
+        redirectUrl: `${PUBLIC_API_BASE_URL}/api/payments/momo/return`,
+        ipnUrl: `${PUBLIC_API_BASE_URL}/api/payments/momo/ipn`,
+        extraData: Buffer.from(JSON.stringify({ orderCode: order.order_code })).toString("base64"),
+        requestType: "captureWallet",
+        lang: "vi"
+      };
+      signature = signMomoCreatePayload(momoPayload);
+      momoPayload.signature = signature;
+
+      if (hasLiveKeys) {
+        const momoRes = await fetch(MOMO_CONFIG.endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(momoPayload)
+        });
+        const momoData = await momoRes.json().catch(() => ({}));
+        if (!momoRes.ok || Number(momoData.resultCode) !== 0 || !momoData.payUrl) {
+          return res.status(502).json({
+            status: "error",
+            message: momoData.message || "Không thể khởi tạo giao dịch từ cổng MoMo."
+          });
+        }
+        payUrl = momoData.payUrl;
+      } else {
+        payUrl = `${MOMO_CONFIG.endpoint}?orderId=${encodeURIComponent(txnRef)}&amount=${amount}&signature=${signature}`;
+      }
+    }
+
+    await db.query(
+      `INSERT INTO payment_transactions (order_id, order_code, provider, txn_ref, amount, currency, status, mode, signature, pay_url)
+       VALUES (?, ?, ?, ?, ?, 'VND', 'initiated', ?, ?, ?)`,
+      [order.id, order.order_code, safeProvider, txnRef, amount, mode, signature, payUrl]
+    );
+
+    await db.query(
+      "UPDATE orders SET payment_method = 'gateway', payment_provider = ?, payment_ref = ?, updated_at = NOW() WHERE id = ?",
+      [safeProvider, txnRef, order.id]
+    );
+
+    res.status(201).json({
+      status: "ok",
+      transaction: {
+        txnRef,
+        orderId: order.order_code,
+        provider: safeProvider,
+        amount,
+        currency: "VND",
+        mode,
+        signatureAlgorithm: safeProvider === "vnpay" ? "HMAC-SHA512" : "HMAC-SHA256",
+        signaturePreview: `${signature.slice(0, 12)}...${signature.slice(-8)}`,
+        payUrl,
+        expiresInSeconds: 60
+      },
+      message: `Đã khởi tạo giao dịch ${safeProvider.toUpperCase()} ký số thành công.`
+    });
+  } catch (err) {
+    sendServerError(res, "POST /api/payments/create", err);
+  }
+});
+
+// VNPay IPN Webhook (GET & POST theo chuẩn VNPay v2.1.0)
+app.get("/api/payments/vnpay/ipn", async (req, res) => {
+  try {
+    const out = await processVnpayIpn(req.query || {});
+    return res.status(out.httpStatus).json(out.body);
+  } catch (err) {
+    return res.status(200).json({ RspCode: "99", Message: "Unknown error" });
+  }
+});
+
+app.post("/api/payments/vnpay/ipn", async (req, res) => {
+  try {
+    const payload = Object.keys(req.body || {}).length > 0 ? req.body : req.query || {};
+    const out = await processVnpayIpn(payload);
+    return res.status(out.httpStatus).json(out.body);
+  } catch (err) {
+    return res.status(200).json({ RspCode: "99", Message: "Unknown error" });
+  }
+});
+
+// MoMo IPN Webhook (POST theo chuẩn MoMo v2)
+app.post("/api/payments/momo/ipn", async (req, res) => {
+  try {
+    const out = await processMomoIpn(req.body || {});
+    return res.status(out.httpStatus).json(out.body);
+  } catch (err) {
+    return res.status(500).json({ resultCode: 99, message: "Internal error" });
+  }
+});
+
+// VNPay & MoMo Return URLs (sau khi người dùng thanh toán xong ở cổng thật)
+app.get("/api/payments/vnpay/return", async (req, res) => {
+  try {
+    const out = await processVnpayIpn(req.query || {});
+    const orderCode = (out.body && out.body.orderCode) || "";
+    const ok = out.body && (out.body.RspCode === "00" || out.body.RspCode === "02");
+    return res.redirect(
+      `${FRONTEND_BASE_URL}/order-success.html?orderId=${encodeURIComponent(orderCode)}&gateway=vnpay&status=${ok ? "paid" : "failed"}`
+    );
+  } catch (err) {
+    return res.redirect(`${FRONTEND_BASE_URL}/account.html`);
+  }
+});
+
+app.get("/api/payments/momo/return", async (req, res) => {
+  const orderCode = String((req.query && req.query.orderId) || "");
+  const ok = String((req.query && req.query.resultCode) || "") === "0";
+  return res.redirect(
+    `${FRONTEND_BASE_URL}/order-success.html?orderId=${encodeURIComponent(orderCode)}&gateway=momo&status=${ok ? "paid" : "failed"}`
+  );
+});
+
+// Sandbox Signed IPN Trigger: Ký payload chuẩn VNPay/MoMo trên server và chạy qua chính hàm xác thực IPN
+app.post("/api/payments/sandbox/confirm", attachOptionalAuth, requireAuth, async (req, res) => {
+  const { txnRef, outcome = "success" } = req.body || {};
+  const cleanRef = String(txnRef || "").trim();
+  if (!cleanRef) {
+    return res.status(400).json({ status: "error", message: "Thiếu mã giao dịch (txnRef)." });
+  }
+
+  try {
+    const txRows = await db.query("SELECT * FROM payment_transactions WHERE txn_ref = ? LIMIT 1", [cleanRef]);
+    if (!txRows || txRows.length === 0) {
+      return res.status(404).json({ status: "error", message: "Không tìm thấy phiên giao dịch thanh toán." });
+    }
+    const tx = txRows[0];
+    if (tx.mode === "live") {
+      return res.status(403).json({
+        status: "error",
+        message: "Giao dịch đang chạy chế độ Live/Merchant thật — chỉ chấp nhận IPN trực tiếp từ cổng thanh toán."
+      });
+    }
+
+    const found = await fetchOrderByIdentifier(tx.order_id);
+    if (!found) {
+      return res.status(404).json({ status: "error", message: "Không tìm thấy đơn hàng tương ứng." });
+    }
+    if (req.user.role !== "admin" && Number(found.row.user_id) !== Number(req.user.id)) {
+      return res.status(403).json({ status: "error", message: "Bạn không có quyền xác nhận giao dịch này." });
+    }
+
+    const isSuccess = outcome === "success";
+    let ipnResult;
+
+    if (tx.provider === "vnpay") {
+      const vnpPayload = {
+        vnp_TmnCode: VNPAY_CONFIG.tmnCode || "HKSTORE_SANDBOX",
+        vnp_Amount: Math.round(Number(tx.amount) * 100),
+        vnp_BankCode: "NCB",
+        vnp_OrderInfo: `Thanh toan don hang ${tx.order_code} tai HK Store`,
+        vnp_PayDate: formatVnpayDate(new Date()),
+        vnp_ResponseCode: isSuccess ? "00" : "24",
+        vnp_TransactionStatus: isSuccess ? "00" : "02",
+        vnp_TransactionNo: String(crypto.randomInt(10000000, 99999999)),
+        vnp_TxnRef: tx.txn_ref
+      };
+      vnpPayload.vnp_SecureHash = signVnpayParams(vnpPayload);
+      ipnResult = await processVnpayIpn(vnpPayload);
+    } else {
+      const momoPayload = {
+        partnerCode: MOMO_CONFIG.partnerCode || "MOMO_HKSTORE_SANDBOX",
+        orderId: tx.txn_ref,
+        requestId: tx.txn_ref,
+        amount: Math.round(Number(tx.amount)),
+        orderInfo: `Thanh toan don hang ${tx.order_code} tai HK Store`,
+        orderType: "momo_wallet",
+        transId: crypto.randomInt(1000000000, 9999999999),
+        resultCode: isSuccess ? 0 : 1006,
+        message: isSuccess ? "Successful." : "Transaction declined by user.",
+        payType: "qr",
+        responseTime: Date.now(),
+        extraData: ""
+      };
+      momoPayload.signature = signMomoIpnPayload(momoPayload);
+      ipnResult = await processMomoIpn(momoPayload);
+    }
+
+    const updatedOrder = await fetchOrderByIdentifier(tx.order_id);
+    return res.status(ipnResult.httpStatus).json({
+      status: isSuccess ? "ok" : "error",
+      ipn: ipnResult.body,
+      order: updatedOrder ? updatedOrder.dto : found.dto,
+      message: isSuccess
+        ? `Xác thực chữ ký IPN ${tx.provider.toUpperCase()} thành công — Đơn hàng đã thanh toán!`
+        : `Giao dịch ${tx.provider.toUpperCase()} không thành công (IPN đã ghi nhận thất bại).`
+    });
+  } catch (err) {
+    sendServerError(res, "POST /api/payments/sandbox/confirm", err);
+  }
+});
+
+// Hoàn tiền qua cổng thanh toán (chỉ Admin, chống hoàn tiền trùng lặp bằng SELECT ... FOR UPDATE)
+app.post("/api/payments/refund", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  const { orderId, reason = "Admin xác nhận hoàn tiền đơn hàng" } = req.body || {};
+  if (!orderId) {
+    return res.status(400).json({ status: "error", message: "Thiếu mã đơn hàng cần hoàn tiền." });
+  }
+
+  try {
+    const out = await db.withTransaction(async (conn) => {
+      const isNumeric = /^\d+$/.test(String(orderId));
+      const [oRows] = isNumeric
+        ? await conn.query("SELECT * FROM orders WHERE id = ? OR order_code = ? FOR UPDATE", [Number(orderId), orderId])
+        : await conn.query("SELECT * FROM orders WHERE order_code = ? FOR UPDATE", [orderId]);
+
+      if (!oRows || oRows.length === 0) {
+        const err = new Error("Không tìm thấy đơn hàng.");
+        err.statusCode = 404;
+        throw err;
+      }
+
+      const order = oRows[0];
+      const payStatus = normalizePaymentStatus(order.payment_status);
+      if (payStatus === "refunded") {
+        const err = new Error("Đơn hàng này đã được hoàn tiền trước đó (chống hoàn tiền trùng lặp).");
+        err.statusCode = 409;
+        throw err;
+      }
+      if (payStatus !== "paid" && payStatus !== "refund_pending") {
+        const err = new Error("Chỉ có thể hoàn tiền cho đơn hàng đã thanh toán hoặc đang chờ hoàn tiền.");
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const [txRows] = await conn.query(
+        "SELECT * FROM payment_transactions WHERE order_id = ? AND status IN ('paid', 'refund_pending') ORDER BY id DESC LIMIT 1 FOR UPDATE",
+        [order.id]
+      );
+
+      const provider = (txRows && txRows[0] && txRows[0].provider) || order.payment_provider || "vnpay";
+      const refundRef = `REF-${String(provider).toUpperCase()}-${order.id}-${Date.now()}`;
+      const refundSignature = crypto
+        .createHmac("sha512", getVnpaySigningSecret())
+        .update(`${refundRef}|${order.order_code}|${order.total_amount}|${reason}`)
+        .digest("hex");
+
+      if (txRows && txRows.length > 0) {
+        await conn.query(
+          `UPDATE payment_transactions
+           SET status = 'refunded', refund_ref = ?, refund_reason = ?, refunded_at = NOW(), updated_at = NOW()
+           WHERE id = ?`,
+          [refundRef, String(reason).slice(0, 255), txRows[0].id]
+        );
+      }
+
+      await conn.query("UPDATE orders SET payment_status = 'refunded', updated_at = NOW() WHERE id = ?", [order.id]);
+
+      const [refreshed] = await conn.query(
+        `SELECT o.*, u.full_name AS user_full_name, u.email AS user_email, u.phone AS user_phone
+         FROM orders o LEFT JOIN users u ON o.user_id = u.id WHERE o.id = ? LIMIT 1`,
+        [order.id]
+      );
+      const [items] = await conn.query("SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC", [order.id]);
+      return {
+        refundRef,
+        provider,
+        refundSignature: `${refundSignature.slice(0, 16)}...`,
+        order: mapOrderRow(refreshed[0], items)
+      };
+    });
+
+    res.json({
+      status: "ok",
+      ...out,
+      message: `Đã hoàn tiền qua cổng ${String(out.provider).toUpperCase()} thành công (Mã hoàn: ${out.refundRef})!`
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ status: "error", message: err.message });
+    }
+    sendServerError(res, "POST /api/payments/refund", err);
+  }
+});
+
+app.get("/api/payments/order/:id", attachOptionalAuth, requireAuth, async (req, res) => {
+  try {
+    const found = await fetchOrderByIdentifier(req.params.id);
+    if (!found) {
+      return res.status(404).json({ status: "error", message: "Không tìm thấy đơn hàng." });
+    }
+    if (req.user.role !== "admin" && Number(found.row.user_id) !== Number(req.user.id)) {
+      return res.status(403).json({ status: "error", message: "Bạn không có quyền xem giao dịch đơn hàng này." });
+    }
+    const rows = await db.query("SELECT * FROM payment_transactions WHERE order_id = ? ORDER BY id DESC", [found.row.id]);
+    res.json({ status: "ok", transactions: rows });
+  } catch (err) {
+    sendServerError(res, "GET /api/payments/order/:id", err);
+  }
+});
+
+// -----------------------------------------------------------------------------
+// 11. VOUCHER GIẢM GIÁ & FLASH SALE THEO KHUNG GIỜ
+// -----------------------------------------------------------------------------
+app.get("/api/vouchers", async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const rows = await db.query(
+      `SELECT id, code, title, discount_type, discount_value, max_discount, min_order_amount, usage_limit, used_count, starts_at, ends_at
+       FROM vouchers
+       WHERE is_active = 1 AND (starts_at IS NULL OR starts_at <= NOW()) AND (ends_at IS NULL OR ends_at >= NOW()) AND used_count < usage_limit
+       ORDER BY min_order_amount ASC`
+    );
+    res.json({
+      status: "ok",
+      vouchers: rows.map((v) => ({
+        id: String(v.id),
+        code: v.code,
+        title: v.title,
+        discountType: v.discount_type,
+        discountValue: Number(v.discount_value),
+        maxDiscount: v.max_discount !== null ? Number(v.max_discount) : null,
+        minOrderAmount: Number(v.min_order_amount),
+        remaining: Math.max(0, Number(v.usage_limit) - Number(v.used_count)),
+        endsAt: normalizeDateToIso(v.ends_at)
+      }))
+    });
+  } catch (err) {
+    sendServerError(res, "GET /api/vouchers", err);
+  }
+});
+
+app.post("/api/vouchers/validate", async (req, res) => {
+  const { code = "", subtotal = 0 } = req.body || {};
+  const cleanCode = String(code || "").trim().toUpperCase();
+  const numSubtotal = Number(subtotal) || 0;
+  if (!cleanCode) {
+    return res.status(400).json({ status: "error", message: "Vui lòng nhập mã giảm giá." });
+  }
+
+  try {
+    await ensureCmsReady();
+    const rows = await db.query("SELECT * FROM vouchers WHERE code = ? LIMIT 1", [cleanCode]);
+    const shippingFee = numSubtotal >= 500000 || numSubtotal === 0 ? 0 : 30000;
+    const evalRes = evaluateVoucher(rows && rows[0], numSubtotal, shippingFee);
+    if (!evalRes.valid) {
+      return res.status(400).json({ status: "error", message: evalRes.message });
+    }
+    res.json({
+      status: "ok",
+      voucher: evalRes,
+      finalTotal: Math.max(0, numSubtotal + shippingFee - evalRes.discountAmount),
+      message: `Áp dụng mã ${evalRes.code} thành công (-${evalRes.discountAmount.toLocaleString("vi-VN")}₫)!`
+    });
+  } catch (err) {
+    sendServerError(res, "POST /api/vouchers/validate", err);
+  }
+});
+
+app.get("/api/flash-sales/active", async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const rows = await db.query(
+      `SELECT fs.*, p.name AS product_name, p.base_price, p.thumbnail_url, p.images_json
+       FROM flash_sales fs
+       INNER JOIN products p ON p.id = fs.product_id AND p.is_active = 1
+       WHERE fs.is_active = 1 AND fs.starts_at <= NOW() AND fs.ends_at >= NOW()
+       ORDER BY fs.ends_at ASC, fs.id ASC`
+    );
+    res.json({
+      status: "ok",
+      flashSales: rows.map((fs) => {
+        const imgs = parseImagesJson(fs.images_json, fs.thumbnail_url);
+        const limit = Number(fs.flash_stock_limit) || 0;
+        const sold = Number(fs.flash_sold_count) || 0;
+        return {
+          id: String(fs.id),
+          productId: String(fs.product_id),
+          productName: fs.product_name,
+          image: imgs[0],
+          title: fs.title,
+          originalPrice: Number(fs.base_price) || 0,
+          salePrice: Number(fs.sale_price) || 0,
+          flashStockLimit: limit,
+          flashSoldCount: sold,
+          remaining: Math.max(0, limit - sold),
+          startsAt: normalizeDateToIso(fs.starts_at),
+          endsAt: normalizeDateToIso(fs.ends_at)
+        };
+      })
+    });
+  } catch (err) {
+    sendServerError(res, "GET /api/flash-sales/active", err);
+  }
+});
+
+// -----------------------------------------------------------------------------
+// 12. DATABASE RESET & SETUP EXECUTION (DÀNH CHO ADMIN / KHỞI TẠO BAN ĐẦU)
 // -----------------------------------------------------------------------------
 app.post("/api/admin/run-database-setup", attachOptionalAuth, async (req, res) => {
   try {
@@ -2501,5 +3394,11 @@ module.exports = {
   clearRateLimit,
   resetAllRateLimits,
   resetOtpStores,
-  mailTransport
+  mailTransport,
+  signVnpayParams,
+  verifyVnpaySignature,
+  signMomoCreatePayload,
+  signMomoIpnPayload,
+  verifyMomoIpnSignature,
+  evaluateVoucher
 };

@@ -196,8 +196,15 @@ window.HKStore = window.HKStore || {};
       };
     },
 
-    // Tạo đơn hàng trực tiếp trong MySQL Transaction (trừ tồn kho + tạo snapshot + xóa cart_items)
-    createOrderAsync: async function ({ customerInfo, paymentMethod, paymentProvider = null, paymentRef = null, paymentStatus = "pending" }) {
+    // Tạo đơn hàng trực tiếp trong MySQL Transaction (trừ tồn kho + Idempotency-Key + Voucher + Flash Sale)
+    createOrderAsync: async function ({
+      customerInfo,
+      paymentMethod,
+      paymentProvider = null,
+      paymentRef = null,
+      voucherCode = null,
+      idempotencyKey = null
+    }) {
       const currentUser = HK.Auth.getCurrentUser();
       if (!currentUser) {
         return { success: false, message: "Bạn cần đăng nhập để hoàn tất đặt hàng." };
@@ -209,27 +216,32 @@ window.HKStore = window.HKStore || {};
       }
 
       if (HK.MySQL) {
-        const res = await HK.MySQL.createOrder({
-          customerInfo,
-          paymentMethod,
-          paymentProvider,
-          paymentRef,
-          paymentStatus,
-          items: summary.items.map((it) => ({
-            productId: it.productId,
-            variantId: it.variantId,
-            quantity: it.quantity
-          }))
-        });
+        const res = await HK.MySQL.createOrder(
+          {
+            customerInfo,
+            paymentMethod,
+            paymentProvider,
+            paymentRef,
+            voucherCode: voucherCode || null,
+            idempotencyKey: idempotencyKey || null,
+            items: summary.items.map((it) => ({
+              productId: it.productId,
+              variantId: it.variantId,
+              quantity: it.quantity
+            }))
+          },
+          idempotencyKey
+        );
 
         if (!res.networkError) {
           if (res.ok && res.data && res.data.status === "ok" && res.data.order) {
             await HK.MySQL.hydrate(true);
-            if (HK.EmailService && typeof HK.EmailService.sendOrderConfirmationEmail === "function") {
+            if (!res.data.deduplicated && HK.EmailService && typeof HK.EmailService.sendOrderConfirmationEmail === "function") {
               HK.EmailService.sendOrderConfirmationEmail(res.data.order).catch(() => {});
             }
             return {
               success: true,
+              deduplicated: Boolean(res.data.deduplicated),
               order: res.data.order,
               message: res.data.message || "Đặt hàng thành công!"
             };
@@ -607,8 +619,30 @@ window.HKStore = window.HKStore || {};
       return Orders.updatePaymentStatus(orderId, "refunded");
     },
 
-    confirmRefundAsync: async function (orderId) {
-      return Orders.updatePaymentStatusAsync(orderId, "refunded");
+    confirmRefundAsync: async function (orderId, reason = "Admin xác nhận hoàn tiền qua cổng thanh toán") {
+      if (HK.MySQL && typeof HK.MySQL.refundOrderPayment === "function") {
+        const res = await HK.MySQL.refundOrderPayment(orderId, reason);
+        if (!res.networkError) {
+          if (res.ok && res.data && res.data.status === "ok") {
+            await HK.MySQL.hydrate(true);
+            return {
+              success: true,
+              order: res.data.order,
+              refundRef: res.data.refundRef,
+              message: res.data.message || "Đã hoàn tiền thành công!"
+            };
+          }
+          return {
+            success: false,
+            message: (res.data && res.data.message) || "Không thể xử lý hoàn tiền lúc này."
+          };
+        }
+      }
+      return {
+        success: false,
+        networkError: true,
+        message: "Không thể kết nối máy chủ Backend MySQL để thực hiện hoàn tiền."
+      };
     },
 
     // Tính toán số liệu thống kê Dashboard Admin theo thời gian thực

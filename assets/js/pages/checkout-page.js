@@ -1,6 +1,8 @@
 /**
  * HK STORE - STREETWEAR MINIMALIST
  * Logic Trang Đặt hàng & Thanh toán (Checkout Page)
+ * Hỗ trợ: Idempotency-Key chống tạo đơn trùng, Voucher giảm giá, Flash Sale,
+ * và Cổng thanh toán VNPay (HMAC-SHA512) / MoMo (HMAC-SHA256) qua IPN phía Server.
  */
 (function () {
   "use strict";
@@ -11,25 +13,20 @@
   const Orders = HKStore.Orders;
   const UI = HKStore.UI;
 
-  // =========================================================================
-  // CẤU HÌNH CỔNG THANH TOÁN QR VNPAY / MOMO (CÓ THỂ ĐỔI ẢNH QR TẠI ĐÂY)
-  // Hỗ trợ mọi định dạng ảnh (.png, .jpg, .webp, .svg). Cũng có thể đổi trực
-  // tiếp trên thuộc tính data-qr-vnpay / data-qr-momo trong file checkout.html
-  // =========================================================================
   const QR_PAYMENT_CONFIG = {
-    refreshSeconds: 60, // Bắt buộc làm mới mã QR sau mỗi 60 giây
+    refreshSeconds: 60,
     providers: {
       vnpay: {
         id: "vnpay",
         shortName: "VNPAY-QR",
-        title: "Cổng thanh toán VNPAY-QR",
+        title: "Cổng thanh toán VNPAY-QR (HMAC-SHA512)",
         qrImage: "assets/images/VNPAY.jpg",
         instruction: "Mở ứng dụng Ngân hàng (Mobile Banking) hoặc Ví VNPAY, chọn Quét mã QR để thanh toán."
       },
       momo: {
         id: "momo",
         shortName: "Ví MoMo",
-        title: "Cổng thanh toán Ví điện tử MoMo",
+        title: "Cổng thanh toán Ví điện tử MoMo (HMAC-SHA256)",
         qrImage: "assets/images/MOMO.jpg",
         instruction: "Mở ứng dụng MoMo trên điện thoại, chọn Quét mã để hoàn tất thanh toán."
       }
@@ -37,34 +34,114 @@
   };
 
   let isSubmitting = false;
+  let currentSummary = null;
+  let appliedVoucher = null; // { code, title, discountAmount }
+  let activeFlashSaleMap = {}; // productId -> flashSale
+  let checkoutIdempotencyKey = `HK-IDEM-${Date.now()}-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
 
   async function initCheckoutPage() {
     if (HKStore.MySQL && HKStore.MySQL.ready) {
       await HKStore.MySQL.ready;
     }
-    // 1. Kiểm tra đăng nhập (Bảo vệ luồng thanh toán)
     if (!Auth.requireAuth("checkout.html")) {
       return;
     }
 
     UI.initCommonUI();
 
-    // 2. Kiểm tra giỏ hàng
     const currentUser = Auth.getCurrentUser();
     const summary = Cart.getCartSummary(currentUser.id);
-
     if (!summary.items || summary.items.length === 0) {
       window.location.href = "cart.html";
       return;
     }
 
-    renderOrderSummary(summary);
+    currentSummary = summary;
+    renderOrderSummary(currentSummary);
     populateUserInfo(currentUser);
     setupPaymentMethodTabs();
+    setupVoucherSection();
     setupFormSubmission();
+
+    // Tải Flash Sale đang diễn ra & danh sách Voucher công khai từ Backend
+    loadPromotionsFromServer();
   }
 
-  // Điền thông tin cá nhân của user đang đăng nhập
+  async function loadPromotionsFromServer() {
+    if (!HKStore.MySQL) return;
+
+    try {
+      if (typeof HKStore.MySQL.fetchActiveFlashSales === "function") {
+        const fsRes = await HKStore.MySQL.fetchActiveFlashSales();
+        if (fsRes && fsRes.ok && Array.isArray(fsRes.data.flashSales)) {
+          activeFlashSaleMap = {};
+          fsRes.data.flashSales.forEach((fs) => {
+            if (fs.remaining > 0) activeFlashSaleMap[String(fs.productId)] = fs;
+          });
+          if (currentSummary) renderOrderSummary(currentSummary);
+        }
+      }
+    } catch (e) {}
+
+    try {
+      if (typeof HKStore.MySQL.fetchVouchers === "function") {
+        const vRes = await HKStore.MySQL.fetchVouchers();
+        if (vRes && vRes.ok && Array.isArray(vRes.data.vouchers)) {
+          renderVoucherChips(vRes.data.vouchers);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function renderVoucherChips(vouchers) {
+    const chipsEl = document.getElementById("checkout-voucher-chips");
+    if (!chipsEl || !Array.isArray(vouchers) || vouchers.length === 0) return;
+
+    chipsEl.innerHTML = vouchers
+      .map(
+        (v) => `
+        <button
+          type="button"
+          class="copy-chip-btn js-pick-voucher"
+          data-code="${Storage.escapeHTML(v.code)}"
+          title="${Storage.escapeHTML(v.title)}"
+          style="font-size: 0.72rem; padding: 3px 8px;"
+        >
+          ${Storage.escapeHTML(v.code)}
+        </button>`
+      )
+      .join("");
+
+    chipsEl.querySelectorAll(".js-pick-voucher").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById("checkout-voucher-input");
+        if (input) {
+          input.value = btn.getAttribute("data-code") || "";
+          applyVoucherCode();
+        }
+      });
+    });
+  }
+
+  function computeEffectiveSummary(summary) {
+    const items = (summary.items || []).map((item) => {
+      const fs = activeFlashSaleMap[String(item.productId)];
+      const unitPrice = fs && fs.salePrice < item.price ? fs.salePrice : item.price;
+      return {
+        ...item,
+        isFlashSale: Boolean(fs && fs.salePrice < item.price),
+        originalUnitPrice: item.price,
+        effectivePrice: unitPrice,
+        effectiveLineTotal: unitPrice * item.quantity
+      };
+    });
+    const subtotal = items.reduce((s, it) => s + it.effectiveLineTotal, 0);
+    const shippingFee = subtotal >= 500000 || subtotal === 0 ? 0 : 30000;
+    const discountAmount = appliedVoucher ? Math.min(subtotal + shippingFee, Number(appliedVoucher.discountAmount) || 0) : 0;
+    const total = Math.max(0, subtotal + shippingFee - discountAmount);
+    return { items, subtotal, shippingFee, discountAmount, total };
+  }
+
   function populateUserInfo(user) {
     const nameInput = document.getElementById("checkout-name");
     const emailInput = document.getElementById("checkout-email");
@@ -74,50 +151,123 @@
     if (nameInput) nameInput.value = user.fullName || "";
     if (emailInput) {
       emailInput.value = user.email || "";
-      emailInput.readOnly = true; // Email cố định theo tài khoản
+      emailInput.readOnly = true;
     }
     if (phoneInput) phoneInput.value = user.phone || "";
     if (addressInput) addressInput.value = user.address || "";
   }
 
-  // Vẽ danh sách tóm tắt đơn hàng bên cột phải
   function renderOrderSummary(summary) {
+    const eff = computeEffectiveSummary(summary);
     const itemsList = document.getElementById("checkout-items-list");
     const subtotalEl = document.getElementById("checkout-subtotal");
     const shippingEl = document.getElementById("checkout-shipping");
+    const discountRowEl = document.getElementById("checkout-discount-row");
+    const discountLabelEl = document.getElementById("checkout-voucher-label");
+    const discountEl = document.getElementById("checkout-discount");
     const totalEl = document.getElementById("checkout-total");
 
     if (itemsList) {
-      itemsList.innerHTML = summary.items
+      itemsList.innerHTML = eff.items
         .map(
           (item) => `
         <div style="display: flex; gap: 12px; margin-bottom: 12px; align-items: center;">
-          <img src="${item.image}" alt="${Storage.escapeHTML(item.name)}" style="width: 50px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px;" onerror="this.src='assets/images/error-404.svg'" />
+          <img src="${item.image}" alt="${Storage.escapeHTML(item.name)}" style="width: 50px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px;" onerror="this.onerror=null;this.src='assets/images/error-404.svg'" />
           <div style="flex-grow: 1; font-size: 0.85rem;">
             <strong>${Storage.escapeHTML(item.name)}</strong>
+            ${item.isFlashSale ? '<span class="badge badge-hot" style="margin-left: 4px; font-size: 0.62rem;">FLASH SALE</span>' : ""}
             <div class="text-muted"><small>${Storage.escapeHTML(item.size)} / ${Storage.escapeHTML(item.colorName)} × ${item.quantity}</small></div>
           </div>
-          <div style="font-weight: 700; font-size: 0.9rem;">${Storage.formatCurrency(item.lineTotal)}</div>
+          <div style="text-align: right;">
+            <div style="font-weight: 700; font-size: 0.9rem;">${Storage.formatCurrency(item.effectiveLineTotal)}</div>
+            ${
+              item.isFlashSale
+                ? `<div class="text-muted" style="font-size: 0.72rem; text-decoration: line-through;">${Storage.formatCurrency(item.originalUnitPrice * item.quantity)}</div>`
+                : ""
+            }
+          </div>
         </div>
       `
         )
         .join("");
     }
 
-    if (subtotalEl) subtotalEl.textContent = Storage.formatCurrency(summary.subtotal);
+    if (subtotalEl) subtotalEl.textContent = Storage.formatCurrency(eff.subtotal);
     if (shippingEl) {
-      shippingEl.textContent = summary.shippingFee === 0 ? "MIỄN PHÍ" : Storage.formatCurrency(summary.shippingFee);
+      shippingEl.textContent = eff.shippingFee === 0 ? "MIỄN PHÍ" : Storage.formatCurrency(eff.shippingFee);
     }
-    if (totalEl) totalEl.textContent = Storage.formatCurrency(summary.total);
+    if (discountRowEl && discountEl) {
+      if (appliedVoucher && eff.discountAmount > 0) {
+        discountRowEl.style.display = "flex";
+        if (discountLabelEl) discountLabelEl.textContent = appliedVoucher.code;
+        discountEl.textContent = `-${Storage.formatCurrency(eff.discountAmount)}`;
+      } else {
+        discountRowEl.style.display = "none";
+      }
+    }
+    if (totalEl) totalEl.textContent = Storage.formatCurrency(eff.total);
   }
 
-  // Chuyển đổi phương thức thanh toán & cổng con VNPAY / MoMo
+  function setupVoucherSection() {
+    const applyBtn = document.getElementById("btn-apply-voucher");
+    const input = document.getElementById("checkout-voucher-input");
+    if (applyBtn) {
+      applyBtn.addEventListener("click", applyVoucherCode);
+    }
+    if (input) {
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyVoucherCode();
+        }
+      });
+    }
+  }
+
+  async function applyVoucherCode() {
+    const input = document.getElementById("checkout-voucher-input");
+    const statusEl = document.getElementById("checkout-voucher-status");
+    const code = input ? input.value.trim().toUpperCase() : "";
+
+    if (!code) {
+      appliedVoucher = null;
+      if (statusEl) statusEl.textContent = "";
+      if (currentSummary) renderOrderSummary(currentSummary);
+      return;
+    }
+
+    if (!HKStore.MySQL || typeof HKStore.MySQL.validateVoucher !== "function") {
+      UI.showToast("Không thể kết nối Backend để kiểm tra mã giảm giá.", "error");
+      return;
+    }
+
+    const eff = computeEffectiveSummary(currentSummary);
+    const res = await HKStore.MySQL.validateVoucher(code, eff.subtotal);
+    if (res && !res.networkError && res.ok && res.data && res.data.voucher) {
+      appliedVoucher = res.data.voucher;
+      if (statusEl) {
+        statusEl.style.color = "#166534";
+        statusEl.textContent = `✓ ${res.data.message}`;
+      }
+      UI.showToast(res.data.message, "success");
+      renderOrderSummary(currentSummary);
+    } else {
+      appliedVoucher = null;
+      const errMsg = (res && res.data && res.data.message) || "Mã giảm giá không hợp lệ.";
+      if (statusEl) {
+        statusEl.style.color = "#b91c1c";
+        statusEl.textContent = errMsg;
+      }
+      UI.showToast(errMsg, "error");
+      renderOrderSummary(currentSummary);
+    }
+  }
+
   function setupPaymentMethodTabs() {
     const cards = document.querySelectorAll(".payment-option-card");
     const bankingInfo = document.getElementById("banking-demo-info");
     const gatewayProviderBox = document.getElementById("gateway-provider-box");
 
-    // Đồng bộ đường dẫn ảnh QR nếu người dùng chỉnh sửa trên checkout.html
     if (gatewayProviderBox) {
       const customVnpayQr = gatewayProviderBox.getAttribute("data-qr-vnpay");
       const customMomoQr = gatewayProviderBox.getAttribute("data-qr-momo");
@@ -144,22 +294,17 @@
         const radio = card.querySelector('input[type="radio"]');
         if (radio) radio.checked = true;
 
-        if (bankingInfo) {
-          bankingInfo.style.display = method === "banking" ? "flex" : "none";
-        }
-        if (gatewayProviderBox) {
-          gatewayProviderBox.style.display = method === "gateway" ? "flex" : "none";
-        }
+        if (bankingInfo) bankingInfo.style.display = method === "banking" ? "flex" : "none";
+        if (gatewayProviderBox) gatewayProviderBox.style.display = method === "gateway" ? "flex" : "none";
       });
     });
   }
 
-  // Xử lý gửi form đặt hàng
   function setupFormSubmission() {
     const form = document.getElementById("checkout-form");
     if (!form) return;
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (isSubmitting) return;
 
@@ -206,33 +351,20 @@
         return;
       }
 
-      // Phương thức thanh toán đang chọn
       const selectedMethodEl = document.querySelector('input[name="payment_method"]:checked');
       const paymentMethod = selectedMethodEl ? selectedMethodEl.value : "cod";
-
       const customerInfo = { fullName, email, phone, address, note };
 
-      // Trường hợp 1 & 2: COD hoặc Chuyển khoản ngân hàng (Chờ thanh toán)
       if (paymentMethod === "cod" || paymentMethod === "banking") {
-        executeCreateOrder(customerInfo, paymentMethod, "pending", null, null);
-      }
-      // Trường hợp 3: Cổng thanh toán QR VNPAY / Ví MoMo (Làm mới mã QR bắt buộc mỗi 60s)
-      else if (paymentMethod === "gateway") {
+        await executeCreateOrder(customerInfo, paymentMethod, null);
+      } else if (paymentMethod === "gateway") {
         const checkedProviderEl = document.querySelector('input[name="gateway_provider"]:checked');
         const initialProvider = checkedProviderEl ? checkedProviderEl.value : "vnpay";
-        openQrGatewayModal(customerInfo, initialProvider);
+        await startSignedGatewayCheckout(customerInfo, initialProvider);
       }
     });
   }
 
-  // Sinh mã phiên QR ngẫu nhiên cho mỗi chu kỳ 60 giây
-  function generateQrSessionRef(providerKey) {
-    const prefix = providerKey === "momo" ? "MOMO" : "VNPAY";
-    const rand = Math.floor(100000 + Math.random() * 900000);
-    return `HKQR-${prefix}-${rand}`;
-  }
-
-  // Hỗ trợ làm mới URL ảnh từ máy chủ từ xa (http/https) nhưng vẫn an toàn với đường dẫn file cục bộ (file://)
   function resolveQrImgSrc(rawUrl) {
     const url = String(rawUrl || "").trim();
     if (/^https?:\/\//i.test(url)) {
@@ -242,28 +374,84 @@
     return url;
   }
 
-  // Mở Cổng thanh toán QR VNPAY / MoMo với cơ chế bắt buộc làm mới mã QR mỗi 60s
-  function openQrGatewayModal(customerInfo, initialProvider = "vnpay") {
-    const currentUser = Auth.getCurrentUser();
-    const summary = Cart.getCartSummary(currentUser.id);
+  // Luồng thanh toán cổng VNPay / MoMo chuẩn thực tế:
+  // 1) Tạo đơn hàng trạng thái 'pending' (có Idempotency-Key + khóa tồn kho MySQL)
+  // 2) Gọi POST /api/payments/create để ký số giao dịch (HMAC-SHA512 / HMAC-SHA256)
+  // 3) Nếu có Merchant Live Key -> chuyển thẳng tới cổng VNPay/MoMo; nếu Sandbox -> mở QR ký số & xác thực qua IPN
+  async function startSignedGatewayCheckout(customerInfo, initialProvider = "vnpay") {
+    isSubmitting = true;
+    const submitBtn = document.getElementById("btn-submit-order");
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "ĐANG KHỞI TẠO GIAO DỊCH KÝ SỐ...";
+    }
 
-    const LIMIT_SECONDS = QR_PAYMENT_CONFIG.refreshSeconds || 60;
-    let activeProviderKey = QR_PAYMENT_CONFIG.providers[initialProvider] ? initialProvider : "vnpay";
+    try {
+      const orderRes = await Orders.createOrderAsync({
+        customerInfo,
+        paymentMethod: "gateway",
+        paymentProvider: initialProvider,
+        voucherCode: appliedVoucher ? appliedVoucher.code : null,
+        idempotencyKey: checkoutIdempotencyKey
+      });
+
+      if (!orderRes.success || !orderRes.order) {
+        UI.showToast(orderRes.message || "Không thể khởi tạo đơn hàng.", "error");
+        isSubmitting = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "HOÀN TẤT ĐẶT HÀNG";
+        }
+        return;
+      }
+
+      const createdOrder = orderRes.order;
+      const payRes = await HKStore.MySQL.createPaymentTransaction(createdOrder.id, initialProvider);
+
+      if (!payRes || payRes.networkError || !payRes.ok || !payRes.data || !payRes.data.transaction) {
+        UI.showToast(
+          (payRes && payRes.data && payRes.data.message) ||
+            "Đơn hàng đã được tạo ở trạng thái Chờ thanh toán, nhưng chưa khởi tạo được phiên cổng thanh toán.",
+          "error"
+        );
+        setTimeout(() => {
+          window.location.href = `order-detail.html?id=${encodeURIComponent(createdOrder.id)}`;
+        }, 800);
+        return;
+      }
+
+      const tx = payRes.data.transaction;
+      if (tx.mode === "live" && tx.payUrl) {
+        UI.showToast(`Đang chuyển hướng sang cổng ${initialProvider.toUpperCase()}...`, "info");
+        window.location.href = tx.payUrl;
+        return;
+      }
+
+      openSignedQrGatewayModal(createdOrder, tx);
+    } catch (err) {
+      console.error("[Checkout Gateway] Error:", err);
+      UI.showToast("Lỗi khởi tạo cổng thanh toán. Vui lòng thử lại!", "error");
+      isSubmitting = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "HOÀN TẤT ĐẶT HÀNG";
+      }
+    }
+  }
+
+  function openSignedQrGatewayModal(order, initialTx) {
+    const LIMIT_SECONDS = initialTx.expiresInSeconds || QR_PAYMENT_CONFIG.refreshSeconds || 60;
+    let activeProviderKey = initialTx.provider === "momo" ? "momo" : "vnpay";
+    let activeTx = initialTx;
     let secondsLeft = LIMIT_SECONDS;
     let refreshCount = 1;
-    let currentSessionRef = generateQrSessionRef(activeProviderKey);
     let isRefreshing = false;
     let countdownTimer = null;
-    let refreshAnimTimer = null;
 
     const cleanupTimers = () => {
       if (countdownTimer) {
         clearInterval(countdownTimer);
         countdownTimer = null;
-      }
-      if (refreshAnimTimer) {
-        clearTimeout(refreshAnimTimer);
-        refreshAnimTimer = null;
       }
     };
 
@@ -271,7 +459,6 @@
 
     const modalContent = `
       <div>
-        <!-- Chuyển nhanh giữa VNPAY-QR & Ví MoMo ngay trong cổng thanh toán -->
         <div class="qr-gateway-tabs" role="tablist" aria-label="Cổng thanh toán QR">
           <button type="button" class="qr-gateway-tab-btn js-qr-provider-tab ${activeProviderKey === "vnpay" ? "active" : ""}" data-provider="vnpay" role="tab" aria-selected="${activeProviderKey === "vnpay" ? "true" : "false"}">
             <span class="gateway-brand-pill is-vnpay">VNPAY</span>
@@ -288,26 +475,24 @@
             ${Storage.escapeHTML(currentCfg.instruction)}
           </p>
 
-          <!-- Khung hiển thị ảnh Mã QR (Hỗ trợ thay ảnh tùy ý) -->
           <div class="qr-payment-frame">
             <img
               id="js-qr-payment-img"
               src="${Storage.escapeHTML(currentCfg.qrImage)}"
               alt="Mã QR thanh toán ${Storage.escapeHTML(currentCfg.shortName)}"
               class="qr-payment-img"
-              onerror="this.src='assets/images/error-404.svg'"
+              onerror="this.onerror=null;this.src='assets/images/error-404.svg'"
             />
             <div id="js-qr-refresh-overlay" class="qr-refresh-overlay" aria-live="polite">
               <span class="qr-spinner" aria-hidden="true"></span>
-              <span id="js-qr-overlay-msg">Đang làm mới mã QR...</span>
+              <span id="js-qr-overlay-msg">Đang khởi tạo phiên ký số mới từ Backend...</span>
             </div>
           </div>
 
-          <!-- Bộ đếm ngược 60s bắt buộc làm mới mã QR -->
           <div class="qr-timer-box">
             <div class="qr-timer-row">
-              <span>Mã QR tự động làm mới sau: <strong id="js-qr-countdown" class="qr-timer-countdown">${LIMIT_SECONDS}s</strong></span>
-              <button type="button" id="js-btn-refresh-qr" class="copy-chip-btn" title="Tạo mã QR mới ngay lập tức">
+              <span>Phiên giao dịch tự làm mới sau: <strong id="js-qr-countdown" class="qr-timer-countdown">${LIMIT_SECONDS}s</strong></span>
+              <button type="button" id="js-btn-refresh-qr" class="copy-chip-btn" title="Tạo phiên giao dịch ký số mới">
                 Làm mới mã
               </button>
             </div>
@@ -316,33 +501,40 @@
             </div>
           </div>
 
-          <!-- Thông tin giao dịch tương ứng phiên QR hiện tại -->
           <div class="qr-meta-box">
+            <div class="qr-meta-row">
+              <span class="text-muted">Mã đơn hàng:</span>
+              <strong>${Storage.escapeHTML(order.id)}</strong>
+            </div>
             <div class="qr-meta-row">
               <span class="text-muted">Phương thức:</span>
               <strong id="js-qr-provider-name">${Storage.escapeHTML(currentCfg.title)}</strong>
             </div>
             <div class="qr-meta-row">
               <span class="text-muted">Số tiền thanh toán:</span>
-              <strong class="tabular-nums" style="font-size: 1.08rem; color: var(--color-primary);">${Storage.formatCurrency(summary.total)}</strong>
+              <strong class="tabular-nums" style="font-size: 1.08rem; color: var(--color-primary);">${Storage.formatCurrency(order.total)}</strong>
             </div>
             <div class="qr-meta-row">
-              <span class="text-muted">Mã phiên QR (<span id="js-qr-cycle-num" class="tabular-nums">#1</span>):</span>
-              <code id="js-qr-session-ref" class="tabular-nums" style="font-weight: 700;">${currentSessionRef}</code>
+              <span class="text-muted">Mã giao dịch (<span id="js-qr-cycle-num" class="tabular-nums">#1</span>):</span>
+              <code id="js-qr-session-ref" class="tabular-nums" style="font-weight: 700;">${Storage.escapeHTML(activeTx.txnRef)}</code>
+            </div>
+            <div class="qr-meta-row">
+              <span class="text-muted">Chữ ký giao dịch:</span>
+              <code id="js-qr-sig-preview" style="font-size: 0.72rem;">${Storage.escapeHTML(activeTx.signatureAlgorithm || "HMAC")} · ${Storage.escapeHTML(activeTx.signaturePreview || "")}</code>
             </div>
           </div>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px;">
           <button type="button" class="btn btn-primary btn-block js-gateway-action" id="js-qr-confirm-btn" data-action="success">
-            Tôi đã quét mã &amp; Thanh toán thành công
+            Xác nhận thanh toán &amp; Gửi IPN ký số về Backend
           </button>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <button type="button" class="btn btn-danger btn-sm js-gateway-action" data-action="fail">
-              Báo lỗi giao dịch
+              Báo lỗi giao dịch (IPN Fail)
             </button>
-            <button type="button" class="btn btn-secondary btn-sm js-gateway-action" data-action="cancel">
-              Đóng / Đổi phương thức
+            <button type="button" class="btn btn-secondary btn-sm js-gateway-action" data-action="later">
+              Thanh toán sau (Xem đơn)
             </button>
           </div>
         </div>
@@ -350,13 +542,14 @@
     `;
 
     const modal = UI.showModal({
-      title: "Thanh toán Quét mã QR (VNPAY / MoMo)",
+      title: "Cổng thanh toán ký số (VNPay / MoMo Sandbox)",
       content: modalContent,
       confirmText: null,
       showCancel: false,
       extraClass: "hk-qr-gateway-modal",
       onCancel: () => {
         cleanupTimers();
+        window.location.href = `order-detail.html?id=${encodeURIComponent(order.id)}`;
       }
     });
 
@@ -371,6 +564,7 @@
     const providerHintEl = root.querySelector("#js-qr-provider-hint");
     const providerNameEl = root.querySelector("#js-qr-provider-name");
     const sessionRefEl = root.querySelector("#js-qr-session-ref");
+    const sigPreviewEl = root.querySelector("#js-qr-sig-preview");
     const cycleNumEl = root.querySelector("#js-qr-cycle-num");
     const confirmBtnEl = root.querySelector("#js-qr-confirm-btn");
     const manualRefreshBtn = root.querySelector("#js-btn-refresh-qr");
@@ -385,8 +579,7 @@
       progressFillEl.classList.toggle("is-expiring", expiring);
     };
 
-    // Thực hiện làm mới mã QR (tự động khi hết 60s, hoặc khi đổi cổng / bấm Làm mới)
-    const triggerQrRefresh = (reason) => {
+    const triggerQrRefresh = async (reason) => {
       if (isRefreshing) return;
       isRefreshing = true;
 
@@ -395,63 +588,45 @@
       if (overlayMsgEl) {
         overlayMsgEl.textContent =
           reason === "expired"
-            ? "Đã hết 60s hiệu lực — Đang tạo mã QR mới..."
-            : "Đang khởi tạo mã QR bảo mật mới...";
+            ? "Đã hết 60s — Đang cấp mã giao dịch ký số mới..."
+            : "Đang tạo giao dịch ký số mới từ Backend...";
       }
       if (overlayEl) overlayEl.classList.add("is-visible");
 
-      if (refreshAnimTimer) clearTimeout(refreshAnimTimer);
-      refreshAnimTimer = setTimeout(() => {
-        const cfg = QR_PAYMENT_CONFIG.providers[activeProviderKey];
-        if (reason === "expired" || reason === "manual") {
-          refreshCount += 1;
-        } else {
-          refreshCount = 1;
-        }
-        currentSessionRef = generateQrSessionRef(activeProviderKey);
-        secondsLeft = LIMIT_SECONDS;
+      const nextRes = await HKStore.MySQL.createPaymentTransaction(order.id, activeProviderKey);
+      if (nextRes && nextRes.ok && nextRes.data && nextRes.data.transaction) {
+        activeTx = nextRes.data.transaction;
+      }
 
-        if (qrImgEl) {
-          qrImgEl.src = resolveQrImgSrc(cfg.qrImage);
-          qrImgEl.setAttribute("data-session-ref", currentSessionRef);
-          qrImgEl.alt = `Mã QR thanh toán ${cfg.shortName}`;
-          qrImgEl.classList.remove("is-refreshing");
-        }
-        if (providerHintEl) providerHintEl.textContent = cfg.instruction;
-        if (providerNameEl) providerNameEl.textContent = cfg.title;
-        if (sessionRefEl) sessionRefEl.textContent = currentSessionRef;
-        if (cycleNumEl) cycleNumEl.textContent = `#${refreshCount}`;
+      const cfg = QR_PAYMENT_CONFIG.providers[activeProviderKey];
+      refreshCount = reason === "switch" ? 1 : refreshCount + 1;
+      secondsLeft = LIMIT_SECONDS;
 
-        // Reset thanh tiến trình tức thì về 100% trước khi đếm ngược tiếp
-        if (progressFillEl) {
-          progressFillEl.style.transition = "none";
-          progressFillEl.style.width = "100%";
-          progressFillEl.classList.remove("is-expiring");
-          void progressFillEl.offsetWidth;
-          progressFillEl.style.transition = "";
-        }
-        updateTimerUI();
+      if (qrImgEl) {
+        qrImgEl.src = resolveQrImgSrc(cfg.qrImage);
+        qrImgEl.alt = `Mã QR thanh toán ${cfg.shortName}`;
+        qrImgEl.classList.remove("is-refreshing");
+      }
+      if (providerHintEl) providerHintEl.textContent = cfg.instruction;
+      if (providerNameEl) providerNameEl.textContent = cfg.title;
+      if (sessionRefEl) sessionRefEl.textContent = activeTx.txnRef;
+      if (sigPreviewEl) {
+        sigPreviewEl.textContent = `${activeTx.signatureAlgorithm || "HMAC"} · ${activeTx.signaturePreview || ""}`;
+      }
+      if (cycleNumEl) cycleNumEl.textContent = `#${refreshCount}`;
 
-        if (overlayEl) overlayEl.classList.remove("is-visible");
-        if (confirmBtnEl) confirmBtnEl.disabled = false;
-        isRefreshing = false;
-
-        if (reason === "expired") {
-          UI.showToast("Mã QR đã được làm mới tự động sau 60 giây!", "info", 2400);
-        } else if (reason === "manual") {
-          UI.showToast("Đã cấp mã QR mới (hiệu lực 60 giây).", "success", 2000);
-        }
-      }, 420);
+      updateTimerUI();
+      if (overlayEl) overlayEl.classList.remove("is-visible");
+      if (confirmBtnEl) confirmBtnEl.disabled = false;
+      isRefreshing = false;
     };
 
-    // Bộ đếm ngược thời gian thực mỗi 1 giây
     countdownTimer = setInterval(() => {
       if (!document.body.contains(root)) {
         cleanupTimers();
         return;
       }
       if (isRefreshing) return;
-
       secondsLeft -= 1;
       if (secondsLeft <= 0) {
         secondsLeft = 0;
@@ -462,14 +637,10 @@
       }
     }, 1000);
 
-    // Nút làm mới mã QR thủ công
     if (manualRefreshBtn) {
-      manualRefreshBtn.addEventListener("click", () => {
-        triggerQrRefresh("manual");
-      });
+      manualRefreshBtn.addEventListener("click", () => triggerQrRefresh("manual"));
     }
 
-    // Chuyển tab VNPAY-QR <-> Ví MoMo ngay trong modal
     root.querySelectorAll(".js-qr-provider-tab").forEach((tabBtn) => {
       tabBtn.addEventListener("click", () => {
         const nextProvider = tabBtn.getAttribute("data-provider");
@@ -481,42 +652,55 @@
           b.classList.toggle("active", isMatch);
           b.setAttribute("aria-selected", isMatch ? "true" : "false");
         });
-
-        // Đồng bộ lựa chọn bên ngoài form Checkout
-        const outerCard = document.querySelector(`.gateway-provider-card[data-provider="${activeProviderKey}"]`);
-        if (outerCard) outerCard.click();
-
         triggerQrRefresh("switch");
       });
     });
 
-    // Các nút hành động xác nhận / báo lỗi / đóng
     root.querySelectorAll(".js-gateway-action").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         if (isRefreshing) return;
         const action = btn.getAttribute("data-action");
-        const confirmedProvider = activeProviderKey;
-        const confirmedRef = currentSessionRef;
-
         cleanupTimers();
+
+        if (action === "later") {
+          modal.close();
+          UI.showToast("Đơn hàng đã được lưu ở trạng thái Chờ thanh toán.", "info");
+          window.location.href = `order-detail.html?id=${encodeURIComponent(order.id)}`;
+          return;
+        }
+
+        if (confirmBtnEl) {
+          confirmBtnEl.disabled = true;
+          confirmBtnEl.textContent = "ĐANG XÁC THỰC CHỮ KÝ IPN...";
+        }
+
+        const ipnRes = await HKStore.MySQL.confirmSandboxPayment(
+          activeTx.txnRef,
+          action === "success" ? "success" : "fail"
+        );
+        await HKStore.MySQL.hydrate(true);
         modal.close();
 
-        if (action === "success") {
-          executeCreateOrder(customerInfo, "gateway", "paid", confirmedProvider, confirmedRef);
-        } else if (action === "fail") {
+        if (action === "success" && ipnRes && ipnRes.ok && ipnRes.data && ipnRes.data.status === "ok") {
+          UI.showToast(ipnRes.data.message || "Xác thực IPN thanh toán thành công!", "success");
+          setTimeout(() => {
+            window.location.href = `order-success.html?orderId=${encodeURIComponent(order.id)}`;
+          }, 500);
+        } else {
           UI.showToast(
-            `Giao dịch qua ${QR_PAYMENT_CONFIG.providers[confirmedProvider].shortName} chưa hoàn tất. Giỏ hàng vẫn được giữ nguyên.`,
+            (ipnRes && ipnRes.data && ipnRes.data.message) ||
+              "Giao dịch chưa thành công. Đơn hàng đang ở trạng thái Chờ thanh toán.",
             "error"
           );
-        } else {
-          UI.showToast("Đã đóng cổng thanh toán QR.", "info");
+          setTimeout(() => {
+            window.location.href = `order-detail.html?id=${encodeURIComponent(order.id)}`;
+          }, 700);
         }
       });
     });
   }
 
-  // Gọi Service để tạo đơn hàng chính thức (lưu trực tiếp MySQL nếu Backend online)
-  async function executeCreateOrder(customerInfo, paymentMethod, paymentStatus, paymentProvider = null, paymentRef = null) {
+  async function executeCreateOrder(customerInfo, paymentMethod, paymentProvider = null) {
     isSubmitting = true;
     const submitBtn = document.getElementById("btn-submit-order");
     if (submitBtn) {
@@ -525,18 +709,16 @@
     }
 
     try {
-      const payload = {
-        customerInfo: customerInfo,
-        paymentMethod: paymentMethod,
-        paymentProvider: paymentProvider,
-        paymentRef: paymentRef,
-        paymentStatus: paymentStatus
-      };
-      const res = Orders.createOrderAsync ? await Orders.createOrderAsync(payload) : Orders.createOrder(payload);
+      const res = await Orders.createOrderAsync({
+        customerInfo,
+        paymentMethod,
+        paymentProvider,
+        voucherCode: appliedVoucher ? appliedVoucher.code : null,
+        idempotencyKey: checkoutIdempotencyKey
+      });
 
       if (res.success) {
-        UI.showToast("Đặt hàng thành công!", "success");
-        // Ngăn chặn tải lại hoặc gửi trùng: chuyển trang ngay lập tức
+        UI.showToast(res.message || "Đặt hàng thành công!", "success");
         setTimeout(() => {
           window.location.href = `order-success.html?orderId=${encodeURIComponent(res.order.id)}`;
         }, 500);

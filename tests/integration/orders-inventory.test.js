@@ -136,14 +136,17 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
           shipping_address_snapshot: params[6],
           subtotal: params[7],
           shipping_fee: params[8],
-          total_amount: params[9],
-          payment_method: params[10],
-          payment_provider: params[11],
-          payment_ref: params[12],
-          payment_status: params[13],
+          voucher_code: params[9],
+          discount_amount: params[10],
+          total_amount: params[11],
+          idempotency_key: params[12],
+          payment_method: params[13],
+          payment_provider: params[14],
+          payment_ref: params[15],
+          payment_status: params[16],
           order_status: "pending",
           restocked: 0,
-          note: params[14],
+          note: params[17],
           created_at: new Date().toISOString()
         });
         return { insertId: id };
@@ -339,11 +342,18 @@ describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => 
           address: "100 Nguyễn Huệ, Q1, TP.HCM"
         },
         paymentMethod: "gateway",
-        paymentStatus: "paid",
+        paymentStatus: "paid", // Phải bị server bỏ qua để chống giả mạo thanh toán!
         items: [{ variantId: 101, quantity: 2 }]
       });
     const orderCode = createRes.body.order.id;
+    expect(createRes.body.order.paymentStatus).toBe("pending");
     expect(state.variants[0].stock_quantity).toBe(3);
+
+    // Đánh dấu đã thanh toán hợp lệ bởi Admin trước khi kiểm thử hoàn tiền khi hủy
+    await request(app)
+      .put(`/api/orders/${orderCode}/payment`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ paymentStatus: "paid" });
 
     // Another customer cannot cancel this order (IDOR protection)
     const idorRes = await request(app)

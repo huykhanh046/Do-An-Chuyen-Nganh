@@ -24,13 +24,13 @@
 | 10 | **RATE_LIMITING** | **PARTIAL** | Đã áp dụng rate-limit phía server cho login, register, request-otp, forgot-password (`server/index.js`, kiểm chứng `429` bằng Supertest). **Giới hạn:** Bộ đếm lưu trong RAM (`Map`), sẽ bị đặt lại khi server khởi động lại hoặc scale nhiều instance. |
 | 11 | **SQL_INJECTION** | **PASS** | Toàn bộ truy vấn SQL trong `server/index.js` và `server/db.js` đều dùng parameterized queries (`?`). |
 | 12 | **XSS** | **PARTIAL** | Đã sanitize dữ liệu động qua `Storage.escapeHTML()` trên các màn hình chính, nhưng ứng dụng vẫn render HTML bằng template strings (`innerHTML`) ở nhiều tệp Frontend nên vẫn cần rà soát kỹ mỗi khi thêm tính năng mới. |
-| 13 | **PAYMENT_WEBHOOKS** | **PARTIAL** | Luồng thanh toán VNPAY / MoMo QR hiện là **mô phỏng phục vụ đồ án**, chưa tích hợp webhook IPN ký số HMAC từ cổng thanh toán thật (`POST /api/orders` hiện cho phép client gửi `paymentStatus: 'paid'` cho luồng QR demo). |
+| 13 | **PAYMENT_WEBHOOKS** | **PASS (Sandbox-Ready)** | Đã triển khai đầy đủ API tạo giao dịch ký số (`POST /api/payments/create`), xác thực chữ ký VNPay (HMAC-SHA512) & MoMo (HMAC-SHA256) qua `crypto.timingSafeEqual`, IPN Webhook (`/api/payments/vnpay/ipn`, `/api/payments/momo/ipn`), đối chiếu số tiền, chống xử lý IPN trùng lặp (`RspCode: "02"` / `alreadyProcessed`), khóa client không được tự gửi `paymentStatus: "paid"` trong `POST /api/orders`, và API hoàn tiền Admin chống hoàn trùng (`POST /api/payments/refund`). Khi chưa nạp khóa merchant thật (`VNPAY_TMN_CODE`/`MOMO_PARTNER_CODE`), hệ thống chạy chế độ Sandbox nội bộ dùng cùng pipeline xác thực IPN. |
 | 14 | **FILE_UPLOADS** | **PARTIAL** | Ảnh sản phẩm, bộ sưu tập và banner CMS được nén client-side và lưu dạng DataURL base64 vào cột `MEDIUMTEXT` (giới hạn payload `15mb`). Chưa có kiểm tra magic-bytes phía server hay lưu trữ tách biệt trên Object Storage (S3/R2). |
 | 15 | **ERROR_HANDLING** | **PASS** | `sendServerError()` chỉ trả mã lỗi & thông điệp an toàn, ẩn hoàn toàn stack trace và lỗi SQL gốc với lỗi 5xx. Chặn truy cập tĩnh tới `/.env`, `/server/`, `/tests/` (`403`). |
 | 16 | **PASSWORD_HASHING** | **PASS** | Dùng `crypto.scryptSync` với random salt 16-byte + so sánh hằng thời gian `crypto.timingSafeEqual` (`server/index.js`), được kiểm chứng bằng `tests/unit/security.test.js`. |
 | 17 | **DEPENDENCIES** | **PASS** | Giữ tập thư viện gọn nhẹ (`express`, `cors`, `dotenv`, `mysql2`), không chứa gói nhạy cảm dư thừa; bổ sung `jest` và `supertest` ở `devDependencies`. |
 
-**Tổng kết thực tế:** `11/17 PASS` · `6/17 PARTIAL (Known Limitations được ghi nhận rõ ràng)`.
+**Tổng kết thực tế:** `12/17 PASS` (bao gồm `PAYMENT_WEBHOOKS` chế độ Sandbox-Ready) · `5/17 PARTIAL (Known Limitations được ghi nhận rõ ràng)`.
 
 ---
 
@@ -45,10 +45,12 @@
 3. **Đảm bảo tính nhất quán dữ liệu ghi (Backend Consistency):**
    - `localStorage` chỉ còn dùng làm bộ nhớ đệm đọc (read cache).
    - Toàn bộ thao tác ghi quan trọng (đăng nhập, đăng ký/đặt lại mật khẩu OTP, tạo/hủy/cập nhật đơn hàng, quản lý sản phẩm & tồn kho, ảnh bộ sưu tập, CMS banner, đánh giá đã mua) đều bắt buộc nhận xác nhận thành công từ Backend MySQL — không ghi âm thầm vào `localStorage` khi mất kết nối.
-4. **Bổ sung kiểm thử tự động (`npm test`):**
+4. **Bổ sung kiểm thử tự động & Kiểm thử đồng thời trên MySQL thật (`npm test` & `npm run test:concurrency`):**
    - `tests/unit/security.test.js`: Kiểm thử `scrypt`, ký/xác minh/chống giả mạo HMAC token, OTP HMAC phân tách mục đích, rate limiter và kiểm tra không còn secret mặc định.
    - `tests/integration/auth-rbac.test.js`: Kiểm thử đăng nhập, khóa tài khoản, rate limit 429, luồng OTP đăng ký/quên mật khẩu phía server, RBAC Admin/Customer và chặn truy cập tệp nhạy cảm (`/.env`, `/server/`, `/tests/`).
    - `tests/integration/orders-inventory.test.js`: Kiểm thử đặt hàng trừ tồn kho atomic, rollback khi thiếu hàng, hủy đơn hoàn tồn kho đúng 1 lần + chống IDOR, máy trạng thái đơn hàng, xác nhận thanh toán và đánh giá xác thực đã mua (`delivered`).
+   - `tests/integration/payments-promos.test.js`: Kiểm thử VNPay HMAC-SHA512 & MoMo HMAC-SHA256, chống giả mạo chữ ký/số tiền/IPN trùng lặp, chống client spoof `paymentStatus: 'paid'`, hoàn tiền Admin chống hoàn trùng (`409`), `Idempotency-Key`, kiểm tra điều kiện Voucher & giới hạn suất Flash Sale.
+   - `tests/concurrency/flash-sale-mysql.test.js`: Kiểm thử trên **MySQL InnoDB thật** — 2 khách hàng đặt đồng thời 1 sản phẩm Flash Sale cuối cùng (1 thành công `201`, 1 bị từ chối `400`, tồn kho cuối `= 0`) và 2 yêu cầu trùng `Idempotency-Key` đồng thời chỉ tạo đúng 1 đơn hàng.
 
 ---
 

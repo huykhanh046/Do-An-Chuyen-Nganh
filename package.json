@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node server/index.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand --testPathIgnorePatterns=tests/concurrency",
+    "test:concurrency": "jest --runInBand tests/concurrency"
   },
   "keywords": [
     "hk-store",

@@ -181,6 +181,25 @@
             <!-- Danh sách các món hàng -->
             <div id="checkout-items-list" style="max-height: 240px; overflow-y: auto; margin-bottom: 16px;"></div>
 
+            <!-- Mã giảm giá (Voucher) -->
+            <div style="border-top: 1px solid var(--color-border); padding: 12px 0;">
+              <label class="form-label" for="checkout-voucher-input" style="font-size: 0.78rem; margin-bottom: 6px;">Mã giảm giá (Voucher)</label>
+              <div style="display: flex; gap: 6px;">
+                <input
+                  type="text"
+                  id="checkout-voucher-input"
+                  class="form-control"
+                  placeholder="Nhập mã (VD: HK10, STREET50K, FREESHIP)"
+                  style="height: 36px; font-size: 0.82rem; text-transform: uppercase;"
+                />
+                <button type="button" id="btn-apply-voucher" class="btn btn-secondary btn-sm" style="height: 36px; white-space: nowrap;">
+                  Áp dụng
+                </button>
+              </div>
+              <div id="checkout-voucher-status" style="font-size: 0.76rem; margin-top: 5px;"></div>
+              <div id="checkout-voucher-chips" style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px;"></div>
+            </div>
+
             <!-- Tóm tắt chi phí -->
             <div style="border-top: 1px solid var(--color-border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
               <div class="summary-row">
@@ -190,6 +209,10 @@
               <div class="summary-row">
                 <span class="text-muted">Phí vận chuyển:</span>
                 <span class="font-bold" id="checkout-shipping">0₫</span>
+              </div>
+              <div class="summary-row" id="checkout-discount-row" style="display: none; color: #166534;">
+                <span>Giảm giá (<strong id="checkout-voucher-label"></strong>):</span>
+                <span class="font-bold" id="checkout-discount">-0₫</span>
               </div>
               <div class="summary-row total-row">
                 <span>TỔNG CỘNG:</span>
@@ -216,16 +239,16 @@
 
   <script src="assets/js/seed.js?v=20261201v12"></script>
   <script src="assets/js/storage.js"></script>
-  <script src="assets/js/mysql-client.js?v=20261201v19"></script>
+  <script src="assets/js/mysql-client.js?v=20261201v20"></script>
   <script src="assets/js/auth.js?v=20261201v19"></script>
   <script src="assets/js/email-service.js?v=20261110v15"></script>
   <script src="assets/js/media-storage.js?v=20261110v15"></script>
   <script src="assets/js/products.js?v=20261201v19"></script>
   <script src="assets/js/cart.js?v=20261201v17"></script>
-  <script src="assets/js/orders.js?v=20261201v19"></script>
+  <script src="assets/js/orders.js?v=20261201v20"></script>
   <script src="assets/js/fashion-features.js?v=20261201v17"></script>
   <script src="assets/js/ui.js?v=20261201v17"></script>
   <script src="assets/js/chatbot.js?v=20261201v17"></script>
-  <script src="assets/js/pages/checkout-page.js?v=20261201v17"></script>
+  <script src="assets/js/pages/checkout-page.js?v=20261201v20"></script>
 </body>
 </html>

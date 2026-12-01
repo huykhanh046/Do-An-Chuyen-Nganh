@@ -21,6 +21,7 @@
     renderNewArrivals();
     renderLookbook();
     renderBestSellers();
+    loadActiveFlashSales();
 
     // Luôn đồng bộ nền cấu hình Banner & Ảnh Bộ sưu tập mới nhất từ MySQL (không chặn giao diện)
     if (HKStore.CMS && typeof HKStore.CMS.refreshFromServer === "function") {
@@ -515,6 +516,89 @@
       })
       .join("");
     UI.initScrollReveals(container);
+  }
+
+  let flashSaleTimer = null;
+
+  async function loadActiveFlashSales() {
+    const section = document.getElementById("flash-sale-section");
+    const grid = document.getElementById("flash-sale-grid");
+    const countdownEl = document.getElementById("flash-sale-countdown");
+    if (!section || !grid) return;
+    if (!HKStore.MySQL || typeof HKStore.MySQL.fetchActiveFlashSales !== "function") return;
+
+    try {
+      const res = await HKStore.MySQL.fetchActiveFlashSales();
+      const list = res && res.ok && res.data && Array.isArray(res.data.flashSales) ? res.data.flashSales : [];
+      if (list.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      grid.innerHTML = list
+        .map((fs) => {
+          const pct = fs.flashStockLimit > 0 ? Math.min(100, Math.round((fs.flashSoldCount / fs.flashStockLimit) * 100)) : 0;
+          const discountPct =
+            fs.originalPrice > fs.salePrice
+              ? Math.round(((fs.originalPrice - fs.salePrice) / fs.originalPrice) * 100)
+              : 0;
+          return `
+            <article class="product-card">
+              <a href="product.html?id=${encodeURIComponent(fs.productId)}" class="product-card-img-wrap">
+                <img
+                  src="${Storage.escapeHTML(fs.image || "assets/images/error-404.svg")}"
+                  alt="${Storage.escapeHTML(fs.productName)}"
+                  class="product-card-img"
+                  loading="lazy"
+                  onerror="this.onerror=null;this.src='assets/images/error-404.svg'"
+                />
+                <div class="product-card-badges">
+                  <span class="badge badge-hot">FLASH SALE${discountPct ? ` -${discountPct}%` : ""}</span>
+                </div>
+              </a>
+              <div class="product-card-body">
+                <h3 class="product-card-title">
+                  <a href="product.html?id=${encodeURIComponent(fs.productId)}">${Storage.escapeHTML(fs.productName)}</a>
+                </h3>
+                <div class="product-card-price">
+                  <span class="price-current" style="color: #b91c1c;">${Storage.formatCurrency(fs.salePrice)}</span>
+                  <span class="price-original">${Storage.formatCurrency(fs.originalPrice)}</span>
+                </div>
+                <div style="margin-top: 8px;">
+                  <div style="height: 6px; background: #eee; border-radius: 999px; overflow: hidden;">
+                    <div style="height: 100%; width: ${pct}%; background: #111;"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--color-muted); margin-top: 4px;">
+                    <span>Đã bán ${fs.flashSoldCount}/${fs.flashStockLimit} suất</span>
+                    <strong style="color: ${fs.remaining > 0 ? "#111" : "#b91c1c"};">${fs.remaining > 0 ? `Còn ${fs.remaining}` : "Hết suất"}</strong>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      const nearestEnd = list
+        .map((x) => new Date(x.endsAt).getTime())
+        .filter((t) => !isNaN(t) && t > Date.now())
+        .sort((a, b) => a - b)[0];
+
+      if (countdownEl && nearestEnd) {
+        const updateClock = () => {
+          const diff = Math.max(0, Math.floor((nearestEnd - Date.now()) / 1000));
+          const hrs = String(Math.floor(diff / 3600)).padStart(2, "0");
+          const mins = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+          const secs = String(diff % 60).padStart(2, "0");
+          countdownEl.textContent = `Kết thúc sau ${hrs}:${mins}:${secs}`;
+          if (diff === 0 && flashSaleTimer) clearInterval(flashSaleTimer);
+        };
+        if (flashSaleTimer) clearInterval(flashSaleTimer);
+        updateClock();
+        flashSaleTimer = setInterval(updateClock, 1000);
+      }
+    } catch (e) {}
   }
 
   document.addEventListener("DOMContentLoaded", initHomePage);

@@ -11,7 +11,7 @@ Dự án Đồ án Chuyên ngành xây dựng hệ thống bán hàng thời tra
 
 - **Frontend:** HTML5, CSS3, Vanilla JavaScript, Google Fonts (`Montserrat`). Đồng bộ dữ liệu nền theo cơ chế Stale-While-Revalidate (hiển thị từ bộ nhớ đệm trước, cập nhật từ API ở nền).
 - **Backend:** Node.js, Express.js, `mysql2/promise`, xác thực mật khẩu bằng `scrypt`, phiên đăng nhập bằng Bearer Token (HMAC-SHA256) và phân quyền RBAC (`admin` / `customer`).
-- **Cơ sở dữ liệu:** MySQL 8.0+ / MariaDB 10.11+ / TiDB Cloud Serverless (11 bảng chuẩn hóa, bộ mã `utf8mb4`).
+- **Cơ sở dữ liệu:** MySQL 8.0+ / MariaDB 10.11+ / TiDB Cloud Serverless (14 bảng chuẩn hóa, bộ mã `utf8mb4`).
 - **Triển khai:** Vercel (Frontend), Render (Backend API), TiDB Cloud (MySQL Cloud).
 
 ---
@@ -23,7 +23,7 @@ Dự án Đồ án Chuyên ngành xây dựng hệ thống bán hàng thời tra
 - **Danh mục & Bộ lọc sản phẩm:** Tìm kiếm theo từ khóa, lọc theo danh mục, khoảng giá, kích cỡ, màu sắc, sắp xếp và phân trang.
 - **Chi tiết sản phẩm & Yêu thích:** Xem gallery ảnh, chọn biến thể màu/size theo tồn kho thực tế, bảng hướng dẫn chọn size, lưu danh sách yêu thích (Wishlist).
 - **Tài khoản & Xác thực:** Đăng nhập, đăng ký 2 bước xác thực mã OTP gửi về Gmail, quên mật khẩu và đặt lại mật khẩu qua mã OTP Gmail.
-- **Giỏ hàng & Thanh toán:** Quản lý số lượng theo từng biến thể, tự động gộp giỏ hàng khi đăng nhập, hỗ trợ COD / chuyển khoản / QR, trừ tồn kho trong transaction MySQL.
+- **Giỏ hàng, Khuyến mãi & Thanh toán:** Quản lý số lượng theo biến thể, tự động gộp giỏ hàng khi đăng nhập, hỗ trợ mã Voucher có điều kiện (`HK10`, `STREET50K`, `FREESHIP`), Flash Sale theo khung giờ giới hạn suất, chống đặt đơn trùng qua `Idempotency-Key`, khóa tồn kho `SELECT ... FOR UPDATE`, và cổng thanh toán VNPay (HMAC-SHA512) / MoMo (HMAC-SHA256) kèm xác thực IPN & hoàn tiền Admin.
 - **Đơn hàng & Đánh giá đã mua:** Theo dõi tiến trình đơn hàng, xuất hóa đơn PDF, hủy đơn hoàn kho. Mục đánh giá sản phẩm chỉ mở trong chi tiết đơn hàng sau khi đơn đạt trạng thái **Đã giao**.
 - **Trợ lý tư vấn (Chatbot AI):** Hỗ trợ tìm sản phẩm, tư vấn chọn size và giải đáp chính sách trực tiếp trên web.
 
@@ -57,7 +57,8 @@ hk-store/
 │   └── index.js                # Express REST API, OTP server-side, phân quyền RBAC
 ├── tests/                      # Bộ kiểm thử tự động (Jest + Supertest)
 │   ├── unit/                   # security.test.js
-│   └── integration/            # auth-rbac.test.js, orders-inventory.test.js
+│   ├── integration/            # auth-rbac.test.js, orders-inventory.test.js, payments-promos.test.js
+│   └── concurrency/            # flash-sale-mysql.test.js (kiểm thử đồng thời trên MySQL thật)
 ├── security/
 │   └── AUDIT_SUMMARY.md        # Báo cáo đánh giá bảo mật (PASS vs PARTIAL / Known Limitations)
 └── assets/
@@ -109,6 +110,10 @@ File `database_setup.sql` khởi tạo cơ sở dữ liệu `hk_store` gồm 11 
 5. **Chạy kiểm thử tự động (Jest + Supertest):**
    ```bash
    npm test
+   ```
+6. **Chạy kiểm thử đặt hàng đồng thời Flash Sale trên MySQL thật:**
+   ```bash
+   npm run test:concurrency
    ```
 
 ---

@@ -143,7 +143,10 @@ async function getTableStats() {
     "order_items",
     "product_reviews",
     "wishlists",
-    "cms_banners"
+    "cms_banners",
+    "payment_transactions",
+    "vouchers",
+    "flash_sales"
   ];
 
   const stats = {};
@@ -228,6 +231,129 @@ async function ensureCmsTables() {
   await ensureMediumTextColumn("products", "images_json", false);
   await ensureMediumTextColumn("product_variants", "image_url", false);
   await ensureMediumTextColumn("order_items", "image_snapshot", false);
+
+  // Đảm bảo bảng orders có các cột idempotency_key, voucher_code, discount_amount
+  const ensureColumn = async (tableName, colName, colDef) => {
+    try {
+      const [cols] = await currentPool.query(`SHOW COLUMNS FROM \`${tableName}\` LIKE ?`, [colName]);
+      if (!cols || cols.length === 0) {
+        await currentPool.query(`ALTER TABLE \`${tableName}\` ADD COLUMN \`${colName}\` ${colDef}`);
+      }
+    } catch (err) {
+      console.warn(`[MySQL] ensureColumn(${tableName}.${colName}) warning:`, err.message);
+    }
+  };
+
+  await ensureColumn("orders", "idempotency_key", "VARCHAR(128) DEFAULT NULL");
+  await ensureColumn("orders", "voucher_code", "VARCHAR(50) DEFAULT NULL");
+  await ensureColumn("orders", "discount_amount", "DECIMAL(12,2) NOT NULL DEFAULT 0.00");
+
+  try {
+    const [idxRows] = await currentPool.query("SHOW INDEX FROM `orders` WHERE Key_name = 'uq_orders_idempotency_key'");
+    if (!idxRows || idxRows.length === 0) {
+      await currentPool.query("ALTER TABLE `orders` ADD UNIQUE KEY `uq_orders_idempotency_key` (`idempotency_key`)");
+    }
+  } catch (idxErr) {
+    console.warn("[MySQL] orders.uq_orders_idempotency_key warning:", idxErr.message);
+  }
+
+  // Bảng giao dịch cổng thanh toán thực tế / Sandbox (VNPay & MoMo)
+  await currentPool.query(`
+    CREATE TABLE IF NOT EXISTS \`payment_transactions\` (
+      \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`order_id\` BIGINT UNSIGNED NOT NULL,
+      \`order_code\` VARCHAR(50) NOT NULL,
+      \`provider\` ENUM('vnpay', 'momo') NOT NULL,
+      \`txn_ref\` VARCHAR(100) NOT NULL,
+      \`gateway_trans_id\` VARCHAR(120) DEFAULT NULL,
+      \`amount\` DECIMAL(12,2) NOT NULL,
+      \`currency\` VARCHAR(10) NOT NULL DEFAULT 'VND',
+      \`status\` ENUM('initiated', 'paid', 'failed', 'refund_pending', 'refunded') NOT NULL DEFAULT 'initiated',
+      \`mode\` ENUM('sandbox', 'live') NOT NULL DEFAULT 'sandbox',
+      \`signature\` VARCHAR(255) DEFAULT NULL,
+      \`pay_url\` TEXT DEFAULT NULL,
+      \`ipn_payload_json\` TEXT DEFAULT NULL,
+      \`refund_ref\` VARCHAR(100) DEFAULT NULL,
+      \`refund_reason\` VARCHAR(255) DEFAULT NULL,
+      \`refunded_at\` TIMESTAMP NULL DEFAULT NULL,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      UNIQUE KEY \`uq_payment_txn_ref\` (\`txn_ref\`),
+      UNIQUE KEY \`uq_payment_gateway_trans\` (\`provider\`, \`gateway_trans_id\`),
+      KEY \`idx_payment_order_id\` (\`order_id\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  // Bảng Voucher giảm giá có điều kiện
+  await currentPool.query(`
+    CREATE TABLE IF NOT EXISTS \`vouchers\` (
+      \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`code\` VARCHAR(50) NOT NULL,
+      \`title\` VARCHAR(150) NOT NULL,
+      \`discount_type\` ENUM('percent', 'fixed', 'freeship') NOT NULL DEFAULT 'percent',
+      \`discount_value\` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+      \`max_discount\` DECIMAL(12,2) DEFAULT NULL,
+      \`min_order_amount\` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+      \`usage_limit\` INT UNSIGNED NOT NULL DEFAULT 100,
+      \`used_count\` INT UNSIGNED NOT NULL DEFAULT 0,
+      \`starts_at\` TIMESTAMP NULL DEFAULT NULL,
+      \`ends_at\` TIMESTAMP NULL DEFAULT NULL,
+      \`is_active\` TINYINT(1) NOT NULL DEFAULT 1,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      UNIQUE KEY \`uq_vouchers_code\` (\`code\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  // Bảng Flash Sale theo khung giờ & giới hạn số lượng
+  await currentPool.query(`
+    CREATE TABLE IF NOT EXISTS \`flash_sales\` (
+      \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`product_id\` BIGINT UNSIGNED NOT NULL,
+      \`title\` VARCHAR(150) NOT NULL DEFAULT 'FLASH SALE KHUNG GIỜ VÀNG',
+      \`sale_price\` DECIMAL(12,2) NOT NULL,
+      \`flash_stock_limit\` INT UNSIGNED NOT NULL DEFAULT 10,
+      \`flash_sold_count\` INT UNSIGNED NOT NULL DEFAULT 0,
+      \`starts_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`ends_at\` TIMESTAMP NOT NULL,
+      \`is_active\` TINYINT(1) NOT NULL DEFAULT 1,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      KEY \`idx_flash_sales_product_active\` (\`product_id\`, \`is_active\`, \`starts_at\`, \`ends_at\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  // Nạp dữ liệu Voucher mẫu nếu bảng trống
+  try {
+    const [vCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM vouchers");
+    if (!vCount[0] || Number(vCount[0].cnt) === 0) {
+      await currentPool.query(
+        `INSERT INTO vouchers (code, title, discount_type, discount_value, max_discount, min_order_amount, usage_limit, used_count, starts_at, ends_at, is_active) VALUES
+         ('HK10', 'Giảm 10% (tối đa 100K) đơn từ 300K', 'percent', 10, 100000, 300000, 500, 0, DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 180 DAY), 1),
+         ('STREET50K', 'Giảm trực tiếp 50K đơn từ 450K', 'fixed', 50000, 50000, 450000, 200, 0, DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 180 DAY), 1),
+         ('FREESHIP', 'Miễn phí vận chuyển đơn từ 150K', 'freeship', 30000, 30000, 150000, 1000, 0, DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 180 DAY), 1)`
+      );
+    }
+  } catch (vErr) {
+    console.warn("[MySQL] seed vouchers warning:", vErr.message);
+  }
+
+  // Nạp Flash Sale mẫu khung giờ đang diễn ra nếu bảng trống
+  try {
+    const [fCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM flash_sales");
+    if (!fCount[0] || Number(fCount[0].cnt) === 0) {
+      await currentPool.query(
+        `INSERT INTO flash_sales (product_id, title, sale_price, flash_stock_limit, flash_sold_count, starts_at, ends_at, is_active) VALUES
+         (1, 'FLASH SALE KHUNG GIỜ VÀNG', 289000, 20, 4, DATE_SUB(NOW(), INTERVAL 1 HOUR), DATE_ADD(NOW(), INTERVAL 7 DAY), 1),
+         (4, 'FLASH SALE KHUNG GIỜ VÀNG', 469000, 15, 3, DATE_SUB(NOW(), INTERVAL 1 HOUR), DATE_ADD(NOW(), INTERVAL 7 DAY), 1)`
+      );
+    }
+  } catch (fErr) {
+    console.warn("[MySQL] seed flash_sales warning:", fErr.message);
+  }
 
   const [bCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM cms_banners");
   if (!bCount[0] || Number(bCount[0].cnt) === 0) {

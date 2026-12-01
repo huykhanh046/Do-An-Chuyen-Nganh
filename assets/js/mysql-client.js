@@ -401,11 +401,54 @@ window.HKStore = window.HKStore || {};
     },
 
     // --- ORDERS ---
-    createOrder: async function (payload) {
+    createOrder: async function (payload, idempotencyKey = null) {
+      const headers = {};
+      if (idempotencyKey) {
+        headers["Idempotency-Key"] = idempotencyKey;
+      }
       return await apiFetch("/orders", {
         method: "POST",
+        headers,
         body: JSON.stringify(payload)
       });
+    },
+
+    // --- PAYMENT GATEWAY (VNPAY / MOMO SIGNED API, IPN & REFUND) ---
+    createPaymentTransaction: async function (orderId, provider = "vnpay") {
+      return await apiFetch("/payments/create", {
+        method: "POST",
+        body: JSON.stringify({ orderId, provider })
+      });
+    },
+
+    confirmSandboxPayment: async function (txnRef, outcome = "success") {
+      return await apiFetch("/payments/sandbox/confirm", {
+        method: "POST",
+        body: JSON.stringify({ txnRef, outcome })
+      });
+    },
+
+    refundOrderPayment: async function (orderId, reason = "Admin xác nhận hoàn tiền đơn hàng") {
+      return await apiFetch("/payments/refund", {
+        method: "POST",
+        body: JSON.stringify({ orderId, reason })
+      });
+    },
+
+    // --- VOUCHERS & FLASH SALES ---
+    fetchVouchers: async function () {
+      return await apiFetch("/vouchers", { method: "GET" });
+    },
+
+    validateVoucher: async function (code, subtotal) {
+      return await apiFetch("/vouchers/validate", {
+        method: "POST",
+        body: JSON.stringify({ code, subtotal })
+      });
+    },
+
+    fetchActiveFlashSales: async function () {
+      return await apiFetch("/flash-sales/active", { method: "GET" });
     },
 
     cancelOrder: async function (orderId, reason) {
