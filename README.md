@@ -11,7 +11,7 @@ Dự án Đồ án Chuyên ngành xây dựng hệ thống bán hàng thời tra
 
 - **Frontend:** HTML5, CSS3, Vanilla JavaScript, Google Fonts (`Montserrat`). Đồng bộ dữ liệu nền theo cơ chế Stale-While-Revalidate (hiển thị từ bộ nhớ đệm trước, cập nhật từ API ở nền).
 - **Backend:** Node.js, Express.js, `mysql2/promise`, xác thực mật khẩu bằng `scrypt`, phiên đăng nhập bằng Bearer Token (HMAC-SHA256) và phân quyền RBAC (`admin` / `customer`).
-- **Cơ sở dữ liệu:** MySQL 8.0+ / MariaDB 10.11+ / TiDB Cloud Serverless (14 bảng chuẩn hóa, bộ mã `utf8mb4`).
+- **Cơ sở dữ liệu:** MySQL 8.0+ / MariaDB 10.11+ / TiDB Cloud Serverless (15 bảng chuẩn hóa, bộ mã `utf8mb4`).
 - **Triển khai:** Vercel (Frontend), Render (Backend API), TiDB Cloud (MySQL Cloud).
 
 ---
@@ -33,6 +33,7 @@ Dự án Đồ án Chuyên ngành xây dựng hệ thống bán hàng thời tra
 - **Quản lý Đơn hàng:** Lọc đơn, duyệt và cập nhật trạng thái giao hàng, mã vận đơn, trạng thái thanh toán, tự động hoàn kho khi hủy đơn.
 - **Quản lý Người dùng:** Xem danh sách tài khoản, trạng thái xác thực Gmail, lịch sử mua hàng, xuất CSV và kiểm tra trạng thái kết nối MySQL.
 - **Quản lý Banner (CMS):** Thêm, sửa, xóa, bật/tắt Hero Banner, Lookbook và thanh thông báo chiến dịch ngay trên giao diện Admin mà không cần sửa code.
+- **Flash Sale, Trưng bày & Voucher:** Quản lý sản phẩm Flash Sale theo đợt sự kiện và giới hạn suất bán, chọn sản phẩm cho mục **Sản phẩm mới về** / **Sản phẩm bán chạy nhất** trên Trang chủ, và tự tạo/quản lý mã giảm giá Voucher riêng.
 
 ---
 
@@ -50,8 +51,8 @@ hk-store/
 ├── account.html                # Hồ sơ cá nhân & lịch sử đơn hàng
 ├── login.html                  # Đăng nhập & quên mật khẩu OTP
 ├── register.html               # Đăng ký xác thực OTP Gmail
-├── admin.html                  # Trang quản trị hệ thống (5 tab)
-├── database_setup.sql          # Script khởi tạo 11 bảng MySQL & dữ liệu mẫu
+├── admin.html                  # Trang quản trị hệ thống (6 tab)
+├── database_setup.sql          # Script khởi tạo 15 bảng MySQL & dữ liệu mẫu (dùng cho môi trường mới/dev)
 ├── server/
 │   ├── db.js                   # Kết nối MySQL Pool, transaction, auto-init CMS
 │   └── index.js                # Express REST API, OTP server-side, phân quyền RBAC
@@ -83,11 +84,13 @@ hk-store/
 
 ---
 
-## Cơ sở dữ liệu (11 bảng MySQL)
+## Cơ sở dữ liệu (15 bảng MySQL)
 
-File `database_setup.sql` khởi tạo cơ sở dữ liệu `hk_store` gồm 11 bảng:
+File `database_setup.sql` khởi tạo cơ sở dữ liệu `hk_store` gồm **15 bảng**:
 
-`users`, `user_addresses`, `categories`, `products`, `product_variants`, `cart_items`, `orders`, `order_items`, `product_reviews`, `wishlists`, `cms_banners`.
+`users`, `user_addresses`, `categories`, `products`, `product_variants`, `cart_items`, `orders`, `order_items`, `product_reviews`, `wishlists`, `cms_banners`, `payment_transactions`, `vouchers`, `flash_sales`, `home_showcases`.
+
+> **Lưu ý an toàn:** File `database_setup.sql` chứa lệnh `DROP TABLE IF EXISTS` theo đúng thứ tự bảng con → bảng cha nhằm phục vụ khởi tạo mới hoặc nạp lại môi trường dev/kiểm thử. **Không chạy trực tiếp file này trên CSDL đang vận hành (Production)** — khi khởi động server, `server/db.js` sẽ tự động tạo các bảng/cột mới bằng `CREATE TABLE IF NOT EXISTS` mà không làm mất dữ liệu hiện có.
 
 ---
 

@@ -1,11 +1,16 @@
 -- ==============================================================================
 -- HK STORE - E-COMMERCE DATABASE SETUP SCRIPT (MYSQL 8.0+ / MARIADB 10.11+)
 -- Bảng mã: utf8mb4 / Collation: utf8mb4_unicode_ci
--- Tác giả: Database Architect
--- Mô tả: Khởi tạo toàn bộ 10 bảng CSDL MySQL cho HK Store và nạp dữ liệu mẫu:
+-- Mô tả: Khởi tạo toàn bộ 15 bảng CSDL MySQL cho HK Store và nạp dữ liệu mẫu:
 --       - DUY NHẤT 1 TÀI KHOẢN ADMIN (admin@hkstore.vn / admin1234)
 --       - DUY NHẤT 1 TÀI KHOẢN KHÁCH HÀNG KIỂM THỬ GỐC (khach1@hkstore.vn / khach1234)
---       - Đầy đủ danh mục, sản phẩm, biến thể, giỏ hàng, đơn hàng, đánh giá, yêu thích.
+--       - Đầy đủ danh mục, sản phẩm, biến thể, giỏ hàng, đơn hàng, đánh giá, yêu thích,
+--         CMS banner, giao dịch thanh toán VNPay/MoMo, voucher, flash sale & trưng bày trang chủ.
+--
+-- [CẢNH BÁO AN TOÀN DỮ LIỆU]
+-- Script này có lệnh DROP TABLE IF EXISTS để khởi tạo mới / reset môi trường dev & kiểm thử.
+-- KHÔNG chạy trực tiếp file này lên cơ sở dữ liệu Production đang có dữ liệu thật!
+-- Với môi trường đang vận hành, server/db.js tự động chạy migration an toàn (CREATE TABLE IF NOT EXISTS).
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
@@ -22,8 +27,12 @@ CREATE DATABASE IF NOT EXISTS `hk_store`
 USE `hk_store`;
 
 -- ------------------------------------------------------------------------------
--- PHẦN 2: XÓA CÁC BẢNG CŨ THEO THỨ TỰ RÀNG BUỘC (Bảng con -> Bảng cha)
+-- PHẦN 2: XÓA CÁC BẢNG CŨ THEO THỨ TỰ RÀNG BUỘC (Bảng con -> Bảng cha, đủ 15 bảng)
 -- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS `home_showcases`;
+DROP TABLE IF EXISTS `flash_sales`;
+DROP TABLE IF EXISTS `vouchers`;
+DROP TABLE IF EXISTS `payment_transactions`;
 DROP TABLE IF EXISTS `cms_banners`;
 DROP TABLE IF EXISTS `wishlists`;
 DROP TABLE IF EXISTS `product_reviews`;
@@ -37,7 +46,7 @@ DROP TABLE IF EXISTS `user_addresses`;
 DROP TABLE IF EXISTS `users`;
 
 -- ------------------------------------------------------------------------------
--- PHẦN 3: ĐỊNH NGHĨA CẤU TRÚC LƯỢC ĐỒ (SCHEMA) 10 BẢNG (Bảng cha -> Bảng con)
+-- PHẦN 3: ĐỊNH NGHĨA CẤU TRÚC LƯỢC ĐỒ (SCHEMA) 15 BẢNG (Bảng cha -> Bảng con)
 -- ------------------------------------------------------------------------------
 
 -- 1. Bảng users: Lưu tài khoản Quản trị viên và Khách hàng
@@ -484,8 +493,19 @@ INSERT INTO `flash_sales` (`product_id`, `title`, `sale_price`, `flash_stock_lim
 (1, 'FLASH SALE KHUNG GIỜ VÀNG', 289000, 20, 4, DATE_SUB(NOW(), INTERVAL 1 HOUR), DATE_ADD(NOW(), INTERVAL 7 DAY), 1),
 (4, 'FLASH SALE KHUNG GIỜ VÀNG', 469000, 15, 3, DATE_SUB(NOW(), INTERVAL 1 HOUR), DATE_ADD(NOW(), INTERVAL 7 DAY), 1);
 
+-- 14. Nạp cấu hình trưng bày Trang chủ mặc định (home_showcases)
+INSERT INTO `home_showcases` (`section`, `product_id`, `sort_order`, `is_active`) VALUES
+('new_arrivals', 1, 1, 1),
+('new_arrivals', 2, 2, 1),
+('new_arrivals', 3, 3, 1),
+('new_arrivals', 4, 4, 1),
+('best_sellers', 3, 1, 1),
+('best_sellers', 4, 2, 1),
+('best_sellers', 5, 3, 1),
+('best_sellers', 1, 4, 1);
+
 -- ------------------------------------------------------------------------------
--- PHẦN 5: BÁO CÁO TỔNG HỢP KIỂM ĐỊNH SAU KHI NẠP DỮ LIỆU (11 BẢNG)
+-- PHẦN 5: BÁO CÁO TỔNG HỢP KIỂM ĐỊNH SAU KHI NẠP DỮ LIỆU (15 BẢNG)
 -- ------------------------------------------------------------------------------
 SELECT 'users (Chỉ 2 tài khoản)' AS 'Kiểm tra', COUNT(*) AS 'Tổng số dòng' FROM `users`
 UNION ALL
@@ -507,4 +527,12 @@ SELECT 'product_reviews', COUNT(*) FROM `product_reviews`
 UNION ALL
 SELECT 'wishlists', COUNT(*) FROM `wishlists`
 UNION ALL
-SELECT 'cms_banners', COUNT(*) FROM `cms_banners`;
+SELECT 'cms_banners', COUNT(*) FROM `cms_banners`
+UNION ALL
+SELECT 'payment_transactions', COUNT(*) FROM `payment_transactions`
+UNION ALL
+SELECT 'vouchers', COUNT(*) FROM `vouchers`
+UNION ALL
+SELECT 'flash_sales', COUNT(*) FROM `flash_sales`
+UNION ALL
+SELECT 'home_showcases', COUNT(*) FROM `home_showcases`;

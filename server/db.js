@@ -497,7 +497,7 @@ async function runSetupScript() {
     await adminConnection.query(sqlContent);
     return {
       success: true,
-      message: "Đã nạp toàn bộ cấu trúc 10 bảng và dữ liệu chuẩn hóa từ database_setup.sql thành công!"
+      message: "Đã nạp toàn bộ cấu trúc 15 bảng và dữ liệu chuẩn hóa từ database_setup.sql thành công!"
     };
   } finally {
     await adminConnection.end();

@@ -594,7 +594,7 @@ window.HKStore = window.HKStore || {};
 
       const priceEl = root.querySelector("#js-qv-price");
       if (priceEl && HK.UI.animateNumberCounter) {
-        HK.UI.animateNumberCounter(priceEl, product.price, 650);
+        HK.UI.animateNumberCounter(priceEl, qvPrice, 650);
       }
 
       const mainImg = root.querySelector("#js-qv-main-img");

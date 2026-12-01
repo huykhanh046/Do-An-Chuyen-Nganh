@@ -388,7 +388,7 @@
     const submitBtn = document.getElementById("btn-submit-order");
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = "ĐANG KHỞI TẠO GIAO DỊCH KÝ SỐ...";
+      submitBtn.textContent = "ĐANG TẠO GIAO DỊCH...";
     }
 
     try {
