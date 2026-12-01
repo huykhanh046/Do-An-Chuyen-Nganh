@@ -773,7 +773,7 @@ window.HKStore = window.HKStore || {};
       const enableWishlist = flags.wishlist !== false;
       const enableQuickView = flags.quickView !== false;
 
-      const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : ["assets/images/placeholder.svg"];
+      const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : ["assets/images/error-404.svg"];
       const defaultImage = images[0];
       const secondImage = enableSecondImg && images.length > 1 && images[1] && images[1] !== defaultImage ? images[1] : null;
 
@@ -867,7 +867,7 @@ window.HKStore = window.HKStore || {};
         <article class="product-card ${secondImage ? "has-second-image" : ""}" data-product-card-id="${product.id}">
           <div class="card-image-wrap">
             <a href="product.html?id=${product.id}" class="card-image-link">
-              <img src="${defaultImage}" alt="${Storage.escapeHTML(product.name)}" class="card-image" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/images/placeholder.svg';" />
+              <img src="${defaultImage}" alt="${Storage.escapeHTML(product.name)}" class="card-image" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/images/error-404.svg';" />
               ${
                 secondImage
                   ? `<img src="${secondImage}" alt="" aria-hidden="true" class="card-image-secondary" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.style.display='none';" />`

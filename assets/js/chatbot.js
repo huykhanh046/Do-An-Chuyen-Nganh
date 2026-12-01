@@ -448,11 +448,11 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
   }
 
   function renderProductCardHTML(p) {
-    const thumb = (Array.isArray(p.images) && p.images[0]) || p.image || "assets/images/placeholder.svg";
+    const thumb = (Array.isArray(p.images) && p.images[0]) || p.image || "assets/images/error-404.svg";
     const priceFormatted = new Intl.NumberFormat("vi-VN").format(p.price || 0) + " đ";
     return `
       <a href="product.html?id=${encodeURIComponent(p.id)}" class="hk-chat-product-card" target="_blank">
-        <img src="${thumb}" alt="${Storage.escapeHTML(p.name)}" class="hk-chat-product-thumb" onerror="this.src='assets/images/placeholder.svg'" />
+        <img src="${thumb}" alt="${Storage.escapeHTML(p.name)}" class="hk-chat-product-thumb" onerror="this.src='assets/images/error-404.svg'" />
         <div class="hk-chat-product-info">
           <div class="hk-chat-product-title">${Storage.escapeHTML(p.name)}</div>
           <div class="hk-chat-product-price">${priceFormatted}</div>

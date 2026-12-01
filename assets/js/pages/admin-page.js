@@ -267,7 +267,7 @@
             src="${Storage.escapeHTML(imgSrc)}"
             alt="${Storage.escapeHTML(col.label)}"
             style="width: 46px; height: 58px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; flex-shrink: 0; display: block;"
-            onerror="this.onerror=null;this.src='assets/images/placeholder.svg'"
+            onerror="this.onerror=null;this.src='assets/images/error-404.svg'"
           />
           <div style="min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px;">
             <div style="font-size: 0.74rem; font-weight: 600; color: var(--color-primary); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${Storage.escapeHTML(col.label)}">${Storage.escapeHTML(col.label)}</div>
@@ -419,7 +419,7 @@
           <tr style="${isArchived ? "opacity: 0.6; background-color: #F9F9F9;" : ""}">
             <td>
               <div style="display: flex; gap: 8px; align-items: center;">
-                <img src="${(p.images && p.images[0]) || "assets/images/placeholder.svg"}" alt="" style="width: 40px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px;" onerror="this.src='assets/images/placeholder.svg'" />
+                <img src="${(p.images && p.images[0]) || "assets/images/error-404.svg"}" alt="" style="width: 40px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px;" onerror="this.src='assets/images/error-404.svg'" />
                 <div>
                   <strong>${Storage.escapeHTML(p.name)}</strong>
                   <div><small class="text-muted">ID: ${p.id}</small></div>
@@ -783,7 +783,7 @@ window.HK_SEED_DATA = {
               src="${Storage.escapeHTML(url)}"
               alt="Ảnh ${idx + 1}"
               style="width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block;"
-              onerror="this.src='assets/images/placeholder.svg'"
+              onerror="this.src='assets/images/error-404.svg'"
             />
             <div style="position: absolute; top: 4px; left: 4px; right: 4px; display: flex; justify-content: space-between; align-items: center;">
               ${
@@ -959,7 +959,7 @@ window.HK_SEED_DATA = {
       material,
       fit,
       description: desc,
-      images: images.length > 0 ? images : ["assets/images/placeholder.svg"],
+      images: images.length > 0 ? images : ["assets/images/error-404.svg"],
       variants,
       status: "active"
     };
@@ -1167,7 +1167,7 @@ window.HK_SEED_DATA = {
                 return `
                   <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--color-border); font-size: 0.85rem;">
                     <div style="display: flex; gap: 8px; align-items: center;">
-                      <img src="${i.image}" alt="" style="width: 32px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px;" onerror="this.src='assets/images/placeholder.svg'" />
+                      <img src="${i.image}" alt="" style="width: 32px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px;" onerror="this.src='assets/images/error-404.svg'" />
                       <div>
                         <strong>${Storage.escapeHTML(i.name)}</strong>
                         <div class="text-muted" style="font-size: 0.78rem;">SKU: ${Storage.escapeHTML(i.sku)} | ${Storage.escapeHTML(i.size)} - ${Storage.escapeHTML(i.colorName)} × ${i.quantity}</div>
@@ -1883,7 +1883,7 @@ window.HK_SEED_DATA = {
               <td>
                 ${
                   b.imageUrl
-                    ? `<img src="${Storage.escapeHTML(b.imageUrl)}" alt="" style="width:76px; height:46px; object-fit:cover; border-radius:6px; border:1px solid #e2e8f0;" onerror="this.src='assets/images/placeholder.svg'" />`
+                    ? `<img src="${Storage.escapeHTML(b.imageUrl)}" alt="" style="width:76px; height:46px; object-fit:cover; border-radius:6px; border:1px solid #e2e8f0;" onerror="this.src='assets/images/error-404.svg'" />`
                     : `<span class="text-muted" style="font-size:0.75rem;">(Văn bản)</span>`
                 }
               </td>

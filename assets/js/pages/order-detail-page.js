@@ -340,9 +340,9 @@
             <tr ${isDeleted ? 'style="background-color: var(--color-bg);"' : ""}>
               <td>
                 <div style="display: flex; gap: 12px; align-items: center;">
-                  <img src="${item.image || "assets/images/placeholder.svg"}" alt="${Storage.escapeHTML(item.name)}" style="width: 50px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px; ${
+                  <img src="${item.image || "assets/images/error-404.svg"}" alt="${Storage.escapeHTML(item.name)}" style="width: 50px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px; ${
             isDeleted ? "opacity: 0.72;" : ""
-          }" onerror="this.onerror=null;this.src='assets/images/placeholder.svg'" />
+          }" onerror="this.onerror=null;this.src='assets/images/error-404.svg'" />
                   <div>
                     ${
                       isDeleted
@@ -419,7 +419,7 @@
 
     const modalHtml = `
       <div style="display:flex; gap:12px; align-items:center; padding:10px 12px; background:#F8F8F8; border:1px solid #EAEAEA; border-radius:8px; margin-bottom:14px;">
-        <img src="${Storage.escapeHTML(item.image || "assets/images/placeholder.svg")}" alt="" style="width:46px; aspect-ratio:3/4; object-fit:cover; border-radius:4px;" onerror="this.onerror=null;this.src='assets/images/placeholder.svg'" />
+        <img src="${Storage.escapeHTML(item.image || "assets/images/error-404.svg")}" alt="" style="width:46px; aspect-ratio:3/4; object-fit:cover; border-radius:4px;" onerror="this.onerror=null;this.src='assets/images/error-404.svg'" />
         <div>
           <div style="font-weight:600; font-size:0.9rem;">${Storage.escapeHTML(item.name)}</div>
           <div class="text-muted" style="font-size:0.78rem;">Đơn hàng ${Storage.escapeHTML(order.id)} · ${Storage.escapeHTML(defaultSpec)}</div>

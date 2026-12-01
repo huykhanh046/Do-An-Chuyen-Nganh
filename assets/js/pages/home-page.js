@@ -500,11 +500,11 @@
 
     container.innerHTML = selectedItems
       .map((p) => {
-        const thumb = (Array.isArray(p.images) && p.images[0]) || "assets/images/placeholder.svg";
+        const thumb = (Array.isArray(p.images) && p.images[0]) || "assets/images/error-404.svg";
         const specText = [p.categoryName, p.fit || p.material].filter(Boolean).join(" · ");
         return `
       <a href="product.html?id=${encodeURIComponent(p.id)}" class="lookbook-item-row">
-        <img src="${thumb}" alt="${Storage.escapeHTML(p.name)}" class="lookbook-item-thumb" loading="lazy" onerror="this.src='assets/images/placeholder.svg'" />
+        <img src="${thumb}" alt="${Storage.escapeHTML(p.name)}" class="lookbook-item-thumb" loading="lazy" onerror="this.src='assets/images/error-404.svg'" />
         <div class="lookbook-item-meta">
           <div class="lookbook-item-title">${Storage.escapeHTML(p.name)}</div>
           <div class="lookbook-item-spec">${Storage.escapeHTML(specText)}</div>

@@ -114,7 +114,7 @@ window.HKStore = window.HKStore || {};
           productId: prod.id,
           variantId: variant.id,
           name: prod.name,
-          image: (prod.images && prod.images[0]) || "assets/images/placeholder.svg",
+          image: (prod.images && prod.images[0]) || "assets/images/error-404.svg",
           sku: variant.sku,
           size: variant.size,
           colorName: variant.colorName,

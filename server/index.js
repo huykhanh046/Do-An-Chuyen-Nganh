@@ -267,7 +267,7 @@ function parseImagesJson(rawJson, fallbackThumb) {
     images = [fallbackThumb];
   }
   if (images.length === 0) {
-    images = ["assets/images/placeholder.svg"];
+    images = ["assets/images/error-404.svg"];
   }
   return images;
 }
@@ -327,7 +327,7 @@ function mapOrderRow(o, items = []) {
       productId: it.product_id ? String(it.product_id) : "",
       variantId: it.variant_id ? String(it.variant_id) : "",
       name: it.product_name_snapshot || "",
-      image: it.image_snapshot || "assets/images/placeholder.svg",
+      image: it.image_snapshot || "assets/images/error-404.svg",
       sku: it.sku_snapshot || "",
       size: it.size_snapshot || "",
       colorName: it.color_name_snapshot || "",
@@ -1176,7 +1176,7 @@ app.post("/api/products", attachOptionalAuth, requireAuth, requireAdmin, async (
   }
 
   const body = req.body || {};
-  const images = Array.isArray(body.images) && body.images.length > 0 ? body.images : ["assets/images/placeholder.svg"];
+  const images = Array.isArray(body.images) && body.images.length > 0 ? body.images : ["assets/images/error-404.svg"];
   const thumb = images[0];
 
   try {
@@ -1261,7 +1261,7 @@ app.put("/api/products/:id", attachOptionalAuth, requireAuth, requireAdmin, asyn
   }
 
   const body = req.body || {};
-  const images = Array.isArray(body.images) && body.images.length > 0 ? body.images : ["assets/images/placeholder.svg"];
+  const images = Array.isArray(body.images) && body.images.length > 0 ? body.images : ["assets/images/error-404.svg"];
   const thumb = images[0];
 
   try {

@@ -141,7 +141,7 @@
     // Gallery ảnh
     const mainImg = document.getElementById("detail-main-img");
     const thumbsWrap = document.getElementById("detail-thumbs-wrap");
-    const images = p.images && p.images.length > 0 ? p.images : ["assets/images/placeholder.svg"];
+    const images = p.images && p.images.length > 0 ? p.images : ["assets/images/error-404.svg"];
 
     if (mainImg) {
       mainImg.src = images[0];
@@ -153,7 +153,7 @@
         .map(
           (img, idx) => `
         <button type="button" class="thumb-item ${idx === 0 ? "active" : ""}" data-img="${img}" aria-label="Xem ảnh ${idx + 1}" aria-pressed="${idx === 0 ? "true" : "false"}">
-          <img src="${img}" alt="${Storage.escapeHTML(p.name)} - Ảnh ${idx + 1}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/images/placeholder.svg'" />
+          <img src="${img}" alt="${Storage.escapeHTML(p.name)} - Ảnh ${idx + 1}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/images/error-404.svg'" />
         </button>`
         )
         .join("");
@@ -174,7 +174,7 @@
         if (!mainImg) return;
         UI.showModal({
           title: p.name,
-          content: `<img src="${mainImg.src}" alt="${Storage.escapeHTML(p.name)}" class="hk-lightbox-img" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/images/placeholder.svg'" />`,
+          content: `<img src="${mainImg.src}" alt="${Storage.escapeHTML(p.name)}" class="hk-lightbox-img" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/images/error-404.svg'" />`,
           showFooter: false,
           extraClass: "hk-lightbox-modal"
         });

@@ -40,7 +40,7 @@
           <tr data-prod="${item.productId}" data-variant="${item.variantId}">
             <td>
               <div class="cart-item-info">
-                <img src="${item.image}" alt="${Storage.escapeHTML(item.name)}" class="cart-item-img" onerror="this.src='assets/images/placeholder.svg'" />
+                <img src="${item.image}" alt="${Storage.escapeHTML(item.name)}" class="cart-item-img" onerror="this.src='assets/images/error-404.svg'" />
                 <div>
                   <div class="cart-item-title">
                     <a href="product.html?id=${item.productId}">${Storage.escapeHTML(item.name)}</a>

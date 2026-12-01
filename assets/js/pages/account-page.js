@@ -199,9 +199,9 @@
                   <div style="display: flex; gap: 12px; margin-bottom: 8px; align-items: center; font-size: 0.88rem; ${
                     isDeleted ? "background: var(--color-bg); padding: 6px 8px; border-radius: 4px;" : ""
                   }">
-                    <img src="${item.image || "assets/images/placeholder.svg"}" alt="${Storage.escapeHTML(item.name)}" style="width: 44px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px; ${
+                    <img src="${item.image || "assets/images/error-404.svg"}" alt="${Storage.escapeHTML(item.name)}" style="width: 44px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px; ${
                   isDeleted ? "opacity: 0.72;" : ""
-                }" onerror="this.src='assets/images/placeholder.svg'" />
+                }" onerror="this.src='assets/images/error-404.svg'" />
                     <div style="flex-grow: 1;">
                       <strong>${Storage.escapeHTML(item.name)}</strong>
                       ${

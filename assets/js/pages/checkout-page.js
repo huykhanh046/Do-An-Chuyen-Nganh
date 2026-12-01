@@ -92,7 +92,7 @@
         .map(
           (item) => `
         <div style="display: flex; gap: 12px; margin-bottom: 12px; align-items: center;">
-          <img src="${item.image}" alt="${Storage.escapeHTML(item.name)}" style="width: 50px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px;" onerror="this.src='assets/images/placeholder.svg'" />
+          <img src="${item.image}" alt="${Storage.escapeHTML(item.name)}" style="width: 50px; aspect-ratio: 3/4; object-fit: cover; border-radius: 2px;" onerror="this.src='assets/images/error-404.svg'" />
           <div style="flex-grow: 1; font-size: 0.85rem;">
             <strong>${Storage.escapeHTML(item.name)}</strong>
             <div class="text-muted"><small>${Storage.escapeHTML(item.size)} / ${Storage.escapeHTML(item.colorName)} × ${item.quantity}</small></div>
@@ -295,7 +295,7 @@
               src="${Storage.escapeHTML(currentCfg.qrImage)}"
               alt="Mã QR thanh toán ${Storage.escapeHTML(currentCfg.shortName)}"
               class="qr-payment-img"
-              onerror="this.src='assets/images/placeholder.svg'"
+              onerror="this.src='assets/images/error-404.svg'"
             />
             <div id="js-qr-refresh-overlay" class="qr-refresh-overlay" aria-live="polite">
               <span class="qr-spinner" aria-hidden="true"></span>
