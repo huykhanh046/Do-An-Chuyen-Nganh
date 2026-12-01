@@ -9,9 +9,9 @@ Dự án Đồ án Chuyên ngành xây dựng hệ thống bán hàng thời tra
 
 ## Công nghệ sử dụng
 
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript, Google Fonts (`Montserrat`). Đồng bộ dữ liệu nền theo cơ chế Stale-While-Revalidate (hiển thị từ bộ nhớ đệm trước, cập nhật từ API ở nền).
-- **Backend:** Node.js, Express.js, `mysql2/promise`, xác thực mật khẩu bằng `scrypt`, phiên đăng nhập bằng Bearer Token (HMAC-SHA256) và phân quyền RBAC (`admin` / `customer`).
-- **Cơ sở dữ liệu:** MySQL 8.0+ / MariaDB 10.11+ / TiDB Cloud Serverless (15 bảng chuẩn hóa, bộ mã `utf8mb4`).
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript, Google Fonts (Montserrat). Đồng bộ dữ liệu nền theo cơ chế Stale-While-Revalidate (hiển thị từ bộ nhớ đệm trước, cập nhật từ API ở nền).
+- **Backend:** Node.js, Express.js, mysql2/promise, xác thực mật khẩu bằng scrypt, phiên đăng nhập bằng Bearer Token (HMAC-SHA256) và phân quyền RBAC (admin / customer).
+- **Cơ sở dữ liệu:** MySQL 8.0+ / MariaDB 10.11+ / TiDB Cloud Serverless (15 bảng chuẩn hóa, bộ mã utf8mb4).
 - **Triển khai:** Vercel (Frontend), Render (Backend API), TiDB Cloud (MySQL Cloud).
 
 ---
@@ -21,9 +21,9 @@ Dự án Đồ án Chuyên ngành xây dựng hệ thống bán hàng thời tra
 ### Phân hệ Khách hàng
 - **Trang chủ & Trưng bày:** Hero Banner dạng carousel nhận ảnh động từ CMS, 5 danh mục bộ sưu tập, sản phẩm mới về, Lookbook gợi ý phối đồ và sản phẩm bán chạy.
 - **Danh mục & Bộ lọc sản phẩm:** Tìm kiếm theo từ khóa, lọc theo danh mục, khoảng giá, kích cỡ, màu sắc, sắp xếp và phân trang.
-- **Chi tiết sản phẩm & Yêu thích:** Xem gallery ảnh, chọn biến thể màu/size theo tồn kho thực tế, bảng hướng dẫn chọn size, lưu danh sách yêu thích (Wishlist).
+- **Chi tiết sản phẩm & Yêu thích:** Xem gallery ảnh, chọn biến thể màu/size theo tồn kho thực tế, bảng hướng dẫn chọn size, lưu danh sách yêu thích.
 - **Tài khoản & Xác thực:** Đăng nhập, đăng ký 2 bước xác thực mã OTP gửi về Gmail, quên mật khẩu và đặt lại mật khẩu qua mã OTP Gmail.
-- **Giỏ hàng, Khuyến mãi & Thanh toán:** Quản lý số lượng theo biến thể, tự động gộp giỏ hàng khi đăng nhập, hỗ trợ mã Voucher có điều kiện (`HK10`, `STREET50K`, `FREESHIP`), Flash Sale theo khung giờ giới hạn suất, chống đặt đơn trùng qua `Idempotency-Key`, khóa tồn kho `SELECT ... FOR UPDATE`, và cổng thanh toán VNPay (HMAC-SHA512) / MoMo (HMAC-SHA256) kèm xác thực IPN & hoàn tiền Admin.
+- **Giỏ hàng, Khuyến mãi & Thanh toán:** Quản lý số lượng theo biến thể, tự động gộp giỏ hàng khi đăng nhập, hỗ trợ mã Voucher có điều kiện (HK10, STREET50K, FREESHIP), Flash Sale theo khung giờ giới hạn suất, chống đặt đơn trùng qua Idempotency-Key, khóa tồn kho SELECT ... FOR UPDATE, và cổng thanh toán VNPay / MoMo  kèm xác thực IPN & hoàn tiền Admin.
 - **Đơn hàng & Đánh giá đã mua:** Theo dõi tiến trình đơn hàng, xuất hóa đơn PDF, hủy đơn hoàn kho. Mục đánh giá sản phẩm chỉ mở trong chi tiết đơn hàng sau khi đơn đạt trạng thái **Đã giao**.
 - **Trợ lý tư vấn (Chatbot AI):** Hỗ trợ tìm sản phẩm, tư vấn chọn size và giải đáp chính sách trực tiếp trên web.
 
@@ -88,11 +88,11 @@ hk-store/
 
 ## Cơ sở dữ liệu (15 bảng MySQL)
 
-File `database_setup.sql` khởi tạo cơ sở dữ liệu `hk_store` gồm **15 bảng**:
+File database_setup.sql khởi tạo cơ sở dữ liệu hk_store gồm **15 bảng**:
 
-`users`, `user_addresses`, `categories`, `products`, `product_variants`, `cart_items`, `orders`, `order_items`, `product_reviews`, `wishlists`, `cms_banners`, `payment_transactions`, `vouchers`, `flash_sales`, `home_showcases`.
+users, user_addresses, categories, products, product_variants, cart_items, orders, order_items, product_reviews, wishlists, cms_banners, payment_transactions, vouchers, flash_sales, home_showcases.
 
-> **Lưu ý an toàn:** File `database_setup.sql` chứa lệnh `DROP TABLE IF EXISTS` theo đúng thứ tự bảng con → bảng cha nhằm phục vụ khởi tạo mới hoặc nạp lại môi trường dev/kiểm thử. **Không chạy trực tiếp file này trên CSDL đang vận hành (Production)** — khi khởi động server, `server/db.js` sẽ tự động tạo các bảng/cột mới bằng `CREATE TABLE IF NOT EXISTS` mà không làm mất dữ liệu hiện có.
+> **Lưu ý an toàn:** File database_setup.sql chứa lệnh DROP TABLE IF EXISTS theo đúng thứ tự bảng con → bảng cha nhằm phục vụ khởi tạo mới hoặc nạp lại môi trường dev/kiểm thử. **Không chạy trực tiếp file này trên CSDL đang vận hành (Production)** — khi khởi động server, `server/db.js` sẽ tự động tạo các bảng/cột mới bằng `CREATE TABLE IF NOT EXISTS` mà không làm mất dữ liệu hiện có.
 
 ---
 
@@ -114,14 +114,14 @@ Toàn bộ hồ sơ thiết kế phục vụ báo cáo đồ án được lưu t
    ```
 2. **Khởi tạo cơ sở dữ liệu MySQL:**
    - Bật MySQL (XAMPP / MySQL Server / TiDB Cloud).
-   - Chạy toàn bộ file `database_setup.sql` để tạo database `hk_store` và dữ liệu mẫu.
+   - Chạy toàn bộ file database_setup.sql để tạo database hk_store và dữ liệu mẫu.
 3. **Cấu hình biến môi trường:**
-   - Sao chép `.env.example` thành `.env` và điền thông tin `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `AUTH_SECRET`.
+   - Sao chép .env.example thành .env và điền thông tin DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, AUTH_SECRET.
 4. **Khởi chạy server:**
    ```bash
    npm start
    ```
-   - Mở trình duyệt truy cập `http://localhost:3001`.
+   - Mở trình duyệt truy cập http://localhost:3001.
 5. **Chạy kiểm thử tự động (Jest + Supertest):**
    ```bash
    npm test
@@ -137,5 +137,5 @@ Toàn bộ hồ sơ thiết kế phục vụ báo cáo đồ án được lưu t
 
 | Vai trò | Email | Mật khẩu |
 | :--- | :--- | :--- |
-| Quản trị viên (Admin) | `admin@hkstore.vn` | `admin1234` |
-| Khách hàng mẫu | `khach1@hkstore.vn` | `khach1234` |
+| Quản trị viên (Admin) | admin@hkstore.vn | admin1234 |
+| Khách hàng mẫu | khach1@hkstore.vn | khach1234 |
