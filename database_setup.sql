@@ -135,7 +135,7 @@ CREATE TABLE `product_variants` (
   `color_code` VARCHAR(20) NOT NULL DEFAULT '#111111' COMMENT 'Mã màu HEX hiển thị swatch',
   `price` DECIMAL(12,0) NOT NULL COMMENT 'Giá bán thực tế biến thể (VNĐ)',
   `stock_quantity` INT NOT NULL DEFAULT 0 COMMENT 'Số lượng tồn kho',
-  `image_url` VARCHAR(500) DEFAULT NULL COMMENT 'Ảnh tương ứng của biến thể',
+  `image_url` MEDIUMTEXT DEFAULT NULL COMMENT 'Ảnh tương ứng của biến thể',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

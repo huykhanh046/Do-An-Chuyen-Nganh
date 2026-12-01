@@ -226,7 +226,7 @@ async function ensureCmsTables() {
   await ensureMediumTextColumn("cms_banners", "image_url", true);
   await ensureMediumTextColumn("products", "thumbnail_url", false);
   await ensureMediumTextColumn("products", "images_json", false);
-  await ensureMediumTextColumn("product_variants", "variant_image_url", false);
+  await ensureMediumTextColumn("product_variants", "image_url", false);
   await ensureMediumTextColumn("order_items", "image_snapshot", false);
 
   const [bCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM cms_banners");
@@ -288,7 +288,7 @@ async function ensureCmsTables() {
         [fix.thumb, fix.gallery, fix.id]
       );
       await currentPool.query(
-        "UPDATE product_variants SET variant_image_url = ? WHERE product_id = ? AND variant_image_url LIKE '%6ae2d7c9faf5cc20900f415a.imgix.net%'",
+        "UPDATE product_variants SET image_url = ? WHERE product_id = ? AND image_url LIKE '%6ae2d7c9faf5cc20900f415a.imgix.net%'",
         [fix.thumb, fix.id]
       );
       await currentPool.query(
