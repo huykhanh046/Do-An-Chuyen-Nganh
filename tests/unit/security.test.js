@@ -7,9 +7,11 @@ const {
   verifyToken,
   generateNumericOtp,
   hashOtp,
-  verifyOtpHash
-} = require("../../server/utils/security");
-const { checkRateLimit, clearRateLimit, resetAllRateLimits } = require("../../server/utils/rateLimiter");
+  verifyOtpHash,
+  checkRateLimit,
+  clearRateLimit,
+  resetAllRateLimits
+} = require("../../server/index");
 
 describe("Security utilities (scrypt, HMAC token, server OTP, rate limiter)", () => {
   afterEach(() => {
@@ -71,9 +73,10 @@ describe("Security utilities (scrypt, HMAC token, server OTP, rate limiter)", ()
     expect(checkRateLimit(key, 3, 60000)).toBe(true);
   });
 
-  test("server/config/env.js does not contain legacy hardcoded SESSION_SECRET fallback", () => {
-    const envSource = fs.readFileSync(path.resolve(__dirname, "../../server/config/env.js"), "utf8");
-    expect(envSource).not.toContain("hk-store-streetwear-secret-2026");
-    expect(envSource).toContain("crypto.randomBytes(32)");
+  test("server/index.js does not contain legacy hardcoded SESSION_SECRET fallback", () => {
+    const serverSource = fs.readFileSync(path.resolve(__dirname, "../../server/index.js"), "utf8");
+    expect(serverSource).not.toContain("hk_store_secure_session_key_2026");
+    expect(serverSource).not.toContain("hk-store-streetwear-secret-2026");
+    expect(serverSource).toContain("crypto.randomBytes(32)");
   });
 });

@@ -9,8 +9,7 @@ jest.mock("../../server/db", () => ({
 }));
 
 const db = require("../../server/db");
-const { app } = require("../../server/app");
-const { signToken } = require("../../server/utils/security");
+const { app, signToken } = require("../../server/index");
 
 describe("Orders, Atomic Inventory & Verified Reviews Integration Tests", () => {
   let state;

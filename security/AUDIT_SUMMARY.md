@@ -2,7 +2,7 @@
 
 - **Last Updated:** 2026-12-01
 - **Audited Repository:** `https://github.com/huykhanh046/Do-An-Chuyen-Nganh.git`
-- **Audit Scope:** Layered Express Backend (`server/`), Frontend (`assets/js/`), MySQL/TiDB Data Access, Deployment Config (`vercel.json`, `_headers`), and Automated Security Tests (`tests/`).
+- **Audit Scope:** Express Backend (`server/index.js`, `server/db.js`), Frontend (`assets/js/`), MySQL/TiDB Data Access, Deployment Config (`vercel.json`, `_headers`), and Automated Security Tests (`tests/`).
 
 > **Lưu ý quan trọng:** Báo cáo này phản ánh trung thực trạng thái bảo mật thực tế của mã nguồn hiện tại — phân tách rõ hạng mục **PASS** (đã khắc phục và kiểm chứng bằng test tự động) và **PARTIAL / KNOWN LIMITATION** (còn giới hạn kiến trúc trong phạm vi đồ án / demo). Không xem tài liệu này là chứng nhận hệ thống an toàn tuyệt đối trong môi trường thương mại thực tế.
 
@@ -12,22 +12,22 @@
 
 | # | Category | Status | Actual Posture & Evidence |
 |---|----------|--------|---------------------------|
-| 1 | **SECRETS_EXPOSURE** | **PARTIAL** | Đã gỡ bỏ hoàn toàn khóa bí mật mặc định (`hk-store-streetwear-secret-2026`) trong `server/config/env.js` (sinh khóa ngẫu nhiên 256-bit nếu thiếu `SESSION_SECRET` + cảnh báo). Tuy nhiên, `GOOGLE_MAIL_SCRIPT_URL` vẫn còn URL mặc định phục vụ demo và quản trị viên cần cấu hình `SESSION_SECRET` cố định trên Render để không bị đăng xuất khi server khởi động lại. |
-| 2 | **DATABASE_ACCESS** | **PASS** | Toàn bộ truy vấn đi qua Backend Node.js (`server/repositories/`), dùng Prepared Statements (`mysql2` `?` placeholders), transaction + `SELECT ... FOR UPDATE` cho trừ/hoàn tồn kho. Không lộ kết nối DB ra trình duyệt. |
-| 3 | **AUTH_MIDDLEWARE** | **PARTIAL** | Đã có middleware `requireAuth` & `requireAdmin` kiểm tra token HMAC-SHA256 + trạng thái `status = 'active'` từ MySQL; OTP đăng ký và OTP quên mật khẩu đều tạo & xác thực hoàn toàn phía server (`server/services/authService.js`). **Giới hạn:** Token vẫn lưu ở `localStorage` để hỗ trợ cross-origin `*.vercel.app` ↔ `*.onrender.com`, chịu rủi ro nếu phát sinh XSS. |
+| 1 | **SECRETS_EXPOSURE** | **PARTIAL** | Đã gỡ bỏ hoàn toàn khóa bí mật mặc định (`hk_store_secure_session_key_2026`) trong `server/index.js` (sinh khóa ngẫu nhiên 256-bit nếu thiếu `SESSION_SECRET` + cảnh báo). Tuy nhiên, `GOOGLE_MAIL_SCRIPT_URL` vẫn còn URL mặc định phục vụ demo và quản trị viên cần cấu hình `SESSION_SECRET` cố định trên Render để không bị đăng xuất khi server khởi động lại. |
+| 2 | **DATABASE_ACCESS** | **PASS** | Toàn bộ truy vấn đi qua Backend Node.js (`server/index.js`, `server/db.js`), dùng Prepared Statements (`mysql2` `?` placeholders), transaction + `SELECT ... FOR UPDATE` cho trừ/hoàn tồn kho. Không lộ kết nối DB ra trình duyệt. |
+| 3 | **AUTH_MIDDLEWARE** | **PARTIAL** | Đã có middleware `requireAuth` & `requireAdmin` kiểm tra token HMAC-SHA256 + trạng thái `status = 'active'` từ MySQL; OTP đăng ký và OTP quên mật khẩu đều tạo & xác thực hoàn toàn phía server (`server/index.js`). **Giới hạn:** Token vẫn lưu ở `localStorage` để hỗ trợ cross-origin `*.vercel.app` ↔ `*.onrender.com`, chịu rủi ro nếu phát sinh XSS. |
 | 4 | **ACCESS_CONTROL (RBAC & IDOR)** | **PASS** | Phân quyền Admin/Customer được cưỡng chế ở Backend (`401`/`403`) và kiểm chứng bởi `tests/integration/auth-rbac.test.js` & `tests/integration/orders-inventory.test.js` (chặn IDOR xem/hủy đơn người khác, chặn tự xác nhận thanh toán, chỉ khách đã nhận hàng `delivered` mới được đánh giá). |
 | 5 | **FRONTEND_SECRETS** | **PASS** | Không chứa thông tin đăng nhập MySQL, `SESSION_SECRET`, hay khóa API bí mật phía trình duyệt. |
 | 6 | **SSRF** | **PASS** | Backend không nhận URL tùy ý từ người dùng để fetch server-side; chỉ gọi tới `GOOGLE_MAIL_SCRIPT_URL` cố định phía server. |
 | 7 | **CSRF** | **PASS** | API xác thực bằng header `Authorization: Bearer <token>` (không tự gửi qua cookie cross-site) kết hợp CORS allowlist nghiêm ngặt. |
-| 8 | **SECURITY_HEADERS** | **PASS** | Đã cấu hình `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `HSTS` (qua HTTPS) tại `server/middleware/securityMiddleware.js`, `vercel.json`, và `_headers`. |
-| 9 | **CORS** | **PASS** | Whitelist origin rõ ràng trong `server/config/env.js` (`ALLOWED_ORIGINS`), chặn origin lạ thay vì dùng wildcard `*`. |
-| 10 | **RATE_LIMITING** | **PARTIAL** | Đã áp dụng rate-limit phía server cho login, register, request-otp, forgot-password (`server/utils/rateLimiter.js`, kiểm chứng `429` bằng Supertest). **Giới hạn:** Bộ đếm lưu trong RAM (`Map`), sẽ bị đặt lại khi server khởi động lại hoặc scale nhiều instance. |
-| 11 | **SQL_INJECTION** | **PASS** | Toàn bộ truy vấn SQL trong `server/repositories/` và `server/services/` đều dùng parameterized queries (`?`). |
+| 8 | **SECURITY_HEADERS** | **PASS** | Đã cấu hình `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `HSTS` (qua HTTPS) tại `server/index.js`, `vercel.json`, và `_headers`. |
+| 9 | **CORS** | **PASS** | Whitelist origin rõ ràng trong `server/index.js` (`ALLOWED_ORIGINS`), chặn origin lạ thay vì dùng wildcard `*`. |
+| 10 | **RATE_LIMITING** | **PARTIAL** | Đã áp dụng rate-limit phía server cho login, register, request-otp, forgot-password (`server/index.js`, kiểm chứng `429` bằng Supertest). **Giới hạn:** Bộ đếm lưu trong RAM (`Map`), sẽ bị đặt lại khi server khởi động lại hoặc scale nhiều instance. |
+| 11 | **SQL_INJECTION** | **PASS** | Toàn bộ truy vấn SQL trong `server/index.js` và `server/db.js` đều dùng parameterized queries (`?`). |
 | 12 | **XSS** | **PARTIAL** | Đã sanitize dữ liệu động qua `Storage.escapeHTML()` trên các màn hình chính, nhưng ứng dụng vẫn render HTML bằng template strings (`innerHTML`) ở nhiều tệp Frontend nên vẫn cần rà soát kỹ mỗi khi thêm tính năng mới. |
 | 13 | **PAYMENT_WEBHOOKS** | **PARTIAL** | Luồng thanh toán VNPAY / MoMo QR hiện là **mô phỏng phục vụ đồ án**, chưa tích hợp webhook IPN ký số HMAC từ cổng thanh toán thật (`POST /api/orders` hiện cho phép client gửi `paymentStatus: 'paid'` cho luồng QR demo). |
 | 14 | **FILE_UPLOADS** | **PARTIAL** | Ảnh sản phẩm, bộ sưu tập và banner CMS được nén client-side và lưu dạng DataURL base64 vào cột `MEDIUMTEXT` (giới hạn payload `15mb`). Chưa có kiểm tra magic-bytes phía server hay lưu trữ tách biệt trên Object Storage (S3/R2). |
-| 15 | **ERROR_HANDLING** | **PASS** | `sendServerError()` chỉ trả mã lỗi & thông điệp an toàn cho `AppError` (4xx), ẩn hoàn toàn stack trace và lỗi SQL gốc với lỗi 5xx. Chặn truy cập tĩnh tới `/.env`, `/server/`, `/tests/` (`403`). |
-| 16 | **PASSWORD_HASHING** | **PASS** | Dùng `crypto.scryptSync` với random salt 16-byte + so sánh hằng thời gian `crypto.timingSafeEqual` (`server/utils/security.js`), được kiểm chứng bằng `tests/unit/security.test.js`. |
+| 15 | **ERROR_HANDLING** | **PASS** | `sendServerError()` chỉ trả mã lỗi & thông điệp an toàn, ẩn hoàn toàn stack trace và lỗi SQL gốc với lỗi 5xx. Chặn truy cập tĩnh tới `/.env`, `/server/`, `/tests/` (`403`). |
+| 16 | **PASSWORD_HASHING** | **PASS** | Dùng `crypto.scryptSync` với random salt 16-byte + so sánh hằng thời gian `crypto.timingSafeEqual` (`server/index.js`), được kiểm chứng bằng `tests/unit/security.test.js`. |
 | 17 | **DEPENDENCIES** | **PASS** | Giữ tập thư viện gọn nhẹ (`express`, `cors`, `dotenv`, `mysql2`), không chứa gói nhạy cảm dư thừa; bổ sung `jest` và `supertest` ở `devDependencies`. |
 
 **Tổng kết thực tế:** `11/17 PASS` · `6/17 PARTIAL (Known Limitations được ghi nhận rõ ràng)`.
@@ -40,7 +40,7 @@
    - Gỡ bỏ cơ chế tạo và kiểm tra OTP phía trình duyệt (`localStorage`).
    - Mã OTP 6 chữ số được sinh bằng `crypto.randomInt`, băm bằng HMAC-SHA256 kèm mục đích (`register` / `reset`) và email, thời hạn 5 phút, tối đa 5 lần thử sai, không bao giờ trả mã OTP trong JSON phản hồi.
 2. **Loại bỏ khóa bí mật mặc định (Hardcoded Secret):**
-   - Xóa chuỗi fallback `"hk-store-streetwear-secret-2026"` khỏi mã nguồn (`server/config/env.js`).
+   - Xóa chuỗi fallback `"hk_store_secure_session_key_2026"` khỏi mã nguồn (`server/index.js`).
    - Sinh khóa ngẫu nhiên 256-bit theo phiên nếu chưa thiết lập `SESSION_SECRET` và ghi cảnh báo rõ khi khởi động.
 3. **Đảm bảo tính nhất quán dữ liệu ghi (Backend Consistency):**
    - `localStorage` chỉ còn dùng làm bộ nhớ đệm đọc (read cache).

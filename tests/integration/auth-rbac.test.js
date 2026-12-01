@@ -1,25 +1,23 @@
 const request = require("supertest");
 
-// Mock DB & MailService before loading Express app
+// Mock DB before loading Express app
 jest.mock("../../server/db", () => ({
   query: jest.fn(),
   withTransaction: jest.fn(),
   testConnection: jest.fn(),
-  ensureDatabaseSchema: jest.fn(),
-  getConfigSummary: jest.fn(() => ({ host: "mock-db", port: 3306, database: "hk_store_test", user: "root" }))
-}));
-
-jest.mock("../../server/services/mailService", () => ({
-  sendRegisterOtpEmail: jest.fn(),
-  sendResetPasswordOtpEmail: jest.fn()
+  ensureCmsTablesAndSeeds: jest.fn(),
+  dbConfig: { host: "mock-db", port: 3306, database: "hk_store_test", user: "root" }
 }));
 
 const db = require("../../server/db");
-const mailService = require("../../server/services/mailService");
-const { app } = require("../../server/app");
-const { hashPasswordScrypt, signToken } = require("../../server/utils/security");
-const { resetAllRateLimits } = require("../../server/utils/rateLimiter");
-const authService = require("../../server/services/authService");
+const {
+  app,
+  hashPasswordScrypt,
+  signToken,
+  resetAllRateLimits,
+  resetOtpStores,
+  mailTransport
+} = require("../../server/index");
 
 describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
   let mockUsers;
@@ -27,7 +25,8 @@ describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     resetAllRateLimits();
-    authService.resetOtpStores();
+    resetOtpStores();
+    jest.restoreAllMocks();
 
     mockUsers = [
       {
@@ -74,7 +73,7 @@ describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
     db.query.mockImplementation(async (sql, params = []) => {
       const s = String(sql).replace(/\s+/g, " ").trim();
 
-      if (/SELECT \* FROM users WHERE email = \? LIMIT 1/i.test(s)) {
+      if (/SELECT id, full_name, email, status FROM users WHERE email = \? LIMIT 1/i.test(s) || /SELECT id FROM users WHERE email = \? LIMIT 1/i.test(s) || /SELECT \* FROM users WHERE email = \? LIMIT 1/i.test(s)) {
         const email = String(params[0]).toLowerCase();
         return mockUsers.filter((u) => u.email.toLowerCase() === email);
       }
@@ -187,8 +186,9 @@ describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
   describe("Server-side Registration OTP Flow", () => {
     test("requires server-issued OTP, never leaks OTP in response, rejects forged OTP, and registers on valid OTP", async () => {
       let capturedOtp = null;
-      mailService.sendRegisterOtpEmail.mockImplementation(async ({ otpCode }) => {
-        capturedOtp = otpCode;
+      jest.spyOn(mailTransport, "sendMail").mockImplementation(async ({ subject }) => {
+        const m = String(subject).match(/\[(\d{6})\]/);
+        capturedOtp = m ? m[1] : null;
         return true;
       });
 
@@ -255,8 +255,9 @@ describe("Auth, Server-side OTP & RBAC Integration Tests", () => {
   describe("Server-side Password Reset OTP Flow", () => {
     test("issues server OTP and updates password hash securely", async () => {
       let resetOtp = null;
-      mailService.sendResetPasswordOtpEmail.mockImplementation(async ({ otpCode }) => {
-        resetOtp = otpCode;
+      jest.spyOn(mailTransport, "sendMail").mockImplementation(async ({ subject }) => {
+        const m = String(subject).match(/\[(\d{6})\]/);
+        resetOtp = m ? m[1] : null;
         return true;
       });
 

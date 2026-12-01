@@ -52,17 +52,9 @@ hk-store/
 ├── register.html               # Đăng ký xác thực OTP Gmail
 ├── admin.html                  # Trang quản trị hệ thống (5 tab)
 ├── database_setup.sql          # Script khởi tạo 11 bảng MySQL & dữ liệu mẫu
-├── server/                     # Kiến trúc phân lớp Express REST API
-│   ├── index.js                # Điểm khởi chạy HTTP server & khởi tạo DB
-│   ├── app.js                  # Khởi tạo ứng dụng Express (hỗ trợ Supertest)
+├── server/
 │   ├── db.js                   # Kết nối MySQL Pool, transaction, auto-init CMS
-│   ├── config/                 # env.js (biến môi trường, CORS allowlist, session secret)
-│   ├── middleware/             # authMiddleware.js, securityMiddleware.js
-│   ├── routes/                 # systemRoutes, authRoutes, productRoutes, cartRoutes, orderRoutes, cmsRoutes
-│   ├── controllers/            # Tầng điều phối HTTP request/response
-│   ├── services/               # Tầng nghiệp vụ (Auth/OTP server-side, Product, Cart, Order, CMS, Mail)
-│   ├── repositories/           # Tầng truy vấn dữ liệu MySQL (Prepared Statements)
-│   └── utils/                  # security.js (scrypt/HMAC), rateLimiter.js, mappers.js, errors.js
+│   └── index.js                # Express REST API, OTP server-side, phân quyền RBAC
 ├── tests/                      # Bộ kiểm thử tự động (Jest + Supertest)
 │   ├── unit/                   # security.test.js
 │   └── integration/            # auth-rbac.test.js, orders-inventory.test.js
@@ -85,9 +77,7 @@ hk-store/
         ├── fashion-features.js # Yêu thích, xem nhanh, lịch sử đã xem
         ├── chatbot.js          # Chatbot tư vấn sản phẩm
         ├── ui.js               # Header, Footer, Modal, Toast dùng chung
-        └── pages/
-            ├── admin/          # 5 mô-đun độc lập: overview-tab, products-tab, orders-tab, users-tab, cms-tab
-            └── *.js            # Controller riêng cho từng trang HTML
+        └── pages/              # Controller riêng cho từng trang HTML (gồm admin-page.js)
 ```
 
 ---
