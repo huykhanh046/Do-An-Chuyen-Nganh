@@ -16,7 +16,7 @@ docs/
 │   ├── requirements.md                        # Khảo sát bài toán, 5 Actors/Hệ thống ngoài, 16 FR & 7 NFR
 │   └── business-rules.md                      # 8 nhóm quy tắc nghiệp vụ (Kho, Đơn, Flash Sale, Voucher, IPN...)
 ├── 02-use-case/
-│   ├── use-case.mmd / .svg / .png             # [Hình 01] Sơ đồ Use Case tổng quát
+│   ├── use-case.puml / .mmd / .svg / .png     # [Hình 01] Sơ đồ Use Case chuẩn UML 2.5
 │   └── specifications.md                      # Đặc tả chi tiết 08 Use Case trọng tâm (UC01 – UC08)
 ├── 03-database/
 │   ├── erd.mmd / .svg / .png                  # [Hình 02] Sơ đồ ERD 15 bảng & 16 khóa ngoại thực tế
@@ -59,7 +59,7 @@ Mỗi sơ đồ đều có sẵn **tệp nguồn chỉnh sửa được** (`.mmd
 
 | STT | Mã | Gợi ý số & tên hình trong Báo cáo Word | Tệp nguồn | Ảnh PNG chèn Word |
 |---|---|---|---|---|
-| 01 | `UC` | Hình 2.1: Sơ đồ Use Case tổng quát hệ thống HK Store | [use-case.mmd](02-use-case/use-case.mmd) | [use-case.png](02-use-case/use-case.png) |
+| 01 | `UC` | Hình 2.1: Sơ đồ Use Case tổng quát (chuẩn UML 2.5) hệ thống HK Store | [use-case.puml](02-use-case/use-case.puml) / [use-case.svg](02-use-case/use-case.svg) | [use-case.png](02-use-case/use-case.png) |
 | 02 | `ERD` | Hình 3.1: Sơ đồ thực thể liên kết (ERD) 15 bảng MySQL | [erd.mmd](03-database/erd.mmd) | [erd.png](03-database/erd.png) |
 | 03 | `SD01` | Hình 3.2: Biểu đồ tuần tự Đặt hàng và kiểm tra/áp dụng Voucher | [SD01-order-voucher.mmd](04-sequence/SD01-order-voucher.mmd) | [SD01-order-voucher.png](04-sequence/SD01-order-voucher.png) |
 | 04 | `SD02` | Hình 3.3: Biểu đồ tuần tự Thanh toán VNPay/MoMo ký số & IPN Webhook | [SD02-vnpay-momo-ipn.mmd](04-sequence/SD02-vnpay-momo-ipn.mmd) | [SD02-vnpay-momo-ipn.png](04-sequence/SD02-vnpay-momo-ipn.png) |

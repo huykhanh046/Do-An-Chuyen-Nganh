@@ -1,12 +1,19 @@
 erDiagram
   %% HK Store ERD - 15 bảng chuẩn hóa theo database_setup.sql (Commit 350b8a5)
-  %% Chỉ biểu diễn đúng các khóa ngoại (FK) thực tế có trong SQL;
-  %% các bảng độc lập (cms_banners, vouchers) được liệt kê rõ không tự thêm FK giả.
+  %% Quy ước khóa duy nhất:
+  %%   - UK (cột Key) = Khóa UNIQUE ĐƠN (Single-column UNIQUE)
+  %%   - UK_comp1..5 (cột ghi chú) = Khóa UNIQUE TỔ HỢP (Composite UNIQUE):
+  %%       UK_comp1: product_variants(product_id, size, color)
+  %%       UK_comp2: payment_transactions(provider, gateway_trans_id)
+  %%       UK_comp3: home_showcases(section, product_id)
+  %%       UK_comp4: cart_items(user_id, variant_id)
+  %%       UK_comp5: wishlists(user_id, product_id)
+  %% Chỉ biểu diễn đúng 16 khóa ngoại SQL (FK) thực tế; không thêm FK giả cho cms_banners & vouchers.
 
   users {
     BIGINT id PK
     VARCHAR full_name
-    VARCHAR email UK
+    VARCHAR email UK "UNIQUE đơn"
     VARCHAR password_hash
     VARCHAR phone
     VARCHAR address
@@ -31,7 +38,7 @@ erDiagram
   categories {
     INT id PK
     VARCHAR name
-    VARCHAR slug UK
+    VARCHAR slug UK "UNIQUE đơn"
     TEXT description
     MEDIUMTEXT image_url
     INT parent_id FK
@@ -41,7 +48,7 @@ erDiagram
     BIGINT id PK
     INT category_id FK
     VARCHAR name
-    VARCHAR slug UK
+    VARCHAR slug UK "UNIQUE đơn"
     VARCHAR badge
     DECIMAL base_price
     DECIMAL original_price
@@ -53,10 +60,10 @@ erDiagram
 
   product_variants {
     BIGINT id PK
-    BIGINT product_id FK
-    VARCHAR sku UK
-    VARCHAR size UK
-    VARCHAR color UK
+    BIGINT product_id FK "UK_comp1(product_id,size,color)"
+    VARCHAR sku UK "UNIQUE đơn"
+    VARCHAR size "UK_comp1(product_id,size,color)"
+    VARCHAR color "UK_comp1(product_id,size,color)"
     VARCHAR color_code
     DECIMAL price
     INT stock_quantity
@@ -64,22 +71,22 @@ erDiagram
 
   cart_items {
     BIGINT id PK
-    BIGINT user_id FK
-    BIGINT variant_id FK
+    BIGINT user_id FK "UK_comp4(user_id,variant_id)"
+    BIGINT variant_id FK "UK_comp4(user_id,variant_id)"
     INT quantity
     TIMESTAMP added_at
   }
 
   orders {
     BIGINT id PK
-    VARCHAR order_code UK
+    VARCHAR order_code UK "UNIQUE đơn"
     BIGINT user_id FK
     DECIMAL subtotal
     DECIMAL shipping_fee
-    VARCHAR voucher_code
+    VARCHAR voucher_code "Tham chiếu mềm"
     DECIMAL discount_amount
     DECIMAL total_amount
-    VARCHAR idempotency_key UK
+    VARCHAR idempotency_key UK "UNIQUE đơn (chống trùng đơn)"
     ENUM payment_method
     VARCHAR payment_provider
     VARCHAR payment_ref
@@ -91,7 +98,7 @@ erDiagram
   order_items {
     BIGINT id PK
     BIGINT order_id FK
-    BIGINT product_id
+    BIGINT product_id "Tham chiếu mềm"
     BIGINT variant_id FK
     VARCHAR product_name_snapshot
     VARCHAR sku_snapshot
@@ -113,8 +120,8 @@ erDiagram
 
   wishlists {
     BIGINT id PK
-    BIGINT user_id FK
-    BIGINT product_id FK
+    BIGINT user_id FK "UK_comp5(user_id,product_id)"
+    BIGINT product_id FK "UK_comp5(user_id,product_id)"
     TIMESTAMP created_at
   }
 
@@ -122,9 +129,9 @@ erDiagram
     BIGINT id PK
     BIGINT order_id FK
     VARCHAR order_code
-    ENUM provider UK
-    VARCHAR txn_ref UK
-    VARCHAR gateway_trans_id UK
+    ENUM provider "UK_comp2(provider,gateway_trans_id)"
+    VARCHAR txn_ref UK "UNIQUE đơn"
+    VARCHAR gateway_trans_id "UK_comp2(provider,gateway_trans_id)"
     DECIMAL amount
     ENUM status
     ENUM mode
@@ -146,15 +153,15 @@ erDiagram
 
   home_showcases {
     BIGINT id PK
-    ENUM section UK
-    BIGINT product_id FK, UK
+    ENUM section "UK_comp3(section,product_id)"
+    BIGINT product_id FK "UK_comp3(section,product_id)"
     INT sort_order
     TINYINT is_active
   }
 
   vouchers {
     BIGINT id PK
-    VARCHAR code UK
+    VARCHAR code UK "UNIQUE đơn"
     VARCHAR title
     ENUM discount_type
     DECIMAL discount_value
@@ -176,24 +183,24 @@ erDiagram
     INT sort_order
   }
 
-  %% Quan hệ khóa ngoại thực tế (Hard SQL FOREIGN KEY trong database_setup.sql)
-  users ||--o{ user_addresses : "so huu (CASCADE)"
-  users ||--o{ cart_items : "them gio (CASCADE)"
-  users |o--o{ orders : "dat hang (SET NULL)"
-  users |o--o{ product_reviews : "danh gia (SET NULL)"
-  users ||--o{ wishlists : "yeu thich (CASCADE)"
+  %% 16 Quan hệ khóa ngoại thực tế (Hard SQL FOREIGN KEY trong database_setup.sql)
+  users ||--o{ user_addresses : "sở hữu (CASCADE)"
+  users ||--o{ cart_items : "thêm giỏ (CASCADE)"
+  users |o--o{ orders : "đặt hàng (SET NULL)"
+  users |o--o{ product_reviews : "đánh giá (SET NULL)"
+  users ||--o{ wishlists : "yêu thích (CASCADE)"
 
-  categories |o--o{ categories : "danh muc cha (SET NULL)"
-  categories ||--o{ products : "phan loai (RESTRICT)"
+  categories |o--o{ categories : "danh mục cha (SET NULL)"
+  categories ||--o{ products : "phân loại (RESTRICT)"
 
-  products ||--o{ product_variants : "co bien the (CASCADE)"
-  products ||--o{ product_reviews : "duoc danh gia (CASCADE)"
-  products ||--o{ wishlists : "duoc luu (CASCADE)"
-  products ||--o{ flash_sales : "chay Flash Sale (CASCADE)"
-  products ||--o{ home_showcases : "trung bay (CASCADE)"
+  products ||--o{ product_variants : "có biến thể (CASCADE)"
+  products ||--o{ product_reviews : "được đánh giá (CASCADE)"
+  products ||--o{ wishlists : "được lưu (CASCADE)"
+  products ||--o{ flash_sales : "chạy Flash Sale (CASCADE)"
+  products ||--o{ home_showcases : "trưng bày (CASCADE)"
 
-  product_variants ||--o{ cart_items : "nam trong gio (CASCADE)"
-  product_variants |o--o{ order_items : "chi tiet don (SET NULL)"
+  product_variants ||--o{ cart_items : "nằm trong giỏ (CASCADE)"
+  product_variants |o--o{ order_items : "chi tiết đơn (SET NULL)"
 
-  orders ||--|{ order_items : "gom mat hang (CASCADE)"
-  orders ||--o{ payment_transactions : "giao dich thanh toan (CASCADE)"
+  orders ||--|{ order_items : "gồm mặt hàng (CASCADE)"
+  orders ||--o{ payment_transactions : "giao dịch thanh toán (CASCADE)"

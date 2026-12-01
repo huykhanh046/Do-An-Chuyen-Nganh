@@ -1,0 +1,92 @@
+@startuml HK_Store_Use_Case
+' Sơ đồ Use Case chuẩn UML 2.5 — Hệ thống Thương mại Điện tử HK Store (Commit 350b8a5)
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle stickman
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #111827
+  ArrowColor #111827
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #111827
+}
+
+actor "Khách vãng lai\n(Guest)" as Guest
+actor "Khách hàng\n(Customer)" as Customer
+actor "Quản trị viên\n(Admin)" as Admin
+
+' Quan hệ Generalization (kế thừa vai trò) chuẩn UML 2.5
+Customer --|> Guest
+
+actor "Google Apps Script\nMail Relay" as EmailSvc <<system>>
+actor "Cổng thanh toán\nVNPay / MoMo\n(Sandbox / Live)" as PayGw <<system>>
+
+rectangle "HỆ THỐNG THƯƠNG MẠI ĐIỆN TỬ HK STORE" {
+
+  package "Phân hệ Công khai & Xác thực" {
+    usecase "Xem Trang chủ, Flash Sale,\nTìm kiếm & Lọc sản phẩm" as UC_BROWSE
+    usecase "Xem chi tiết, Xem nhanh\n& Tư vấn Chatbot AI" as UC_DETAIL
+    usecase "Quản lý Giỏ hàng tạm" as UC_CART_GUEST
+    usecase "UC01: Đăng ký tài khoản\n& Xác thực OTP Gmail" as UC_REG_OTP
+    usecase "Đăng nhập & Quên mật khẩu OTP" as UC_LOGIN
+  }
+
+  package "Phân hệ Khách hàng (Authenticated)" {
+    usecase "Quản lý Hồ sơ & Wishlist" as UC_PROFILE
+    usecase "UC02: Đặt hàng & Gộp giỏ\n(Idempotency-Key)" as UC_ORDER
+    usecase "UC03: Kiểm tra & Áp dụng Voucher" as UC_VOUCHER
+    usecase "UC04: Mua sản phẩm Flash Sale\n(Khóa suất FOR UPDATE)" as UC_FS_BUY
+    usecase "UC05: Thanh toán VNPay / MoMo\n& Xác thực IPN" as UC_PAY
+    usecase "UC06: Hủy đơn & Hoàn kho" as UC_CANCEL
+    usecase "Đánh giá sản phẩm đã nhận\n(Đơn hàng Delivered)" as UC_REVIEW
+  }
+
+  package "Phân hệ Quản trị (Admin RBAC)" {
+    usecase "Xem Thống kê & Cảnh báo kho" as UC_DASH
+    usecase "Quản lý Sản phẩm, Biến thể\n& Ảnh 5 Bộ sưu tập" as UC_PROD_ADM
+    usecase "Xử lý trạng thái đơn,\nMã vận đơn & Thanh toán" as UC_ORD_ADM
+    usecase "UC07: Hoàn tiền qua cổng\nthanh toán (Chống hoàn trùng)" as UC_REFUND
+    usecase "UC08: Quản lý Flash Sale,\nVoucher & Trưng bày Trang chủ" as UC_PROMO_ADM
+    usecase "Quản lý Người dùng (CSV)\n& Banner CMS" as UC_USER_CMS
+  }
+}
+
+' Association chuẩn UML (đường nét liền không mũi tên)
+Guest -- UC_BROWSE
+Guest -- UC_DETAIL
+Guest -- UC_CART_GUEST
+Guest -- UC_REG_OTP
+Guest -- UC_LOGIN
+
+Customer -- UC_PROFILE
+Customer -- UC_ORDER
+Customer -- UC_PAY
+Customer -- UC_CANCEL
+Customer -- UC_REVIEW
+
+Admin -- UC_DASH
+Admin -- UC_PROD_ADM
+Admin -- UC_ORD_ADM
+Admin -- UC_CANCEL
+Admin -- UC_REFUND
+Admin -- UC_PROMO_ADM
+Admin -- UC_USER_CMS
+
+' Quan hệ <<extend>> chuẩn UML 2.5: Extension Use Case ..> Base Use Case
+UC_VOUCHER ..> UC_ORDER : <<extend>>
+UC_FS_BUY ..> UC_ORDER : <<extend>>
+UC_PAY ..> UC_ORDER : <<extend>>\n[chọn thanh toán QR]
+
+' Liên kết hệ thống bên ngoài
+UC_REG_OTP -- EmailSvc
+UC_LOGIN -- EmailSvc
+UC_ORDER -- EmailSvc
+UC_PAY -- PayGw
+UC_REFUND -- PayGw : Sandbox / ký mã hoàn
+
+@enduml

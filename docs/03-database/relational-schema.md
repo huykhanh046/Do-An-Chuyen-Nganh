@@ -58,7 +58,11 @@ Quy ước: **PK** gạch chân/in đậm (`id`), *FK* in nghiêng kèm bảng �
 
 ---
 
-## 4. Ràng buộc Duy nhất (UNIQUE) & Chỉ mục Chống trùng quan trọng
+## 4. Ràng buộc Duy nhất (UNIQUE) — Phân biệt Khóa Đơn và Khóa Tổ hợp
+
+Trên sơ đồ [erd.mmd](erd.mmd) / [erd.png](erd.png), hệ thống phân biệt tường minh giữa **Khóa UNIQUE đơn (`UK`)** và **Khóa UNIQUE tổ hợp (`UK_comp1` → `UK_comp5`)** nhằm tránh hiểu nhầm rằng từng cột như `size`, `color`, `provider`, `section` phải duy nhất riêng lẻ.
+
+### 4.1. Khóa UNIQUE đơn (Single-column `UK` — 8 khóa)
 
 | Bảng | Tên khóa UNIQUE | Cột áp dụng | Vai trò kỹ thuật |
 |---|---|---|---|
@@ -66,12 +70,17 @@ Quy ước: **PK** gạch chân/in đậm (`id`), *FK* in nghiêng kèm bảng �
 | `categories` | `uq_categories_slug` | `(slug)` | Đường dẫn danh mục duy nhất |
 | `products` | `uq_products_slug` | `(slug)` | Đường dẫn sản phẩm duy nhất |
 | `product_variants` | `uq_variants_sku` | `(sku)` | Mã kho SKU duy nhất toàn hệ thống |
-| `product_variants` | `uq_variants_product_size_color` | `(product_id, size, color)` | Không trùng tổ hợp Size × Màu trong 1 sản phẩm |
-| `cart_items` | `uq_cart_user_variant` | `(user_id, variant_id)` | Mỗi user có tối đa 1 dòng cho 1 biến thể (dùng `ON DUPLICATE KEY UPDATE`) |
 | `orders` | `uq_orders_code` | `(order_code)` | Mã đơn hiển thị duy nhất |
 | `orders` | `uq_orders_idempotency_key` | `(idempotency_key)` | **Chống tạo đơn trùng lặp** kể cả race condition đồng thời |
-| `wishlists` | `uq_wishlists_user_product` | `(user_id, product_id)` | Không lưu trùng sản phẩm yêu thích |
 | `payment_transactions` | `uq_payment_txn_ref` | `(txn_ref)` | Mã phiên giao dịch cổng thanh toán duy nhất |
-| `payment_transactions` | `uq_payment_gateway_trans` | `(provider, gateway_trans_id)` | **Chống xử lý trùng IPN** theo mã giao dịch của VNPay/MoMo |
 | `vouchers` | `uq_vouchers_code` | `(code)` | Mã giảm giá duy nhất |
-| `home_showcases` | `uq_home_showcase_section_product` | `(section, product_id)` | Mỗi sản phẩm chỉ xuất hiện tối đa 1 lần trong cùng mục Mới về / Bán chạy |
+
+### 4.2. Khóa UNIQUE tổ hợp (Composite `UK_comp1..5` — 5 khóa)
+
+| Ký hiệu trên ERD | Bảng | Tên khóa UNIQUE | Tổ hợp cột áp dụng | Vai trò kỹ thuật |
+|---|---|---|---|---|
+| `UK_comp1` | `product_variants` | `uq_variants_product_size_color` | `(product_id, size, color)` | Không trùng tổ hợp Size × Màu trong cùng 1 sản phẩm |
+| `UK_comp2` | `payment_transactions` | `uq_payment_gateway_trans` | `(provider, gateway_trans_id)` | **Chống xử lý trùng IPN** theo mã giao dịch của VNPay/MoMo |
+| `UK_comp3` | `home_showcases` | `uq_home_showcase_section_product` | `(section, product_id)` | Mỗi sản phẩm chỉ xuất hiện tối đa 1 lần trong cùng mục Mới về / Bán chạy |
+| `UK_comp4` | `cart_items` | `uq_cart_user_variant` | `(user_id, variant_id)` | Mỗi user có tối đa 1 dòng cho 1 biến thể (dùng `ON DUPLICATE KEY UPDATE`) |
+| `UK_comp5` | `wishlists` | `uq_wishlists_user_product` | `(user_id, product_id)` | Không lưu trùng sản phẩm yêu thích |
