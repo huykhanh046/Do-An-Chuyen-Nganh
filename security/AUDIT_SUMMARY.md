@@ -1,75 +1,61 @@
 # Security Audit Summary — HK Store
 
-Date: 2026-11-08  
-Skill: vibe-check  
-Audited Repository: https://github.com/huykhanh046/Do-An-Chuyen-Nganh.git
+- **Last Updated:** 2026-12-01
+- **Audited Repository:** `https://github.com/huykhanh046/Do-An-Chuyen-Nganh.git`
+- **Audit Scope:** Layered Express Backend (`server/`), Frontend (`assets/js/`), MySQL/TiDB Data Access, Deployment Config (`vercel.json`, `_headers`), and Automated Security Tests (`tests/`).
+
+> **Lưu ý quan trọng:** Báo cáo này phản ánh trung thực trạng thái bảo mật thực tế của mã nguồn hiện tại — phân tách rõ hạng mục **PASS** (đã khắc phục và kiểm chứng bằng test tự động) và **PARTIAL / KNOWN LIMITATION** (còn giới hạn kiến trúc trong phạm vi đồ án / demo). Không xem tài liệu này là chứng nhận hệ thống an toàn tuyệt đối trong môi trường thương mại thực tế.
 
 ---
 
-## Results Matrix
+## Results Matrix (Honest Assessment)
 
-| # | Category | Status | Report | Plan |
-|---|----------|--------|--------|------|
-| 1 | **SECRETS_EXPOSURE** | PASS | [report](reports/SECRETS_EXPOSURE_REPORT.md) | [plan](plans/SECRETS_EXPOSURE_PLAN.md) |
-| 2 | **DATABASE_ACCESS** | PASS | [report](reports/DATABASE_ACCESS_REPORT.md) | [plan](plans/DATABASE_ACCESS_PLAN.md) |
-| 3 | **AUTH_MIDDLEWARE** | PASS | [report](reports/AUTH_MIDDLEWARE_REPORT.md) | [plan](plans/AUTH_MIDDLEWARE_PLAN.md) |
-| 4 | **ACCESS_CONTROL** | PASS | [report](reports/ACCESS_CONTROL_REPORT.md) | [plan](plans/ACCESS_CONTROL_PLAN.md) |
-| 5 | **FRONTEND_SECRETS** | PASS | [report](reports/FRONTEND_SECRETS_REPORT.md) | [plan](plans/FRONTEND_SECRETS_PLAN.md) |
-| 6 | **SSRF** | PASS | [report](reports/SSRF_REPORT.md) | [plan](plans/SSRF_PLAN.md) |
-| 7 | **CSRF** | PASS | [report](reports/CSRF_REPORT.md) | [plan](plans/CSRF_PLAN.md) |
-| 8 | **SECURITY_HEADERS** | PASS | [report](reports/SECURITY_HEADERS_REPORT.md) | [plan](plans/SECURITY_HEADERS_PLAN.md) |
-| 9 | **CORS** | PASS | [report](reports/CORS_REPORT.md) | [plan](plans/CORS_PLAN.md) |
-| 10 | **RATE_LIMITING** | PASS | [report](reports/RATE_LIMITING_REPORT.md) | [plan](plans/RATE_LIMITING_PLAN.md) |
-| 11 | **SQL_INJECTION** | PASS | [report](reports/SQL_INJECTION_REPORT.md) | [plan](plans/SQL_INJECTION_PLAN.md) |
-| 12 | **XSS** | PASS | [report](reports/XSS_REPORT.md) | [plan](plans/XSS_PLAN.md) |
-| 13 | **PAYMENT_WEBHOOKS** | PASS | [report](reports/PAYMENT_WEBHOOKS_REPORT.md) | [plan](plans/PAYMENT_WEBHOOKS_PLAN.md) |
-| 14 | **FILE_UPLOADS** | PASS | [report](reports/FILE_UPLOADS_REPORT.md) | [plan](plans/FILE_UPLOADS_PLAN.md) |
-| 15 | **ERROR_HANDLING** | PASS | [report](reports/ERROR_HANDLING_REPORT.md) | [plan](plans/ERROR_HANDLING_PLAN.md) |
-| 16 | **PASSWORD_HASHING** | PASS | [report](reports/PASSWORD_HASHING_REPORT.md) | [plan](plans/PASSWORD_HASHING_PLAN.md) |
-| 17 | **DEPENDENCIES** | PASS | [report](reports/DEPENDENCIES_REPORT.md) | [plan](plans/DEPENDENCIES_PLAN.md) |
+| # | Category | Status | Actual Posture & Evidence |
+|---|----------|--------|---------------------------|
+| 1 | **SECRETS_EXPOSURE** | **PARTIAL** | Đã gỡ bỏ hoàn toàn khóa bí mật mặc định (`hk-store-streetwear-secret-2026`) trong `server/config/env.js` (sinh khóa ngẫu nhiên 256-bit nếu thiếu `SESSION_SECRET` + cảnh báo). Tuy nhiên, `GOOGLE_MAIL_SCRIPT_URL` vẫn còn URL mặc định phục vụ demo và quản trị viên cần cấu hình `SESSION_SECRET` cố định trên Render để không bị đăng xuất khi server khởi động lại. |
+| 2 | **DATABASE_ACCESS** | **PASS** | Toàn bộ truy vấn đi qua Backend Node.js (`server/repositories/`), dùng Prepared Statements (`mysql2` `?` placeholders), transaction + `SELECT ... FOR UPDATE` cho trừ/hoàn tồn kho. Không lộ kết nối DB ra trình duyệt. |
+| 3 | **AUTH_MIDDLEWARE** | **PARTIAL** | Đã có middleware `requireAuth` & `requireAdmin` kiểm tra token HMAC-SHA256 + trạng thái `status = 'active'` từ MySQL; OTP đăng ký và OTP quên mật khẩu đều tạo & xác thực hoàn toàn phía server (`server/services/authService.js`). **Giới hạn:** Token vẫn lưu ở `localStorage` để hỗ trợ cross-origin `*.vercel.app` ↔ `*.onrender.com`, chịu rủi ro nếu phát sinh XSS. |
+| 4 | **ACCESS_CONTROL (RBAC & IDOR)** | **PASS** | Phân quyền Admin/Customer được cưỡng chế ở Backend (`401`/`403`) và kiểm chứng bởi `tests/integration/auth-rbac.test.js` & `tests/integration/orders-inventory.test.js` (chặn IDOR xem/hủy đơn người khác, chặn tự xác nhận thanh toán, chỉ khách đã nhận hàng `delivered` mới được đánh giá). |
+| 5 | **FRONTEND_SECRETS** | **PASS** | Không chứa thông tin đăng nhập MySQL, `SESSION_SECRET`, hay khóa API bí mật phía trình duyệt. |
+| 6 | **SSRF** | **PASS** | Backend không nhận URL tùy ý từ người dùng để fetch server-side; chỉ gọi tới `GOOGLE_MAIL_SCRIPT_URL` cố định phía server. |
+| 7 | **CSRF** | **PASS** | API xác thực bằng header `Authorization: Bearer <token>` (không tự gửi qua cookie cross-site) kết hợp CORS allowlist nghiêm ngặt. |
+| 8 | **SECURITY_HEADERS** | **PASS** | Đã cấu hình `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `HSTS` (qua HTTPS) tại `server/middleware/securityMiddleware.js`, `vercel.json`, và `_headers`. |
+| 9 | **CORS** | **PASS** | Whitelist origin rõ ràng trong `server/config/env.js` (`ALLOWED_ORIGINS`), chặn origin lạ thay vì dùng wildcard `*`. |
+| 10 | **RATE_LIMITING** | **PARTIAL** | Đã áp dụng rate-limit phía server cho login, register, request-otp, forgot-password (`server/utils/rateLimiter.js`, kiểm chứng `429` bằng Supertest). **Giới hạn:** Bộ đếm lưu trong RAM (`Map`), sẽ bị đặt lại khi server khởi động lại hoặc scale nhiều instance. |
+| 11 | **SQL_INJECTION** | **PASS** | Toàn bộ truy vấn SQL trong `server/repositories/` và `server/services/` đều dùng parameterized queries (`?`). |
+| 12 | **XSS** | **PARTIAL** | Đã sanitize dữ liệu động qua `Storage.escapeHTML()` trên các màn hình chính, nhưng ứng dụng vẫn render HTML bằng template strings (`innerHTML`) ở nhiều tệp Frontend nên vẫn cần rà soát kỹ mỗi khi thêm tính năng mới. |
+| 13 | **PAYMENT_WEBHOOKS** | **PARTIAL** | Luồng thanh toán VNPAY / MoMo QR hiện là **mô phỏng phục vụ đồ án**, chưa tích hợp webhook IPN ký số HMAC từ cổng thanh toán thật (`POST /api/orders` hiện cho phép client gửi `paymentStatus: 'paid'` cho luồng QR demo). |
+| 14 | **FILE_UPLOADS** | **PARTIAL** | Ảnh sản phẩm, bộ sưu tập và banner CMS được nén client-side và lưu dạng DataURL base64 vào cột `MEDIUMTEXT` (giới hạn payload `15mb`). Chưa có kiểm tra magic-bytes phía server hay lưu trữ tách biệt trên Object Storage (S3/R2). |
+| 15 | **ERROR_HANDLING** | **PASS** | `sendServerError()` chỉ trả mã lỗi & thông điệp an toàn cho `AppError` (4xx), ẩn hoàn toàn stack trace và lỗi SQL gốc với lỗi 5xx. Chặn truy cập tĩnh tới `/.env`, `/server/`, `/tests/` (`403`). |
+| 16 | **PASSWORD_HASHING** | **PASS** | Dùng `crypto.scryptSync` với random salt 16-byte + so sánh hằng thời gian `crypto.timingSafeEqual` (`server/utils/security.js`), được kiểm chứng bằng `tests/unit/security.test.js`. |
+| 17 | **DEPENDENCIES** | **PASS** | Giữ tập thư viện gọn nhẹ (`express`, `cors`, `dotenv`, `mysql2`), không chứa gói nhạy cảm dư thừa; bổ sung `jest` và `supertest` ở `devDependencies`. |
 
----
-
-## Critical issues
-
-**None.**  
-Zero vulnerabilities rated `CRITICAL` or `HIGH` remain in the repository. All identified security gaps have been resolved:
-- Added comprehensive edge security headers (`_headers`, `vercel.json`, `netlify.toml`).
-- Implemented brute-force login rate limiting (5 attempts / 15-minute lockout) & registration throttling in `assets/js/auth.js`.
-- Implemented cryptographic salted password hashing (`sha256Sync` with random salt) with seamless legacy demo migration.
-- Hardened all dynamic DOM rendering paths against XSS with `Storage.escapeHTML()` in `assets/js/pages/product-page.js` and `assets/js/pages/checkout-page.js`.
-- Added global script error & promise rejection handlers in `assets/js/ui.js`.
-- Added `.env.example` standard template.
+**Tổng kết thực tế:** `11/17 PASS` · `6/17 PARTIAL (Known Limitations được ghi nhận rõ ràng)`.
 
 ---
 
-## Key Hardening Measures Implemented
+## Security Improvements Completed (2026-12-01)
 
-1. **Security Headers Configuration**:
-   - `Content-Security-Policy`: Restricts scripts, styles, fonts (`fonts.googleapis.com`), and media; blocks framing (`frame-ancestors 'none'`) and object embedding (`object-src 'none'`).
-   - `Strict-Transport-Security`: `max-age=31536000; includeSubDomains`.
-   - `X-Frame-Options: DENY`: Full clickjacking mitigation.
-   - `X-Content-Type-Options: nosniff`: Prevents MIME confusion exploits.
-   - `Referrer-Policy: strict-origin-when-cross-origin`: Minimizes referrer leakage.
-   - `Permissions-Policy`: Blocks camera, microphone, and geolocation access.
-
-2. **Authentication & Rate Limiting**:
-   - Tracking failed password attempts in `Storage` with HTTP 401 warnings.
-   - After 5 consecutive failed attempts, locks authentication for 15 minutes with HTTP 429 status and dynamic remaining-time countdown.
-   - Blocks spam registration bursts (>5 accounts within 10 minutes).
-
-3. **Cryptographic Password Security**:
-   - Replaced plain text storage with salted SHA-256 hashes (`<salt>$<hash>`).
-   - Fully preserves backward-compatible login for pre-seeded accounts (`admin@hkstore.vn` / `khach@hkstore.vn`) while upgrading them automatically to salted hashes on their next login.
-
-4. **XSS Defense**:
-   - Sanitized all dynamic strings interpolated into `innerHTML` across cart, product variations, checkout summary, order details, and search autocomplete dropdowns.
+1. **Chuyển toàn bộ xác thực OTP đăng ký lên Backend (`POST /api/auth/register/request-otp` & `POST /api/auth/register`):**
+   - Gỡ bỏ cơ chế tạo và kiểm tra OTP phía trình duyệt (`localStorage`).
+   - Mã OTP 6 chữ số được sinh bằng `crypto.randomInt`, băm bằng HMAC-SHA256 kèm mục đích (`register` / `reset`) và email, thời hạn 5 phút, tối đa 5 lần thử sai, không bao giờ trả mã OTP trong JSON phản hồi.
+2. **Loại bỏ khóa bí mật mặc định (Hardcoded Secret):**
+   - Xóa chuỗi fallback `"hk-store-streetwear-secret-2026"` khỏi mã nguồn (`server/config/env.js`).
+   - Sinh khóa ngẫu nhiên 256-bit theo phiên nếu chưa thiết lập `SESSION_SECRET` và ghi cảnh báo rõ khi khởi động.
+3. **Đảm bảo tính nhất quán dữ liệu ghi (Backend Consistency):**
+   - `localStorage` chỉ còn dùng làm bộ nhớ đệm đọc (read cache).
+   - Toàn bộ thao tác ghi quan trọng (đăng nhập, đăng ký/đặt lại mật khẩu OTP, tạo/hủy/cập nhật đơn hàng, quản lý sản phẩm & tồn kho, ảnh bộ sưu tập, CMS banner, đánh giá đã mua) đều bắt buộc nhận xác nhận thành công từ Backend MySQL — không ghi âm thầm vào `localStorage` khi mất kết nối.
+4. **Bổ sung kiểm thử tự động (`npm test`):**
+   - `tests/unit/security.test.js`: Kiểm thử `scrypt`, ký/xác minh/chống giả mạo HMAC token, OTP HMAC phân tách mục đích, rate limiter và kiểm tra không còn secret mặc định.
+   - `tests/integration/auth-rbac.test.js`: Kiểm thử đăng nhập, khóa tài khoản, rate limit 429, luồng OTP đăng ký/quên mật khẩu phía server, RBAC Admin/Customer và chặn truy cập tệp nhạy cảm (`/.env`, `/server/`, `/tests/`).
+   - `tests/integration/orders-inventory.test.js`: Kiểm thử đặt hàng trừ tồn kho atomic, rollback khi thiếu hàng, hủy đơn hoàn tồn kho đúng 1 lần + chống IDOR, máy trạng thái đơn hàng, xác nhận thanh toán và đánh giá xác thực đã mua (`delivered`).
 
 ---
 
-## Remaining manual verification (for the human)
+## Roadmap for Production Hardening (Nếu triển khai thương mại thực tế)
 
-1. **Login Rate Limiting**: Open `login.html`, enter wrong credentials 5 times, and verify the 15-minute security cooldown toast.
-2. **Password Migration Check**: Log in as `khach@hkstore.vn` with `khach1234`, open DevTools (F12) -> Application -> Local Storage -> `hkstore_v1_users`, and verify that `passwordHash` is now stored instead of plaintext `password`.
-3. **IDOR / Access Control**: Navigate to `order-detail.html?id=ORD-ADMIN-001` as a regular customer and verify that access is blocked with "Bạn không có quyền truy cập vào thông tin đơn hàng này!".
-4. **Hosting Headers Verification**: After deploying to Vercel, Netlify, or Cloudflare Pages, run `curl -I https://your-domain.com` or `python check.py https://your-domain.com` to verify edge headers.
+1. **Cookie `HttpOnly` cùng tên miền gốc:** Triển khai Frontend (`hkstore.vn`) và API (`api.hkstore.vn`) cùng apex domain để chuyển token từ `localStorage` sang cookie `HttpOnly; Secure; SameSite=Lax`.
+2. **External Store cho OTP & Rate Limiting:** Chuyển `registerOtpStore`, `passwordResetStore` và `rateLimitStore` từ RAM (`Map`) sang Redis hoặc bảng MySQL có TTL.
+3. **Cổng thanh toán thực (VNPAY / MoMo IPN):** Chỉ cập nhật `payment_status = 'paid'` từ server webhook đã xác thực chữ ký HMAC của cổng thanh toán, không tin tham số `paymentStatus` từ trình duyệt.
+4. **Object Storage & Upload Validation:** Lưu ảnh lên Cloudflare R2 / AWS S3 kèm kiểm tra magic-bytes và kích thước phía server thay vì lưu base64 DataURL trong MySQL.
+5. **Biến môi trường bắt buộc trên Render:** Thiết lập cố định `SESSION_SECRET` (>= 32 ký tự ngẫu nhiên) và `GOOGLE_MAIL_SCRIPT_URL` trong Render Dashboard.

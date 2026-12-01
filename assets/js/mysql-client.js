@@ -316,6 +316,13 @@ window.HKStore = window.HKStore || {};
       });
     },
 
+    requestRegisterOtp: async function (fullName, email) {
+      return apiFetch("/auth/register/request-otp", {
+        method: "POST",
+        body: JSON.stringify({ fullName, email })
+      });
+    },
+
     register: async function (payload) {
       return await apiFetch("/auth/register", {
         method: "POST",

@@ -483,34 +483,22 @@
         }
 
         const payload = { author, rating, fitSpec, fitFeel, comment };
-        let savedViaMySQL = false;
-
-        if (HKStore.MySQL && HKStore.MySQL.addReview) {
-          const apiRes = await HKStore.MySQL.addReview(item.productId, payload);
-          if (apiRes && !apiRes.networkError) {
-            if (!apiRes.ok) {
-              UI.showToast((apiRes.data && apiRes.data.message) || "Không thể gửi đánh giá lúc này.", "error");
-              return false;
-            }
-            await HKStore.MySQL.hydrate(true);
-            savedViaMySQL = true;
-          }
+        if (!HKStore.MySQL || !HKStore.MySQL.addReview) {
+          UI.showToast("Không thể kết nối máy chủ Backend MySQL để gửi đánh giá.", "error");
+          return false;
         }
 
-        if (!savedViaMySQL) {
-          const now = new Date();
-          const dateStr = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
-          const REVIEWS_KEY = "hkstore_v1_reviews";
-          const latestMap = Storage.get(REVIEWS_KEY, {});
-          if (!Array.isArray(latestMap[item.productId])) latestMap[item.productId] = [];
-          latestMap[item.productId].unshift({
-            ...payload,
-            userId: currentUser.id,
-            date: dateStr
-          });
-          Storage.set(REVIEWS_KEY, latestMap);
+        const apiRes = await HKStore.MySQL.addReview(item.productId, payload);
+        if (!apiRes || apiRes.networkError) {
+          UI.showToast("Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát.", "error");
+          return false;
+        }
+        if (!apiRes.ok) {
+          UI.showToast((apiRes.data && apiRes.data.message) || "Không thể gửi đánh giá lúc này.", "error");
+          return false;
         }
 
+        await HKStore.MySQL.hydrate(true);
         modal.close();
         UI.showToast("Cảm ơn bạn đã gửi đánh giá sản phẩm!", "success");
         renderOrderDetail(order, currentUser.role === "admin");

@@ -98,21 +98,11 @@ window.HKStore = window.HKStore || {};
         }
       }
 
-      // Offline fallback
-      const list = readList(BANNERS_KEY, DEFAULT_BANNERS);
-      if (isEdit) {
-        const idx = list.findIndex((b) => String(b.id) === String(bannerData.id));
-        if (idx !== -1) list[idx] = { ...list[idx], ...bannerData };
-      } else {
-        list.unshift({
-          ...bannerData,
-          id: String(Date.now()),
-          isActive: bannerData.isActive !== false,
-          sortOrder: Number(bannerData.sortOrder || 0)
-        });
-      }
-      saveList(BANNERS_KEY, list);
-      return { success: true };
+      return {
+        success: false,
+        networkError: true,
+        message: "Không thể kết nối máy chủ Backend MySQL để lưu Banner. Vui lòng thử lại sau giây lát."
+      };
     },
 
     deleteBannerAsync: async function (id) {
@@ -127,9 +117,11 @@ window.HKStore = window.HKStore || {};
         }
       }
 
-      const list = readList(BANNERS_KEY, DEFAULT_BANNERS).filter((b) => String(b.id) !== String(id));
-      saveList(BANNERS_KEY, list);
-      return { success: true };
+      return {
+        success: false,
+        networkError: true,
+        message: "Không thể kết nối máy chủ Backend MySQL để xóa Banner. Vui lòng thử lại sau giây lát."
+      };
     }
   };
 

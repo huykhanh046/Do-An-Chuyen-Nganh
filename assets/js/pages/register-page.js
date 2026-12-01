@@ -94,15 +94,8 @@
         return;
       }
 
-      // Lưu tạm dữ liệu hợp lệ
+      // Lưu tạm dữ liệu hợp lệ và yêu cầu Backend sinh + gửi mã OTP thật về Gmail
       pendingRegistrationData = formData;
-
-      // Kiểm tra xem cổng gửi thư Gmail đã được kết nối chưa
-      if (!EmailService || !EmailService.isConfigured()) {
-        openEmailGatewaySetupModal(formData);
-        return;
-      }
-
       await dispatchOtpAndProceed(formData);
     });
 
@@ -113,21 +106,9 @@
         submitBtn.textContent = "ĐANG GỬI MÃ OTP VỀ GMAIL...";
       }
 
-      const otpRes = Auth.generateOTP(formData.email);
-      if (!otpRes.success) {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = "TIẾP TỤC XÁC THỰC OTP →";
-        }
-        UI.showToast(otpRes.message, "error");
-        return;
-      }
-
-      const emailRes = await EmailService.sendOTPEmail({
-        toEmail: formData.email,
-        toName: formData.fullName,
-        otpCode: otpRes.otp,
-        expiresInMinutes: 2
+      const otpRes = await Auth.requestRegisterOtpAsync({
+        fullName: formData.fullName,
+        email: formData.email
       });
 
       if (submitBtn) {
@@ -135,15 +116,16 @@
         submitBtn.textContent = "TIẾP TỤC XÁC THỰC OTP →";
       }
 
-      if (!emailRes.success) {
-        UI.showToast(emailRes.message || "Không thể gửi email OTP.", "error");
-        if (emailRes.notConfigured) {
-          openEmailGatewaySetupModal(formData);
+      if (!otpRes.success) {
+        if (otpRes.field && fieldMap[otpRes.field] && UI.setFieldError) {
+          UI.setFieldError(fieldMap[otpRes.field], otpRes.message);
+          fieldMap[otpRes.field].focus();
         }
+        UI.showToast(otpRes.message || "Không thể gửi mã OTP lúc này.", "error");
         return;
       }
 
-      UI.showToast(`Mã xác thực 6 chữ số đã gửi về hộp thư ${formData.email}!`, "success", 6000);
+      UI.showToast(otpRes.message || `Mã xác thực 6 chữ số đã gửi về hộp thư ${formData.email}!`, "success", 6000);
       switchToStep2(formData.email);
     }
 
@@ -321,31 +303,21 @@
         }
 
         btnResendOtp.disabled = true;
-        const res = Auth.generateOTP(pendingRegistrationData.email);
+        clearOtpInputs();
+
+        const res = await Auth.requestRegisterOtpAsync({
+          fullName: pendingRegistrationData.fullName,
+          email: pendingRegistrationData.email
+        });
 
         if (!res.success) {
           btnResendOtp.disabled = false;
-          UI.showToast(res.message, "error");
+          UI.showToast(res.message || "Không thể gửi lại mã OTP.", "error");
           return;
         }
 
-        clearOtpInputs();
-
-        const emailRes = await EmailService.sendOTPEmail({
-          toEmail: pendingRegistrationData.email,
-          toName: pendingRegistrationData.fullName,
-          otpCode: res.otp,
-          expiresInMinutes: 2
-        });
-
-        if (!emailRes.success) {
-          btnResendOtp.disabled = false;
-          UI.showToast(emailRes.message || "Không thể gửi lại mã OTP.", "error");
-          return;
-        }
-
-        UI.showToast(`Đã gửi lại mã OTP mới đến hộp thư ${pendingRegistrationData.email}!`, "success");
-        startOtpCountdown(120);
+        UI.showToast(res.message || `Đã gửi lại mã OTP mới đến hộp thư ${pendingRegistrationData.email}!`, "success");
+        startOtpCountdown(300);
 
         if (otpInputs[0]) otpInputs[0].focus();
       });
@@ -469,32 +441,14 @@
 
       if (btnVerifyOtp) {
         btnVerifyOtp.disabled = true;
-        btnVerifyOtp.textContent = "Đang kiểm tra...";
+        btnVerifyOtp.textContent = "Đang xác thực OTP trên máy chủ...";
       }
 
-      // Xác thực OTP bằng mã băm SHA-256
-      const verifyRes = Auth.verifyOTP(pendingRegistrationData.email, code);
-
-      if (!verifyRes.success) {
-        if (btnVerifyOtp) {
-          btnVerifyOtp.disabled = false;
-          btnVerifyOtp.textContent = "XÁC NHẬN & HOÀN TẤT ĐĂNG KÝ";
-        }
-        showOtpError(verifyRes.message);
-
-        clearOtpInputs();
-        if (otpInputs[0]) otpInputs[0].focus();
-        return;
-      }
-
-      // Đăng ký tài khoản chính thức
-      if (btnVerifyOtp) {
-        btnVerifyOtp.textContent = "Đang khởi tạo tài khoản...";
-      }
-
-      const regRes = Auth.registerVerifiedUserAsync
-        ? await Auth.registerVerifiedUserAsync(pendingRegistrationData)
-        : Auth.registerVerifiedUser(pendingRegistrationData);
+      // Xác thực OTP và tạo tài khoản đồng thời trên Backend MySQL (không xác thực phía client)
+      const regRes = await Auth.registerVerifiedUserAsync({
+        ...pendingRegistrationData,
+        otp: code
+      });
 
       if (regRes.success) {
         clearInterval(countdownInterval);
@@ -514,7 +468,9 @@
           btnVerifyOtp.disabled = false;
           btnVerifyOtp.textContent = "XÁC NHẬN & HOÀN TẤT ĐĂNG KÝ";
         }
-        UI.showToast(regRes.message, "error");
+        showOtpError(regRes.message || "Không thể xác thực mã OTP.");
+        clearOtpInputs();
+        if (otpInputs[0]) otpInputs[0].focus();
       }
     }
 

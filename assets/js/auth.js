@@ -337,7 +337,12 @@ window.HKStore = window.HKStore || {};
         }
       }
 
-      return Auth.login(email, password);
+      return {
+        success: false,
+        networkError: true,
+        message:
+          "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát (không đăng nhập cục bộ để đảm bảo nhất quán dữ liệu)."
+      };
     },
 
     // Kiểm tra tính hợp lệ của dữ liệu trước khi gửi mã xác thực OTP
@@ -522,56 +527,103 @@ window.HKStore = window.HKStore || {};
       return Auth.login(normalizedEmail, password);
     },
 
-    // Hoàn tất đăng ký qua MySQL (sau khi đã xác thực OTP)
-    registerVerifiedUserAsync: async function ({ fullName, email, password, phone, address }) {
+    // Yêu cầu server sinh và gửi mã OTP 6 chữ số về Gmail để đăng ký tài khoản
+    requestRegisterOtpAsync: async function ({ fullName, email }) {
+      if (!HK.MySQL || typeof HK.MySQL.requestRegisterOtp !== "function") {
+        return {
+          success: false,
+          message: "Không thể kết nối máy chủ Backend MySQL để gửi mã xác thực OTP."
+        };
+      }
+
+      const res = await HK.MySQL.requestRegisterOtp(
+        String(fullName || "").trim(),
+        String(email || "").trim().toLowerCase()
+      );
+      if (res.networkError) {
+        return {
+          success: false,
+          networkError: true,
+          message: "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát."
+        };
+      }
+      if (res.ok && res.data && res.data.status === "ok") {
+        return {
+          success: true,
+          expiresInMinutes: res.data.expiresInMinutes || 5,
+          message: res.data.message || "Đã gửi mã OTP về Gmail của bạn."
+        };
+      }
+      return {
+        success: false,
+        status: res.status,
+        field: res.data && res.data.field,
+        message: (res.data && res.data.message) || "Không thể gửi mã OTP lúc này."
+      };
+    },
+
+    // Hoàn tất đăng ký qua MySQL — xác thực OTP hoàn toàn phía Backend, không ghi cục bộ khi mất kết nối
+    registerVerifiedUserAsync: async function ({ fullName, email, password, phone, address, otp }) {
       const validateRes = Auth.validateRegistrationInfo({ fullName, email, password, phone, address });
       if (!validateRes.success) {
         return validateRes;
       }
 
-      if (HK.MySQL) {
-        const res = await HK.MySQL.register({
-          fullName: fullName.trim(),
-          email: email.trim().toLowerCase(),
-          password,
-          phone: Auth.normalizePhone(phone),
-          address: address ? address.trim() : "",
-          isEmailVerified: true
-        });
-
-        if (!res.networkError) {
-          if (res.ok && res.data && res.data.status === "ok" && res.data.user) {
-            HK.MySQL.setToken(res.data.token);
-            const sessionData = {
-              id: String(res.data.user.id),
-              fullName: res.data.user.fullName,
-              email: res.data.user.email,
-              phone: res.data.user.phone || "",
-              address: res.data.user.address || "",
-              role: res.data.user.role || "customer",
-              loginAt: new Date().toISOString()
-            };
-            Storage.setRaw(Storage.KEYS.SESSION, sessionData);
-
-            const guestItems = Storage.get(Storage.KEYS.GUEST_CART, []);
-            if (Array.isArray(guestItems) && guestItems.length > 0) {
-              await HK.MySQL.mergeGuestCart(guestItems);
-              Storage.remove(Storage.KEYS.GUEST_CART);
-            }
-
-            await HK.MySQL.hydrate(true);
-            return { success: true, user: Auth.getCurrentUser() || sessionData };
-          }
-          return {
-            success: false,
-            status: res.status,
-            field: res.data && res.data.field,
-            message: (res.data && res.data.message) || "Không thể đăng ký tài khoản trên MySQL."
-          };
-        }
+      if (!HK.MySQL) {
+        return {
+          success: false,
+          message: "Không thể kết nối máy chủ Backend MySQL để hoàn tất đăng ký."
+        };
       }
 
-      return Auth.registerVerifiedUser({ fullName, email, password, phone, address });
+      const res = await HK.MySQL.register({
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        phone: Auth.normalizePhone(phone),
+        address: address ? address.trim() : "",
+        otp: String(otp || "").trim()
+      });
+
+      if (res.networkError) {
+        return {
+          success: false,
+          networkError: true,
+          message:
+            "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát (không lưu đăng ký cục bộ để đảm bảo nhất quán)."
+        };
+      }
+
+      if (res.ok && res.data && res.data.status === "ok" && res.data.user) {
+        HK.MySQL.setToken(res.data.token);
+        const sessionData = {
+          id: String(res.data.user.id),
+          fullName: res.data.user.fullName,
+          email: res.data.user.email,
+          phone: res.data.user.phone || "",
+          address: res.data.user.address || "",
+          role: res.data.user.role || "customer",
+          loginAt: new Date().toISOString()
+        };
+        Storage.setRaw(Storage.KEYS.SESSION, sessionData);
+
+        const guestItems = Storage.get(Storage.KEYS.GUEST_CART, []);
+        if (Array.isArray(guestItems) && guestItems.length > 0) {
+          await HK.MySQL.mergeGuestCart(guestItems);
+          Storage.remove(Storage.KEYS.GUEST_CART);
+        }
+
+        await HK.MySQL.hydrate(true);
+        return { success: true, user: Auth.getCurrentUser() || sessionData };
+      }
+
+      return {
+        success: false,
+        status: res.status,
+        field: res.data && res.data.field,
+        expired: Boolean(res.data && res.data.expired),
+        message: (res.data && res.data.message) || "Không thể đăng ký tài khoản trên MySQL."
+      };
     },
 
     // Đăng ký tài khoản mới (Mật khẩu được băm có Salt + Rate limiting chống spam)
@@ -676,29 +728,34 @@ window.HKStore = window.HKStore || {};
       return { success: true, user: currentUser };
     },
 
-    // Cập nhật hồ sơ trực tiếp xuống MySQL (fallback localStorage)
+    // Cập nhật hồ sơ trực tiếp xuống MySQL (yêu cầu xác nhận từ Backend)
     updateProfileAsync: async function ({ fullName, phone, address }) {
       const currentUser = Auth.getCurrentUser();
       if (!currentUser) {
         return { success: false, message: "Bạn chưa đăng nhập." };
       }
 
-      if (HK.MySQL) {
-        const res = await HK.MySQL.updateProfile({ fullName, phone, address });
-        if (!res.networkError) {
-          if (res.ok && res.data && res.data.status === "ok" && res.data.user) {
-            await HK.MySQL.hydrate(true);
-            return { success: true, user: Auth.getCurrentUser() || res.data.user };
-          }
-          return {
-            success: false,
-            field: res.data && res.data.field,
-            message: (res.data && res.data.message) || "Không thể cập nhật thông tin trên MySQL."
-          };
-        }
+      if (!HK.MySQL) {
+        return { success: false, message: "Không thể kết nối máy chủ Backend MySQL." };
       }
 
-      return Auth.updateProfile({ fullName, phone, address });
+      const res = await HK.MySQL.updateProfile({ fullName, phone, address });
+      if (res.networkError) {
+        return {
+          success: false,
+          networkError: true,
+          message: "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát."
+        };
+      }
+      if (res.ok && res.data && res.data.status === "ok" && res.data.user) {
+        await HK.MySQL.hydrate(true);
+        return { success: true, user: Auth.getCurrentUser() || res.data.user };
+      }
+      return {
+        success: false,
+        field: res.data && res.data.field,
+        message: (res.data && res.data.message) || "Không thể cập nhật thông tin trên MySQL."
+      };
     },
 
     // Đăng xuất
@@ -778,82 +835,62 @@ window.HKStore = window.HKStore || {};
       return { success: true, message: "Đã xóa dữ liệu người dùng thành công." };
     },
 
-    // Xóa tài khoản người dùng trực tiếp trên MySQL (Dành cho Admin)
+    // Xóa tài khoản người dùng trực tiếp trên MySQL (Dành cho Admin — yêu cầu xác nhận từ Backend)
     deleteUserAsync: async function (userId) {
-      if (HK.MySQL) {
-        const res = await HK.MySQL.deleteUser(userId);
-        if (!res.networkError) {
-          if (res.ok && res.data && res.data.status === "ok") {
-            await HK.MySQL.hydrate(true);
-            return { success: true, message: res.data.message || "Đã xóa dữ liệu người dùng khỏi MySQL." };
-          }
-          return {
-            success: false,
-            message: (res.data && res.data.message) || "Không thể xóa người dùng trên MySQL."
-          };
-        }
+      if (!HK.MySQL) {
+        return { success: false, message: "Không thể kết nối máy chủ Backend MySQL." };
       }
-      return Auth.deleteUser(userId);
+      const res = await HK.MySQL.deleteUser(userId);
+      if (res.networkError) {
+        return {
+          success: false,
+          networkError: true,
+          message: "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát."
+        };
+      }
+      if (res.ok && res.data && res.data.status === "ok") {
+        await HK.MySQL.hydrate(true);
+        return { success: true, message: res.data.message || "Đã xóa dữ liệu người dùng khỏi MySQL." };
+      }
+      return {
+        success: false,
+        message: (res.data && res.data.message) || "Không thể xóa người dùng trên MySQL."
+      };
     },
 
-    // Yêu cầu gửi mã xác minh đặt lại mật khẩu về Gmail (ưu tiên MySQL Backend, fallback localStorage)
+    // Yêu cầu gửi mã xác minh đặt lại mật khẩu về Gmail (xử lý hoàn toàn phía Backend MySQL)
     requestPasswordResetAsync: async function (email) {
       const normalizedEmail = String(email || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
         return { success: false, message: "Vui lòng nhập địa chỉ Gmail hợp lệ." };
       }
-
-      if (HK.MySQL) {
-        const res = await HK.MySQL.requestPasswordReset(normalizedEmail);
-        if (!res.networkError) {
-          if (res.ok && res.data && res.data.status === "ok") {
-            return {
-              success: true,
-              viaBackend: true,
-              expiresInMinutes: res.data.expiresInMinutes || 5,
-              message: res.data.message || `Mã xác minh đã gửi tới ${normalizedEmail}.`
-            };
-          }
-          return {
-            success: false,
-            message: (res.data && res.data.message) || "Không thể gửi mã xác minh lúc này."
-          };
-        }
+      if (!HK.MySQL) {
+        return { success: false, message: "Không thể kết nối máy chủ Backend MySQL." };
       }
 
-      // Fallback chế độ Offline (localStorage + EmailService)
-      const users = Storage.get(Storage.KEYS.USERS, []);
-      const targetUser = users.find((u) => u.email.trim().toLowerCase() === normalizedEmail);
-      if (!targetUser) {
-        return { success: false, message: "Email này chưa được đăng ký tài khoản tại HK Store." };
+      const res = await HK.MySQL.requestPasswordReset(normalizedEmail);
+      if (res.networkError) {
+        return {
+          success: false,
+          networkError: true,
+          message: "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát."
+        };
       }
-
-      const otpRes = Auth.generateOTP(normalizedEmail);
-      if (!otpRes.success) return otpRes;
-
-      if (!HK.EmailService || !HK.EmailService.isConfigured()) {
-        return { success: false, message: "Dịch vụ gửi email hiện chưa sẵn sàng." };
+      if (res.ok && res.data && res.data.status === "ok") {
+        return {
+          success: true,
+          viaBackend: true,
+          expiresInMinutes: res.data.expiresInMinutes || 5,
+          message: res.data.message || `Mã xác minh đã gửi tới ${normalizedEmail}.`
+        };
       }
-
-      const mailRes = await HK.EmailService.sendPasswordResetOTPEmail({
-        toEmail: normalizedEmail,
-        toName: targetUser.fullName,
-        otpCode: otpRes.otp,
-        expiresInMinutes: 2
-      });
-      if (!mailRes.success) {
-        return { success: false, message: mailRes.message || "Không thể gửi email xác minh." };
-      }
-
       return {
-        success: true,
-        viaBackend: false,
-        expiresInMinutes: 2,
-        message: `Mã xác minh 6 chữ số đã được gửi về Gmail ${normalizedEmail}.`
+        success: false,
+        message: (res.data && res.data.message) || "Không thể gửi mã xác minh lúc này."
       };
     },
 
-    // Xác nhận mã OTP và đặt lại mật khẩu mới (ưu tiên MySQL Backend, fallback localStorage)
+    // Xác nhận mã OTP và đặt lại mật khẩu mới (xác thực hoàn toàn phía Backend MySQL)
     resetPasswordAsync: async function ({ email, otp, newPassword }) {
       const normalizedEmail = String(email || "").trim().toLowerCase();
       const cleanOtp = String(otp || "").trim();
@@ -865,47 +902,32 @@ window.HKStore = window.HKStore || {};
       if (cleanPass.length < 8) {
         return { success: false, field: "password", message: "Mật khẩu mới phải có tối thiểu 8 ký tự." };
       }
-
-      if (HK.MySQL) {
-        const res = await HK.MySQL.confirmPasswordReset({
-          email: normalizedEmail,
-          otp: cleanOtp,
-          newPassword: cleanPass
-        });
-        if (!res.networkError) {
-          if (res.ok && res.data && res.data.status === "ok") {
-            clearLoginRateLimit(normalizedEmail);
-            return {
-              success: true,
-              message: res.data.message || "Đặt lại mật khẩu thành công!"
-            };
-          }
-          return {
-            success: false,
-            message: (res.data && res.data.message) || "Không thể đặt lại mật khẩu."
-          };
-        }
+      if (!HK.MySQL) {
+        return { success: false, message: "Không thể kết nối máy chủ Backend MySQL." };
       }
 
-      // Fallback chế độ Offline (localStorage)
-      const verifyRes = Auth.verifyOTP(normalizedEmail, cleanOtp);
-      if (!verifyRes.success) return verifyRes;
-
-      const users = Storage.get(Storage.KEYS.USERS, []);
-      const idx = users.findIndex((u) => u.email.trim().toLowerCase() === normalizedEmail);
-      if (idx === -1) {
-        return { success: false, message: "Không tìm thấy tài khoản tương ứng." };
+      const res = await HK.MySQL.confirmPasswordReset({
+        email: normalizedEmail,
+        otp: cleanOtp,
+        newPassword: cleanPass
+      });
+      if (res.networkError) {
+        return {
+          success: false,
+          networkError: true,
+          message: "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát."
+        };
       }
-
-      const salt = generateSalt();
-      users[idx].passwordHash = salt + "$" + hashPassword(cleanPass, salt);
-      delete users[idx].password;
-      Storage.set(Storage.KEYS.USERS, users);
-      clearLoginRateLimit(normalizedEmail);
-
+      if (res.ok && res.data && res.data.status === "ok") {
+        clearLoginRateLimit(normalizedEmail);
+        return {
+          success: true,
+          message: res.data.message || "Đặt lại mật khẩu thành công!"
+        };
+      }
       return {
-        success: true,
-        message: "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới."
+        success: false,
+        message: (res.data && res.data.message) || "Không thể đặt lại mật khẩu."
       };
     }
   };

@@ -247,7 +247,11 @@ window.HKStore = window.HKStore || {};
           };
         }
       }
-      return Products.saveProduct(productData);
+      return {
+        success: false,
+        networkError: true,
+        message: "Không thể kết nối máy chủ Backend MySQL để lưu sản phẩm và tồn kho. Vui lòng thử lại sau giây lát."
+      };
     },
 
     // Kiểm tra sản phẩm đã phát sinh trong đơn hàng nào chưa
@@ -299,7 +303,11 @@ window.HKStore = window.HKStore || {};
           };
         }
       }
-      return Products.deleteProduct(id);
+      return {
+        success: false,
+        networkError: true,
+        message: "Không thể kết nối máy chủ Backend MySQL để xóa sản phẩm. Vui lòng thử lại sau giây lát."
+      };
     }
   };
 

@@ -52,27 +52,42 @@ hk-store/
 ├── register.html               # Đăng ký xác thực OTP Gmail
 ├── admin.html                  # Trang quản trị hệ thống (5 tab)
 ├── database_setup.sql          # Script khởi tạo 11 bảng MySQL & dữ liệu mẫu
-├── server/
+├── server/                     # Kiến trúc phân lớp Express REST API
+│   ├── index.js                # Điểm khởi chạy HTTP server & khởi tạo DB
+│   ├── app.js                  # Khởi tạo ứng dụng Express (hỗ trợ Supertest)
 │   ├── db.js                   # Kết nối MySQL Pool, transaction, auto-init CMS
-│   └── index.js                # Express REST API & phân quyền
+│   ├── config/                 # env.js (biến môi trường, CORS allowlist, session secret)
+│   ├── middleware/             # authMiddleware.js, securityMiddleware.js
+│   ├── routes/                 # systemRoutes, authRoutes, productRoutes, cartRoutes, orderRoutes, cmsRoutes
+│   ├── controllers/            # Tầng điều phối HTTP request/response
+│   ├── services/               # Tầng nghiệp vụ (Auth/OTP server-side, Product, Cart, Order, CMS, Mail)
+│   ├── repositories/           # Tầng truy vấn dữ liệu MySQL (Prepared Statements)
+│   └── utils/                  # security.js (scrypt/HMAC), rateLimiter.js, mappers.js, errors.js
+├── tests/                      # Bộ kiểm thử tự động (Jest + Supertest)
+│   ├── unit/                   # security.test.js
+│   └── integration/            # auth-rbac.test.js, orders-inventory.test.js
+├── security/
+│   └── AUDIT_SUMMARY.md        # Báo cáo đánh giá bảo mật (PASS vs PARTIAL / Known Limitations)
 └── assets/
     ├── css/                    # base.css, components.css, pages.css, admin.css, chatbot.css, fashion-features.css
-    ├── images/                 # Ảnh Hero Banner, Lookbook và ảnh dự phòng
+    ├── images/                 # Ảnh Hero Banner, Lookbook và ảnh lỗi 404 (error-404.svg)
     └── js/
-        ├── seed.js             # Dữ liệu dự phòng khi chạy offline
-        ├── storage.js          # Xử lý localStorage và định dạng dữ liệu
+        ├── seed.js             # Dữ liệu mẫu hiển thị khi khởi tạo
+        ├── storage.js          # Bộ nhớ đệm đọc localStorage và định dạng dữ liệu
         ├── mysql-client.js     # Tầng giao tiếp REST API & đồng bộ nền
         ├── cms.js              # Dịch vụ CMS quản lý Banner & Lookbook
-        ├── auth.js             # Xác thực đăng nhập, đăng ký, quên mật khẩu
+        ├── auth.js             # Xác thực đăng nhập, đăng ký OTP server-side, quên mật khẩu
         ├── products.js         # Xử lý danh mục, lọc và tồn kho sản phẩm
         ├── cart.js             # Xử lý giỏ hàng & đồng bộ tài khoản
         ├── orders.js           # Xử lý đặt hàng, hủy đơn, vận đơn
-        ├── email-service.js    # Gửi mã OTP Gmail và in hóa đơn PDF
+        ├── email-service.js    # Gửi thông báo hóa đơn Gmail và in hóa đơn PDF
         ├── media-storage.js    # Xử lý nén & tải ảnh từ máy tính
         ├── fashion-features.js # Yêu thích, xem nhanh, lịch sử đã xem
         ├── chatbot.js          # Chatbot tư vấn sản phẩm
         ├── ui.js               # Header, Footer, Modal, Toast dùng chung
-        └── pages/              # Controller riêng cho từng trang HTML
+        └── pages/
+            ├── admin/          # 5 mô-đun độc lập: overview-tab, products-tab, orders-tab, users-tab, cms-tab
+            └── *.js            # Controller riêng cho từng trang HTML
 ```
 
 ---
@@ -101,6 +116,10 @@ File `database_setup.sql` khởi tạo cơ sở dữ liệu `hk_store` gồm 11 
    npm start
    ```
    - Mở trình duyệt truy cập `http://localhost:3001`.
+5. **Chạy kiểm thử tự động (Jest + Supertest):**
+   ```bash
+   npm test
+   ```
 
 ---
 

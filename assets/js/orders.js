@@ -241,7 +241,12 @@ window.HKStore = window.HKStore || {};
         }
       }
 
-      return Orders.createOrder({ customerInfo, paymentMethod, paymentProvider, paymentRef, paymentStatus });
+      return {
+        success: false,
+        networkError: true,
+        message:
+          "Không thể kết nối máy chủ Backend MySQL để xác nhận đơn hàng và trừ tồn kho. Vui lòng thử lại sau giây lát."
+      };
     },
 
     // Khách hàng hoặc Admin hủy đơn hàng
@@ -322,7 +327,11 @@ window.HKStore = window.HKStore || {};
           };
         }
       }
-      return Orders.cancelOrder(orderId, reason);
+      return {
+        success: false,
+        networkError: true,
+        message: "Không thể kết nối máy chủ Backend MySQL để hủy đơn và hoàn kho. Vui lòng thử lại sau giây lát."
+      };
     },
 
     // Cập nhật trạng thái đơn hàng (Luồng Admin)
@@ -430,7 +439,11 @@ window.HKStore = window.HKStore || {};
           };
         }
       }
-      return Orders.updateOrderStatus(orderId, newStatus, extraData);
+      return {
+        success: false,
+        networkError: true,
+        message: "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát."
+      };
     },
 
     // Cập nhật Mã vận đơn giao hàng & Đơn vị vận chuyển (Admin)
@@ -493,7 +506,11 @@ window.HKStore = window.HKStore || {};
           return { success: false, message: (res.data && res.data.message) || "Không thể cập nhật mã vận đơn." };
         }
       }
-      return Orders.updateTrackingInfo(orderId, { shippingCarrier, trackingCode });
+      return {
+        success: false,
+        networkError: true,
+        message: "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát."
+      };
     },
 
     // Cập nhật trạng thái thanh toán
@@ -520,7 +537,11 @@ window.HKStore = window.HKStore || {};
           return { success: false, message: (res.data && res.data.message) || "Không thể cập nhật thanh toán." };
         }
       }
-      return Orders.updatePaymentStatus(orderId, newStatus);
+      return {
+        success: false,
+        networkError: true,
+        message: "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát."
+      };
     },
 
     // Xác nhận đã nhận tiền chuyển khoản (Mô phỏng thao tác Admin)
@@ -574,7 +595,11 @@ window.HKStore = window.HKStore || {};
           return { success: false, message: (res.data && res.data.message) || "Không thể xác nhận COD." };
         }
       }
-      return Orders.confirmCodDeliveredWithCash(orderId);
+      return {
+        success: false,
+        networkError: true,
+        message: "Không thể kết nối máy chủ Backend MySQL. Vui lòng thử lại sau giây lát."
+      };
     },
 
     // Xác nhận đã hoàn tiền mô phỏng (Admin)
