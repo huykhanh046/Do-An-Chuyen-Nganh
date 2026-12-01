@@ -456,15 +456,15 @@ window.HKStore = window.HKStore || {};
 
     fetchActiveFlashSales: async function () {
       const res = await apiFetch("/flash-sales/active", { method: "GET" });
-      if (res && res.ok && res.data && Array.isArray(res.data.flashSales)) {
-        Storage.setRaw("hkstore_v1_flash_sales", res.data.flashSales);
+      if (res && res.ok && res.data && Array.isArray(res.data.flashSales) && HK.Storage) {
+        HK.Storage.setRaw("hkstore_v1_flash_sales", res.data.flashSales);
       }
       return res;
     },
 
     getActiveFlashSaleForProduct: function (productId) {
-      if (!productId) return null;
-      const list = Storage.get("hkstore_v1_flash_sales", []);
+      if (!productId || !HK.Storage) return null;
+      const list = HK.Storage.get("hkstore_v1_flash_sales", []);
       if (!Array.isArray(list) || list.length === 0) return null;
       const now = Date.now();
       return (
