@@ -262,26 +262,24 @@
       const saved = catMap[col.slug];
       const imgSrc = (saved && saved.imageUrl) || col.defaultImage;
       return `
-        <div style="border: 1px solid var(--color-border); border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column;">
-          <div style="position: relative; aspect-ratio: 4/5; background: #f4f4f4; overflow: hidden;">
-            <img
-              src="${Storage.escapeHTML(imgSrc)}"
-              alt="${Storage.escapeHTML(col.label)}"
-              style="width: 100%; height: 100%; object-fit: cover; display: block;"
-              onerror="this.onerror=null;this.src='assets/images/placeholder.svg'"
-            />
-          </div>
-          <div style="padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: space-between;">
-            <div style="font-size: 0.74rem; font-weight: 600; color: var(--color-primary); line-height: 1.25;">${Storage.escapeHTML(col.label)}</div>
+        <div style="border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 10px; background: #fff; display: flex; align-items: center; gap: 10px; min-width: 0;">
+          <img
+            src="${Storage.escapeHTML(imgSrc)}"
+            alt="${Storage.escapeHTML(col.label)}"
+            style="width: 46px; height: 58px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; flex-shrink: 0; display: block;"
+            onerror="this.onerror=null;this.src='assets/images/placeholder.svg'"
+          />
+          <div style="min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px;">
+            <div style="font-size: 0.74rem; font-weight: 600; color: var(--color-primary); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${Storage.escapeHTML(col.label)}">${Storage.escapeHTML(col.label)}</div>
             <div>
               <input type="file" class="js-col-file-input" data-slug="${Storage.escapeHTML(col.slug)}" accept="image/*" style="display: none;" />
               <button
                 type="button"
                 class="btn btn-primary btn-sm js-col-upload-btn"
                 data-slug="${Storage.escapeHTML(col.slug)}"
-                style="width: 100%; padding: 5px 8px; font-size: 0.72rem;"
+                style="padding: 4px 8px; font-size: 0.7rem;"
               >
-                📤 Tải ảnh từ máy
+                📤 Đổi ảnh
               </button>
             </div>
           </div>
