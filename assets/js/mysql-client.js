@@ -209,6 +209,13 @@ window.HKStore = window.HKStore || {};
               dataChanged = true;
             }
           }
+          if (payload.homeShowcases && typeof payload.homeShowcases === "object") {
+            const prevHs = localStorage.getItem("hkstore_v1_home_showcases") || "";
+            Storage.setRaw("hkstore_v1_home_showcases", payload.homeShowcases);
+            if ((localStorage.getItem("hkstore_v1_home_showcases") || "") !== prevHs) {
+              dataChanged = true;
+            }
+          }
 
           if (payload.tokenInvalid) {
             setToken(null);
@@ -508,6 +515,40 @@ window.HKStore = window.HKStore || {};
 
     adminDeleteVoucher: async function (id) {
       return await apiFetch(`/admin/vouchers/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+
+    // --- HOME SHOWCASES ('SẢN PHẨM MỚI VỀ' & 'SẢN PHẨM BÁN CHẠY NHẤT') ---
+    fetchHomeShowcases: async function () {
+      const res = await apiFetch("/home-showcases", { method: "GET" });
+      if (res && res.ok && res.data && res.data.homeShowcases && HK.Storage) {
+        HK.Storage.setRaw("hkstore_v1_home_showcases", res.data.homeShowcases);
+      }
+      return res;
+    },
+
+    getHomeShowcaseProductIds: function (section) {
+      if (!HK.Storage) return [];
+      const data = HK.Storage.get("hkstore_v1_home_showcases", null);
+      if (!data || !Array.isArray(data[section])) return [];
+      return data[section]
+        .filter((x) => x && x.isActive !== false && x.productId)
+        .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0))
+        .map((x) => String(x.productId));
+    },
+
+    adminFetchHomeShowcases: async function () {
+      return await apiFetch("/admin/home-showcases", { method: "GET" });
+    },
+
+    adminSaveHomeShowcase: async function (data) {
+      const isEdit = Boolean(data && data.id && /^\d+$/.test(String(data.id)));
+      const endpoint = isEdit ? `/admin/home-showcases/${encodeURIComponent(data.id)}` : "/admin/home-showcases";
+      const method = isEdit ? "PUT" : "POST";
+      return await apiFetch(endpoint, { method, body: JSON.stringify(data) });
+    },
+
+    adminDeleteHomeShowcase: async function (id) {
+      return await apiFetch(`/admin/home-showcases/${encodeURIComponent(id)}`, { method: "DELETE" });
     },
 
     cancelOrder: async function (orderId, reason) {

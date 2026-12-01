@@ -37,6 +37,14 @@
         }
       });
     }
+    if (HKStore.MySQL && typeof HKStore.MySQL.fetchHomeShowcases === "function") {
+      HKStore.MySQL.fetchHomeShowcases().then((res) => {
+        if (res && res.ok) {
+          renderNewArrivals();
+          renderBestSellers();
+        }
+      });
+    }
 
     // Đồng bộ tức thì nếu Admin vừa lưu Banner hoặc Ảnh Bộ sưu tập ở tab khác cùng trình duyệt
     window.addEventListener("storage", (e) => {
@@ -425,36 +433,55 @@
     return UI.renderProductCard(product);
   }
 
-  // Sản phẩm mới nhất (New Arrivals)
+  // Sản phẩm mới nhất (New Arrivals — ưu tiên danh sách Admin cấu hình, fallback 4 SP mới nhất)
   function renderNewArrivals() {
     const container = document.getElementById("new-arrivals-grid");
     if (!container) return;
 
-    const res = Products.filterAndSort({
-      sortBy: "newest",
-      pageSize: 4
-    });
+    const all = Products.getAll(false);
+    const byId = new Map(all.map((p) => [String(p.id), p]));
+    const configuredIds =
+      HKStore.MySQL && typeof HKStore.MySQL.getHomeShowcaseProductIds === "function"
+        ? HKStore.MySQL.getHomeShowcaseProductIds("new_arrivals")
+        : [];
 
-    if (res.items.length === 0) {
+    let items = configuredIds.map((id) => byId.get(String(id))).filter(Boolean);
+    if (items.length === 0) {
+      const res = Products.filterAndSort({
+        sortBy: "newest",
+        pageSize: 4
+      });
+      items = res.items;
+    }
+
+    if (items.length === 0) {
       container.innerHTML = `<p class="text-muted">Chưa có sản phẩm mới nào.</p>`;
       return;
     }
 
-    container.innerHTML = res.items.map(renderProductCardHTML).join("");
+    container.innerHTML = items.map(renderProductCardHTML).join("");
     UI.initNumberCounters(container);
     UI.initScrollReveals(container);
   }
 
-  // Sản phẩm bán chạy (Best Sellers)
+  // Sản phẩm bán chạy (Best Sellers — ưu tiên danh sách Admin cấu hình, fallback theo badge/rating)
   function renderBestSellers() {
     const container = document.getElementById("best-sellers-grid");
     if (!container) return;
 
     const all = Products.getAll(false);
-    // Ưu tiên sản phẩm có badge Bán chạy, sau đó theo rating
-    const bestSellers = all
-      .filter((p) => p.badge === "Bán chạy" || p.rating >= 4.8)
-      .slice(0, 4);
+    const byId = new Map(all.map((p) => [String(p.id), p]));
+    const configuredIds =
+      HKStore.MySQL && typeof HKStore.MySQL.getHomeShowcaseProductIds === "function"
+        ? HKStore.MySQL.getHomeShowcaseProductIds("best_sellers")
+        : [];
+
+    let bestSellers = configuredIds.map((id) => byId.get(String(id))).filter(Boolean);
+    if (bestSellers.length === 0) {
+      bestSellers = all
+        .filter((p) => p.badge === "Bán chạy" || p.rating >= 4.8)
+        .slice(0, 4);
+    }
 
     if (bestSellers.length === 0) {
       container.innerHTML = `<p class="text-muted">Đang cập nhật sản phẩm bán chạy.</p>`;

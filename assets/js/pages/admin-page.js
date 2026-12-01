@@ -91,7 +91,7 @@
       if (tabKey === "orders") titleEl.textContent = "QUẢN LÝ ĐƠN HÀNG";
       if (tabKey === "users") titleEl.textContent = "DỮ LIỆU NGƯỜI DÙNG & TIẾP CẬN";
       if (tabKey === "cms") titleEl.textContent = "CMS QUẢN LÝ BANNER & LOOKBOOK";
-      if (tabKey === "promos") titleEl.textContent = "QUẢN LÝ FLASH SALE & MÃ VOUCHER";
+      if (tabKey === "promos") titleEl.textContent = "QUẢN LÝ FLASH SALE, TRƯNG BÀY & VOUCHER";
     }
 
     const renderTabData = () => {
@@ -2187,6 +2187,7 @@ window.HK_SEED_DATA = {
   let promosEventsBound = false;
   let adminFlashSalesCache = [];
   let adminVouchersCache = [];
+  let adminShowcasesCache = [];
 
   function toDatetimeLocalValue(isoStr, fallbackOffsetHours = 0) {
     const d = isoStr ? new Date(isoStr) : new Date(Date.now() + fallbackOffsetHours * 3600 * 1000);
@@ -2200,26 +2201,218 @@ window.HK_SEED_DATA = {
       promosEventsBound = true;
       const addFsBtn = document.getElementById("btn-admin-add-flash-sale");
       if (addFsBtn) addFsBtn.addEventListener("click", () => openFlashSaleModal(null));
+      const addNewBtn = document.getElementById("btn-admin-add-new-arrival");
+      if (addNewBtn) addNewBtn.addEventListener("click", () => openHomeShowcaseModal("new_arrivals", null));
+      const addBestBtn = document.getElementById("btn-admin-add-best-seller");
+      if (addBestBtn) addBestBtn.addEventListener("click", () => openHomeShowcaseModal("best_sellers", null));
       const addVchBtn = document.getElementById("btn-admin-add-voucher");
       if (addVchBtn) addVchBtn.addEventListener("click", () => openVoucherModal(null));
     }
 
     if (!HKStore.MySQL) return;
 
-    const [fsRes, vchRes] = await Promise.all([
+    const [fsRes, hsRes, vchRes] = await Promise.all([
       HKStore.MySQL.adminFetchFlashSales(),
+      HKStore.MySQL.adminFetchHomeShowcases(),
       HKStore.MySQL.adminFetchVouchers()
     ]);
 
     if (fsRes && fsRes.ok && fsRes.data && Array.isArray(fsRes.data.flashSales)) {
       adminFlashSalesCache = fsRes.data.flashSales;
     }
+    if (hsRes && hsRes.ok && hsRes.data && Array.isArray(hsRes.data.items)) {
+      adminShowcasesCache = hsRes.data.items;
+    }
     if (vchRes && vchRes.ok && vchRes.data && Array.isArray(vchRes.data.vouchers)) {
       adminVouchersCache = vchRes.data.vouchers;
     }
 
     renderFlashSalesTable();
+    renderHomeShowcaseTable("new_arrivals", "tbody-admin-new-arrivals");
+    renderHomeShowcaseTable("best_sellers", "tbody-admin-best-sellers");
     renderVouchersTable();
+  }
+
+  function renderHomeShowcaseTable(section, tbodyId) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+
+    const items = adminShowcasesCache.filter((x) => x.section === section);
+    const sectionLabel = section === "best_sellers" ? "Sản phẩm bán chạy nhất" : "Sản phẩm mới về";
+
+    if (!items.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:20px;">Chưa chọn sản phẩm thủ công cho mục ${sectionLabel} (Trang chủ đang hiển thị tự động).</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = items
+      .map((item) => {
+        const activeFs =
+          HKStore.MySQL && typeof HKStore.MySQL.getActiveFlashSaleForProduct === "function"
+            ? HKStore.MySQL.getActiveFlashSaleForProduct(item.productId)
+            : null;
+        const isFs = Boolean(activeFs && activeFs.salePrice < item.price);
+        const curPrice = isFs ? Number(activeFs.salePrice) : Number(item.price);
+        const origPrice = isFs
+          ? Number(item.price)
+          : item.originalPrice && item.originalPrice > item.price
+          ? Number(item.originalPrice)
+          : null;
+        const hasSale = Boolean(origPrice && origPrice > curPrice);
+
+        return `
+          <tr>
+            <td>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <img src="${Storage.escapeHTML(item.image || "assets/images/error-404.svg")}" alt="" style="width:40px; height:52px; object-fit:cover; border-radius:4px; border:1px solid #e5e7eb;" onerror="this.onerror=null;this.src='assets/images/error-404.svg'" />
+                <div>
+                  <strong>${Storage.escapeHTML(item.productName || `SP #${item.productId}`)}</strong>
+                  <div><small class="text-muted">ID SP: ${Storage.escapeHTML(item.productId)}</small></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="card-price-row" style="margin:0;">
+                <span class="card-price ${hasSale ? "is-sale" : ""}" style="font-size:0.92rem;">${Storage.formatCurrency(curPrice)}</span>
+                ${hasSale ? `<span class="card-price-original">${Storage.formatCurrency(origPrice)}</span>` : ""}
+              </div>
+            </td>
+            <td><strong>#${Number(item.sortOrder || 0)}</strong></td>
+            <td>
+              <button type="button" class="btn btn-sm js-toggle-showcase" data-id="${Storage.escapeHTML(item.id)}" style="padding:4px 10px; font-size:0.74rem; background:${item.isActive ? "#dcfce7" : "#f1f5f9"}; color:${item.isActive ? "#166534" : "#64748b"}; border:1px solid ${item.isActive ? "#86efac" : "#cbd5e1"};">
+                ${item.isActive ? "Đang hiện" : "Đang ẩn"}
+              </button>
+            </td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm js-edit-showcase" data-id="${Storage.escapeHTML(item.id)}">Sửa</button>
+                <button type="button" class="btn btn-danger btn-sm js-del-showcase" data-id="${Storage.escapeHTML(item.id)}">Gỡ</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    tbody.querySelectorAll(".js-toggle-showcase").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-id");
+        const target = adminShowcasesCache.find((x) => String(x.id) === String(id));
+        if (!target) return;
+        const res = await HKStore.MySQL.adminSaveHomeShowcase({ ...target, isActive: !target.isActive });
+        if (res && res.ok) {
+          UI.showToast("Đã cập nhật trạng thái hiển thị!", "success");
+          await HKStore.MySQL.fetchHomeShowcases();
+          renderPromosTab();
+        } else {
+          UI.showToast((res && res.data && res.data.message) || "Không thể cập nhật.", "error");
+        }
+      });
+    });
+
+    tbody.querySelectorAll(".js-edit-showcase").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-id");
+        const target = adminShowcasesCache.find((x) => String(x.id) === String(id));
+        if (target) openHomeShowcaseModal(target.section, target);
+      });
+    });
+
+    tbody.querySelectorAll(".js-del-showcase").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-id");
+        UI.showConfirm(`Gỡ sản phẩm này khỏi mục "${sectionLabel}" trên Trang chủ?`, async () => {
+          const res = await HKStore.MySQL.adminDeleteHomeShowcase(id);
+          if (res && res.ok) {
+            UI.showToast("Đã gỡ sản phẩm khỏi mục trưng bày!", "success");
+            await HKStore.MySQL.fetchHomeShowcases();
+            renderPromosTab();
+          } else {
+            UI.showToast((res && res.data && res.data.message) || "Không thể gỡ sản phẩm.", "error");
+          }
+        });
+      });
+    });
+  }
+
+  function openHomeShowcaseModal(section, existingItem) {
+    const isEdit = Boolean(existingItem);
+    const sectionLabel = section === "best_sellers" ? "Sản phẩm bán chạy nhất" : "Sản phẩm mới về";
+    const activeProds = Products.getAll(false);
+    const sameSectionCount = adminShowcasesCache.filter((x) => x.section === section).length;
+    const item = existingItem || {
+      section,
+      productId: activeProds[0] ? activeProds[0].id : "",
+      sortOrder: sameSectionCount + 1,
+      isActive: true
+    };
+
+    const modalHtml = `
+      <form id="admin-showcase-form" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Mục hiển thị trên Trang chủ</label>
+          <select id="hs-section" class="form-control">
+            <option value="new_arrivals" ${item.section === "new_arrivals" ? "selected" : ""}>Sản phẩm mới về</option>
+            <option value="best_sellers" ${item.section === "best_sellers" ? "selected" : ""}>Sản phẩm bán chạy nhất</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Chọn sản phẩm trưng bày <span class="required">*</span></label>
+          <select id="hs-product-id" class="form-control">
+            ${activeProds
+              .map(
+                (p) =>
+                  `<option value="${Storage.escapeHTML(p.id)}" ${String(item.productId) === String(p.id) ? "selected" : ""}>${Storage.escapeHTML(p.name)} (${Storage.formatCurrency(p.price)})</option>`
+              )
+              .join("")}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Thứ tự hiển thị (số nhỏ đứng trước)</label>
+          <input type="number" id="hs-sort-order" class="form-control" min="0" step="1" value="${Number(item.sortOrder || 0)}" />
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; font-weight:600; cursor:pointer;">
+          <input type="checkbox" id="hs-is-active" ${item.isActive !== false ? "checked" : ""} />
+          Hiển thị ngay trên Trang chủ
+        </label>
+      </form>
+    `;
+
+    const modal = UI.showModal({
+      title: isEdit ? `Chỉnh sửa: ${sectionLabel}` : `Thêm sản phẩm vào "${sectionLabel}"`,
+      content: modalHtml,
+      confirmText: isEdit ? "Lưu thay đổi" : "Thêm vào Trang chủ",
+      onConfirm: async () => {
+        const nextSection = document.getElementById("hs-section").value;
+        const productId = document.getElementById("hs-product-id").value;
+        const sortOrder = parseInt(document.getElementById("hs-sort-order").value, 10) || 0;
+        const isActive = document.getElementById("hs-is-active").checked;
+
+        if (!productId) {
+          UI.showToast("Vui lòng chọn sản phẩm.", "error");
+          return false;
+        }
+
+        const payload = {
+          ...(isEdit ? { id: item.id } : {}),
+          section: nextSection,
+          productId,
+          sortOrder,
+          isActive
+        };
+
+        const res = await HKStore.MySQL.adminSaveHomeShowcase(payload);
+        if (res && !res.networkError && res.ok) {
+          UI.showToast(res.data.message || "Đã lưu cấu hình trưng bày!", "success");
+          await HKStore.MySQL.fetchHomeShowcases();
+          modal.close();
+          renderPromosTab();
+        } else {
+          UI.showToast((res && res.data && res.data.message) || "Không thể lưu sản phẩm trưng bày.", "error");
+          return false;
+        }
+      }
+    });
   }
 
   function renderFlashSalesTable() {

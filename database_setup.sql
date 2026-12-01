@@ -338,6 +338,21 @@ CREATE TABLE `flash_sales` (
   CONSTRAINT `fk_flash_sale_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Flash Sale theo khung giờ & giới hạn suất bán';
 
+-- 15. Bảng home_showcases: Quản trị sản phẩm mục 'Sản phẩm mới về' & 'Sản phẩm bán chạy nhất' trên Trang chủ
+CREATE TABLE `home_showcases` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `section` ENUM('new_arrivals', 'best_sellers') NOT NULL,
+  `product_id` BIGINT UNSIGNED NOT NULL,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_home_showcase_section_product` (`section`, `product_id`),
+  KEY `idx_home_showcase_section_active` (`section`, `is_active`, `sort_order`),
+  CONSTRAINT `fk_home_showcase_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Sản phẩm trưng bày Trang chủ (Mới về & Bán chạy nhất)';
+
 -- Kích hoạt lại kiểm tra ràng buộc khóa ngoại
 SET FOREIGN_KEY_CHECKS = 1;
 

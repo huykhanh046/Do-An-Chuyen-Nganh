@@ -55,7 +55,7 @@
 
         <button type="button" class="admin-nav-item js-admin-nav-item" data-tab="promos">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          <span>Flash Sale &amp; Voucher</span>
+          <span>Flash Sale &amp; Trưng bày</span>
         </button>
       </nav>
 
@@ -415,7 +415,68 @@
             </div>
           </div>
 
-          <!-- Khối 2: Quản lý Mã giảm giá (Voucher) -->
+          <!-- Khối 2: Quản lý mục Sản phẩm mới về (Trang chủ) -->
+          <div class="admin-card" style="margin-bottom: var(--space-lg);">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Quản lý mục "Sản phẩm mới về" (Trang chủ)</h2>
+                <p style="font-size: 0.8rem; color: var(--color-muted); margin-top: 2px;">
+                  Chọn các sản phẩm hiển thị ở mục <strong>Sản phẩm mới về</strong> trên Trang chủ, điều chỉnh thứ tự sắp xếp hoặc ẩn/hiện tức thì.
+                </p>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="index.html" target="_blank" class="btn btn-secondary btn-sm">Xem Trang chủ &rarr;</a>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-admin-add-new-arrival">+ Thêm vào Mới về</button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Sản phẩm</th>
+                    <th>Giá bán hiện tại</th>
+                    <th>Thứ tự hiển thị</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-admin-new-arrivals"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Khối 3: Quản lý mục Sản phẩm bán chạy nhất (Trang chủ) -->
+          <div class="admin-card" style="margin-bottom: var(--space-lg);">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Quản lý mục "Sản phẩm bán chạy nhất" (Trang chủ)</h2>
+                <p style="font-size: 0.8rem; color: var(--color-muted); margin-top: 2px;">
+                  Chọn các sản phẩm nổi bật hiển thị ở mục <strong>Sản phẩm bán chạy nhất</strong> trên Trang chủ theo thứ tự mong muốn.
+                </p>
+              </div>
+              <div>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-admin-add-best-seller">+ Thêm vào Bán chạy nhất</button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Sản phẩm</th>
+                    <th>Giá bán hiện tại</th>
+                    <th>Thứ tự hiển thị</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-admin-best-sellers"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Khối 4: Quản lý Mã giảm giá (Voucher) -->
           <div class="admin-card">
             <div class="admin-card-header">
               <div>
@@ -455,7 +516,7 @@
   <!-- Scripts -->
   <script src="assets/js/seed.js?v=20261201v12"></script>
   <script src="assets/js/storage.js?v=20261110v15"></script>
-  <script src="assets/js/mysql-client.js?v=20261202v22"></script>
+  <script src="assets/js/mysql-client.js?v=20261202v23"></script>
   <script src="assets/js/cms.js?v=20261201v19"></script>
   <script src="assets/js/auth.js?v=20261201v19"></script>
   <script src="assets/js/email-service.js?v=20261110v15"></script>
@@ -465,6 +526,6 @@
   <script src="assets/js/orders.js?v=20261201v20"></script>
   <script src="assets/js/ui.js?v=20261202v21"></script>
   <script src="assets/js/chatbot.js?v=20261201v17"></script>
-  <script src="assets/js/pages/admin-page.js?v=20261202v21"></script>
+  <script src="assets/js/pages/admin-page.js?v=20261202v23"></script>
 </body>
 </html>

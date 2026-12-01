@@ -146,7 +146,8 @@ async function getTableStats() {
     "cms_banners",
     "payment_transactions",
     "vouchers",
-    "flash_sales"
+    "flash_sales",
+    "home_showcases"
   ];
 
   const stats = {};
@@ -325,6 +326,50 @@ async function ensureCmsTables() {
       KEY \`idx_flash_sales_product_active\` (\`product_id\`, \`is_active\`, \`starts_at\`, \`ends_at\`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
+
+  // Bảng Trưng bày Trang chủ: quản lý danh sách sản phẩm cho 'Sản phẩm mới về' & 'Sản phẩm bán chạy nhất'
+  await currentPool.query(`
+    CREATE TABLE IF NOT EXISTS \`home_showcases\` (
+      \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      \`section\` ENUM('new_arrivals', 'best_sellers') NOT NULL,
+      \`product_id\` BIGINT UNSIGNED NOT NULL,
+      \`sort_order\` INT NOT NULL DEFAULT 0,
+      \`is_active\` TINYINT(1) NOT NULL DEFAULT 1,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      \`updated_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`id\`),
+      UNIQUE KEY \`uq_home_showcase_section_product\` (\`section\`, \`product_id\`),
+      KEY \`idx_home_showcase_section_active\` (\`section\`, \`is_active\`, \`sort_order\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  // Tự động nạp sản phẩm mẫu cho mục 'Sản phẩm mới về' và 'Sản phẩm bán chạy nhất' nếu bảng trống
+  try {
+    const [hsCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM home_showcases");
+    if (!hsCount[0] || Number(hsCount[0].cnt) === 0) {
+      const [newestProds] = await currentPool.query(
+        "SELECT id FROM products WHERE is_active = 1 ORDER BY created_at DESC, id DESC LIMIT 4"
+      );
+      for (let i = 0; i < newestProds.length; i++) {
+        await currentPool.query(
+          "INSERT IGNORE INTO home_showcases (section, product_id, sort_order, is_active) VALUES ('new_arrivals', ?, ?, 1)",
+          [newestProds[i].id, i + 1]
+        );
+      }
+
+      const [bestProds] = await currentPool.query(
+        "SELECT id FROM products WHERE is_active = 1 ORDER BY (badge = 'Bán chạy') DESC, rating DESC, id ASC LIMIT 4"
+      );
+      for (let i = 0; i < bestProds.length; i++) {
+        await currentPool.query(
+          "INSERT IGNORE INTO home_showcases (section, product_id, sort_order, is_active) VALUES ('best_sellers', ?, ?, 1)",
+          [bestProds[i].id, i + 1]
+        );
+      }
+    }
+  } catch (hsErr) {
+    console.warn("[MySQL] seed home_showcases warning:", hsErr.message);
+  }
 
   // Nạp dữ liệu Voucher mẫu nếu bảng trống
   try {

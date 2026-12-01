@@ -115,6 +115,7 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
           is_active: 1
         }
       ],
+      homeShowcases: [],
       nextOrderId: 500,
       nextTxId: 1
     };
@@ -339,6 +340,32 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
           is_active: params[9]
         });
         return { insertId: id };
+      }
+      if (/SELECT id FROM products WHERE id = \? LIMIT 1/i.test(s)) {
+        return st.products.filter((p) => Number(p.id) === Number(params[0]));
+      }
+      if (/SELECT id FROM home_showcases WHERE section = \? AND product_id = \? LIMIT 1/i.test(s)) {
+        return st.homeShowcases.filter((h) => h.section === params[0] && Number(h.product_id) === Number(params[1]));
+      }
+      if (/INSERT INTO home_showcases/i.test(s)) {
+        const id = st.homeShowcases.length + 1;
+        st.homeShowcases.push({
+          id,
+          section: params[0],
+          product_id: params[1],
+          sort_order: params[2],
+          is_active: params[3],
+          created_at: new Date().toISOString()
+        });
+        return { insertId: id };
+      }
+      if (/SELECT hs\.\*, p\.name AS product_name.*FROM home_showcases hs LEFT JOIN products p.*WHERE hs\.id = \? LIMIT 1/i.test(s)) {
+        return st.homeShowcases
+          .filter((h) => Number(h.id) === Number(params[0]))
+          .map((h) => {
+            const p = st.products.find((x) => Number(x.id) === Number(h.product_id)) || {};
+            return { ...h, product_name: p.name, base_price: p.base_price, original_price: null, badge: null, thumbnail_url: p.thumbnail_url, images_json: p.images_json };
+          });
       }
       if (/SELECT \* FROM vouchers WHERE id = \? LIMIT 1/i.test(s)) {
         return st.vouchers.filter((v) => Number(v.id) === Number(params[0]));
@@ -625,5 +652,32 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
       });
     expect(okVch.status).toBe(201);
     expect(okVch.body.voucher.code).toBe("TET2026");
+
+    // Admin Home Showcases ('new_arrivals' & 'best_sellers'): RBAC 403 -> create 201 -> duplicate 409
+    const custHs = await request(app)
+      .post("/api/admin/home-showcases")
+      .set("Authorization", `Bearer ${customerToken}`)
+      .send({ section: "new_arrivals", productId: 10, sortOrder: 1 });
+    expect(custHs.status).toBe(403);
+
+    const okHs = await request(app)
+      .post("/api/admin/home-showcases")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ section: "new_arrivals", productId: 10, sortOrder: 1, isActive: true });
+    expect(okHs.status).toBe(201);
+    expect(okHs.body.item.section).toBe("new_arrivals");
+
+    const dupHs = await request(app)
+      .post("/api/admin/home-showcases")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ section: "new_arrivals", productId: 10, sortOrder: 2 });
+    expect(dupHs.status).toBe(409);
+
+    const bestHs = await request(app)
+      .post("/api/admin/home-showcases")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ section: "best_sellers", productId: 10, sortOrder: 1, isActive: true });
+    expect(bestHs.status).toBe(201);
+    expect(bestHs.body.item.section).toBe("best_sellers");
   });
 });

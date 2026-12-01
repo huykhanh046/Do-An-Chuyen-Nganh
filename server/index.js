@@ -790,6 +790,22 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
       activeFlashSales = fsRows.map(mapFlashSaleRow);
     } catch (fsErr) {}
 
+    let homeShowcases = { new_arrivals: [], best_sellers: [] };
+    try {
+      const hsRows = await db.query(
+        `SELECT hs.*, p.name AS product_name, p.base_price, p.original_price, p.badge, p.thumbnail_url, p.images_json
+         FROM home_showcases hs
+         INNER JOIN products p ON p.id = hs.product_id AND p.is_active = 1
+         WHERE hs.is_active = 1
+         ORDER BY hs.sort_order ASC, hs.id ASC`
+      );
+      hsRows.forEach((r) => {
+        const mapped = mapHomeShowcaseRow(r);
+        if (mapped.section === "new_arrivals") homeShowcases.new_arrivals.push(mapped);
+        else if (mapped.section === "best_sellers") homeShowcases.best_sellers.push(mapped);
+      });
+    } catch (hsErr) {}
+
     let currentUser = null;
     let cart = [];
     let wishlist = [];
@@ -828,6 +844,7 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
       reviews: reviewsMap,
       cmsBanners: bannerRows.map(mapBannerRow),
       flashSales: activeFlashSales,
+      homeShowcases,
       currentUser,
       cart,
       wishlist,
@@ -3661,6 +3678,161 @@ app.delete("/api/admin/vouchers/:id", attachOptionalAuth, requireAuth, requireAd
     res.json({ status: "ok", deletedId: String(id), message: "Đã xóa mã Voucher!" });
   } catch (err) {
     sendServerError(res, "DELETE /api/admin/vouchers/:id", err);
+  }
+});
+
+// --- HOME SHOWCASES: QUẢN LÝ MỤC 'SẢN PHẨM MỚI VỀ' & 'SẢN PHẨM BÁN CHẠY NHẤT' ---
+function mapHomeShowcaseRow(r) {
+  const imgs = parseImagesJson(r.images_json, r.thumbnail_url);
+  return {
+    id: String(r.id),
+    section: r.section === "best_sellers" ? "best_sellers" : "new_arrivals",
+    productId: String(r.product_id),
+    productName: r.product_name || "",
+    image: imgs[0],
+    price: Number(r.base_price) || 0,
+    originalPrice: r.original_price !== null && r.original_price !== undefined ? Number(r.original_price) : null,
+    badge: r.badge || null,
+    sortOrder: Number(r.sort_order) || 0,
+    isActive: Boolean(r.is_active),
+    createdAt: normalizeDateToIso(r.created_at)
+  };
+}
+
+app.get("/api/home-showcases", async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const rows = await db.query(
+      `SELECT hs.*, p.name AS product_name, p.base_price, p.original_price, p.badge, p.thumbnail_url, p.images_json
+       FROM home_showcases hs
+       INNER JOIN products p ON p.id = hs.product_id AND p.is_active = 1
+       WHERE hs.is_active = 1
+       ORDER BY hs.sort_order ASC, hs.id ASC`
+    );
+    const grouped = { new_arrivals: [], best_sellers: [] };
+    rows.forEach((r) => {
+      const m = mapHomeShowcaseRow(r);
+      if (m.section === "new_arrivals") grouped.new_arrivals.push(m);
+      else if (m.section === "best_sellers") grouped.best_sellers.push(m);
+    });
+    res.json({ status: "ok", homeShowcases: grouped });
+  } catch (err) {
+    sendServerError(res, "GET /api/home-showcases", err);
+  }
+});
+
+app.get("/api/admin/home-showcases", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const rows = await db.query(
+      `SELECT hs.*, p.name AS product_name, p.base_price, p.original_price, p.badge, p.thumbnail_url, p.images_json
+       FROM home_showcases hs
+       LEFT JOIN products p ON p.id = hs.product_id
+       ORDER BY hs.section ASC, hs.sort_order ASC, hs.id ASC`
+    );
+    res.json({ status: "ok", items: rows.map(mapHomeShowcaseRow) });
+  } catch (err) {
+    sendServerError(res, "GET /api/admin/home-showcases", err);
+  }
+});
+
+app.post("/api/admin/home-showcases", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const { section, productId, sortOrder = 0, isActive = true } = req.body || {};
+    if (section !== "new_arrivals" && section !== "best_sellers") {
+      return res.status(400).json({ status: "error", message: "Mục trưng bày không hợp lệ (new_arrivals hoặc best_sellers)." });
+    }
+    const pid = Number(productId);
+    if (!Number.isInteger(pid) || pid <= 0) {
+      return res.status(400).json({ status: "error", message: "Vui lòng chọn sản phẩm hợp lệ." });
+    }
+    const pRows = await db.query("SELECT id FROM products WHERE id = ? LIMIT 1", [pid]);
+    if (!pRows || pRows.length === 0) {
+      return res.status(404).json({ status: "error", message: "Sản phẩm không tồn tại." });
+    }
+    const dup = await db.query("SELECT id FROM home_showcases WHERE section = ? AND product_id = ? LIMIT 1", [section, pid]);
+    if (dup && dup.length > 0) {
+      return res.status(409).json({
+        status: "error",
+        message: "Sản phẩm này đã có sẵn trong mục trưng bày được chọn."
+      });
+    }
+
+    const numOrder = parseInt(sortOrder, 10) || 0;
+    const ins = await db.query(
+      "INSERT INTO home_showcases (section, product_id, sort_order, is_active) VALUES (?, ?, ?, ?)",
+      [section, pid, numOrder, isActive ? 1 : 0]
+    );
+    const [created] = await db.query(
+      `SELECT hs.*, p.name AS product_name, p.base_price, p.original_price, p.badge, p.thumbnail_url, p.images_json
+       FROM home_showcases hs LEFT JOIN products p ON p.id = hs.product_id WHERE hs.id = ? LIMIT 1`,
+      [ins.insertId]
+    );
+    res.status(201).json({
+      status: "ok",
+      item: mapHomeShowcaseRow(created),
+      message: "Đã thêm sản phẩm vào mục trưng bày Trang chủ!"
+    });
+  } catch (err) {
+    sendServerError(res, "POST /api/admin/home-showcases", err);
+  }
+});
+
+app.put("/api/admin/home-showcases/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ status: "error", message: "ID mục trưng bày không hợp lệ." });
+
+    const exRows = await db.query("SELECT * FROM home_showcases WHERE id = ? LIMIT 1", [id]);
+    if (!exRows || exRows.length === 0) {
+      return res.status(404).json({ status: "error", message: "Không tìm thấy bản ghi trưng bày." });
+    }
+    const ex = exRows[0];
+    const body = req.body || {};
+
+    const nextSection =
+      body.section === "new_arrivals" || body.section === "best_sellers" ? body.section : ex.section;
+    const nextPid = body.productId !== undefined ? Number(body.productId) : Number(ex.product_id);
+    if (!Number.isInteger(nextPid) || nextPid <= 0) {
+      return res.status(400).json({ status: "error", message: "Sản phẩm không hợp lệ." });
+    }
+    const dup = await db.query(
+      "SELECT id FROM home_showcases WHERE section = ? AND product_id = ? AND id <> ? LIMIT 1",
+      [nextSection, nextPid, id]
+    );
+    if (dup && dup.length > 0) {
+      return res.status(409).json({ status: "error", message: "Sản phẩm này đã tồn tại trong mục trưng bày này." });
+    }
+
+    const nextOrder = body.sortOrder !== undefined ? parseInt(body.sortOrder, 10) || 0 : Number(ex.sort_order);
+    const nextActive = body.isActive !== undefined ? (body.isActive ? 1 : 0) : ex.is_active;
+
+    await db.query(
+      "UPDATE home_showcases SET section = ?, product_id = ?, sort_order = ?, is_active = ?, updated_at = NOW() WHERE id = ?",
+      [nextSection, nextPid, nextOrder, nextActive, id]
+    );
+    const [updated] = await db.query(
+      `SELECT hs.*, p.name AS product_name, p.base_price, p.original_price, p.badge, p.thumbnail_url, p.images_json
+       FROM home_showcases hs LEFT JOIN products p ON p.id = hs.product_id WHERE hs.id = ? LIMIT 1`,
+      [id]
+    );
+    res.json({ status: "ok", item: mapHomeShowcaseRow(updated), message: "Đã cập nhật sản phẩm trưng bày Trang chủ!" });
+  } catch (err) {
+    sendServerError(res, "PUT /api/admin/home-showcases/:id", err);
+  }
+});
+
+app.delete("/api/admin/home-showcases/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ status: "error", message: "ID mục trưng bày không hợp lệ." });
+    await db.query("DELETE FROM home_showcases WHERE id = ?", [id]);
+    res.json({ status: "ok", deletedId: String(id), message: "Đã gỡ sản phẩm khỏi mục trưng bày Trang chủ!" });
+  } catch (err) {
+    sendServerError(res, "DELETE /api/admin/home-showcases/:id", err);
   }
 });
 
