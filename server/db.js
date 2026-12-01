@@ -182,19 +182,29 @@ async function ensureCmsTables() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  // Nâng cấp cột lưu ảnh lên MEDIUMTEXT (tối đa 16MB) để lưu thoải mái ảnh tải từ máy tính (DataURL WebP)
+  // Nâng cấp từng cột độc lập để 1 lệnh DDL lỗi trên TiDB Cloud không làm bỏ qua các lệnh sau
+  const safeDDL = async (sql) => {
+    try {
+      await currentPool.query(sql);
+    } catch (err) {
+      console.warn("[MySQL] DDL skip:", err.message);
+    }
+  };
+
+  // Đảm bảo bảng categories luôn có cột image_url (MEDIUMTEXT)
   try {
-    await currentPool.query("ALTER TABLE `cms_banners` MODIFY COLUMN `image_url` MEDIUMTEXT NOT NULL");
-    await currentPool.query("ALTER TABLE `products` MODIFY COLUMN `thumbnail_url` MEDIUMTEXT DEFAULT NULL");
-    await currentPool.query("ALTER TABLE `products` MODIFY COLUMN `images_json` MEDIUMTEXT DEFAULT NULL");
-    await currentPool.query("ALTER TABLE `product_variants` MODIFY COLUMN `variant_image_url` MEDIUMTEXT DEFAULT NULL");
     const [catCols] = await currentPool.query("SHOW COLUMNS FROM `categories` LIKE 'image_url'");
     if (!catCols || catCols.length === 0) {
-      await currentPool.query("ALTER TABLE `categories` ADD COLUMN `image_url` MEDIUMTEXT DEFAULT NULL AFTER `description`");
+      await currentPool.query("ALTER TABLE `categories` ADD COLUMN `image_url` MEDIUMTEXT DEFAULT NULL");
     }
-  } catch (alterErr) {
-    // Bỏ qua nếu đã nâng cấp
+  } catch (catErr) {
+    console.warn("[MySQL] categories.image_url check warning:", catErr.message);
   }
+
+  await safeDDL("ALTER TABLE `cms_banners` MODIFY COLUMN `image_url` MEDIUMTEXT NOT NULL");
+  await safeDDL("ALTER TABLE `products` MODIFY COLUMN `thumbnail_url` MEDIUMTEXT DEFAULT NULL");
+  await safeDDL("ALTER TABLE `products` MODIFY COLUMN `images_json` MEDIUMTEXT DEFAULT NULL");
+  await safeDDL("ALTER TABLE `product_variants` MODIFY COLUMN `variant_image_url` MEDIUMTEXT DEFAULT NULL");
 
   const [bCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM cms_banners");
   if (!bCount[0] || Number(bCount[0].cnt) === 0) {

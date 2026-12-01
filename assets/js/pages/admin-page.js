@@ -323,7 +323,7 @@
                 UI.showToast((res.data && res.data.message) || "Không thể lưu ảnh Bộ sưu tập.", "error");
                 if (btn) {
                   btn.disabled = false;
-                  btn.textContent = "📤 Tải ảnh từ máy";
+                  btn.textContent = "📤 Đổi ảnh";
                 }
                 return;
               }
@@ -356,7 +356,7 @@
           UI.showToast(err.message || "Lỗi xử lý ảnh.", "error");
           if (btn) {
             btn.disabled = false;
-            btn.textContent = "📤 Tải ảnh từ máy";
+            btn.textContent = "📤 Đổi ảnh";
           }
         }
       });
