@@ -1138,7 +1138,8 @@
 .detail-price-box {
   display: flex;
   align-items: baseline;
-  gap: var(--space-md);
+  flex-wrap: wrap;
+  gap: 10px;
   padding: var(--space-md) 0;
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
@@ -1152,10 +1153,31 @@
   font-feature-settings: "tnum";
 }
 
+.detail-price.is-sale {
+  color: #C62828;
+  font-weight: 700;
+}
+
 .detail-price-original {
-  font-size: 1.1rem;
-  color: var(--color-muted);
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: #888888;
   text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-flash-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #C62828;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 4px;
+  text-transform: uppercase;
 }
 
 .selector-label {

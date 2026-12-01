@@ -778,6 +778,18 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
         : "SELECT * FROM cms_banners WHERE is_active = 1 ORDER BY position ASC, sort_order ASC, id DESC"
     );
 
+    let activeFlashSales = [];
+    try {
+      const fsRows = await db.query(
+        `SELECT fs.*, p.name AS product_name, p.base_price, p.thumbnail_url, p.images_json
+         FROM flash_sales fs
+         INNER JOIN products p ON p.id = fs.product_id AND p.is_active = 1
+         WHERE fs.is_active = 1 AND fs.starts_at <= NOW() AND fs.ends_at >= NOW()
+         ORDER BY fs.ends_at ASC, fs.id ASC`
+      );
+      activeFlashSales = fsRows.map(mapFlashSaleRow);
+    } catch (fsErr) {}
+
     let currentUser = null;
     let cart = [];
     let wishlist = [];
@@ -815,6 +827,7 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
       products,
       reviews: reviewsMap,
       cmsBanners: bannerRows.map(mapBannerRow),
+      flashSales: activeFlashSales,
       currentUser,
       cart,
       wishlist,
@@ -3299,6 +3312,55 @@ app.post("/api/vouchers/validate", async (req, res) => {
   }
 });
 
+function mapFlashSaleRow(fs) {
+  const imgs = parseImagesJson(fs.images_json, fs.thumbnail_url);
+  const limit = Number(fs.flash_stock_limit) || 0;
+  const sold = Number(fs.flash_sold_count) || 0;
+  return {
+    id: String(fs.id),
+    productId: String(fs.product_id),
+    productName: fs.product_name || "",
+    image: imgs[0],
+    title: fs.title || "FLASH SALE",
+    originalPrice: Number(fs.base_price) || 0,
+    salePrice: Number(fs.sale_price) || 0,
+    flashStockLimit: limit,
+    flashSoldCount: sold,
+    remaining: Math.max(0, limit - sold),
+    isActive: Boolean(fs.is_active),
+    startsAt: normalizeDateToIso(fs.starts_at),
+    endsAt: normalizeDateToIso(fs.ends_at)
+  };
+}
+
+function mapVoucherRow(v) {
+  const limit = Number(v.usage_limit) || 0;
+  const used = Number(v.used_count) || 0;
+  return {
+    id: String(v.id),
+    code: v.code,
+    title: v.title || "",
+    discountType: v.discount_type || "percent",
+    discountValue: Number(v.discount_value) || 0,
+    maxDiscount: v.max_discount !== null && v.max_discount !== undefined ? Number(v.max_discount) : null,
+    minOrderAmount: Number(v.min_order_amount) || 0,
+    usageLimit: limit,
+    usedCount: used,
+    remaining: Math.max(0, limit - used),
+    isActive: Boolean(v.is_active),
+    startsAt: normalizeDateToIso(v.starts_at),
+    endsAt: normalizeDateToIso(v.ends_at)
+  };
+}
+
+function toMysqlDateTime(raw) {
+  if (!raw) return null;
+  const d = new Date(raw);
+  if (isNaN(d.getTime())) return null;
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 app.get("/api/flash-sales/active", async (req, res) => {
   try {
     await ensureCmsReady();
@@ -3311,28 +3373,294 @@ app.get("/api/flash-sales/active", async (req, res) => {
     );
     res.json({
       status: "ok",
-      flashSales: rows.map((fs) => {
-        const imgs = parseImagesJson(fs.images_json, fs.thumbnail_url);
-        const limit = Number(fs.flash_stock_limit) || 0;
-        const sold = Number(fs.flash_sold_count) || 0;
-        return {
-          id: String(fs.id),
-          productId: String(fs.product_id),
-          productName: fs.product_name,
-          image: imgs[0],
-          title: fs.title,
-          originalPrice: Number(fs.base_price) || 0,
-          salePrice: Number(fs.sale_price) || 0,
-          flashStockLimit: limit,
-          flashSoldCount: sold,
-          remaining: Math.max(0, limit - sold),
-          startsAt: normalizeDateToIso(fs.starts_at),
-          endsAt: normalizeDateToIso(fs.ends_at)
-        };
-      })
+      flashSales: rows.map(mapFlashSaleRow)
     });
   } catch (err) {
     sendServerError(res, "GET /api/flash-sales/active", err);
+  }
+});
+
+// --- ADMIN CRUD: FLASH SALE THEO ĐỢT SỰ KIỆN ---
+app.get("/api/admin/flash-sales", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const rows = await db.query(
+      `SELECT fs.*, p.name AS product_name, p.base_price, p.thumbnail_url, p.images_json
+       FROM flash_sales fs
+       LEFT JOIN products p ON p.id = fs.product_id
+       ORDER BY fs.is_active DESC, fs.ends_at DESC, fs.id DESC`
+    );
+    res.json({ status: "ok", flashSales: rows.map(mapFlashSaleRow) });
+  } catch (err) {
+    sendServerError(res, "GET /api/admin/flash-sales", err);
+  }
+});
+
+app.post("/api/admin/flash-sales", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const {
+      productId,
+      title = "FLASH SALE SỰ KIỆN",
+      salePrice,
+      flashStockLimit = 10,
+      startsAt,
+      endsAt,
+      isActive = true
+    } = req.body || {};
+
+    const pid = Number(productId);
+    const numSalePrice = Number(salePrice);
+    const numLimit = parseInt(flashStockLimit, 10);
+    const startSql = toMysqlDateTime(startsAt) || toMysqlDateTime(new Date());
+    const endSql = toMysqlDateTime(endsAt);
+
+    if (!Number.isInteger(pid) || pid <= 0) {
+      return res.status(400).json({ status: "error", message: "Vui lòng chọn sản phẩm hợp lệ cho Flash Sale." });
+    }
+    const pRows = await db.query("SELECT id, name, base_price FROM products WHERE id = ? LIMIT 1", [pid]);
+    if (!pRows || pRows.length === 0) {
+      return res.status(404).json({ status: "error", message: "Sản phẩm không tồn tại." });
+    }
+    const basePrice = Number(pRows[0].base_price) || 0;
+    if (!Number.isFinite(numSalePrice) || numSalePrice <= 0 || numSalePrice >= basePrice) {
+      return res.status(400).json({
+        status: "error",
+        message: `Giá Flash Sale phải lớn hơn 0 và thấp hơn giá gốc (${basePrice.toLocaleString("vi-VN")}₫).`
+      });
+    }
+    if (!Number.isInteger(numLimit) || numLimit <= 0) {
+      return res.status(400).json({ status: "error", message: "Số suất Flash Sale phải là số nguyên dương." });
+    }
+    if (!endSql || new Date(endsAt).getTime() <= new Date(startsAt || Date.now()).getTime()) {
+      return res.status(400).json({ status: "error", message: "Thời gian kết thúc Flash Sale phải sau thời gian bắt đầu." });
+    }
+
+    const ins = await db.query(
+      `INSERT INTO flash_sales (product_id, title, sale_price, flash_stock_limit, flash_sold_count, starts_at, ends_at, is_active)
+       VALUES (?, ?, ?, ?, 0, ?, ?, ?)`,
+      [pid, String(title || "FLASH SALE SỰ KIỆN").trim().slice(0, 150), numSalePrice, numLimit, startSql, endSql, isActive ? 1 : 0]
+    );
+    const [created] = await db.query(
+      `SELECT fs.*, p.name AS product_name, p.base_price, p.thumbnail_url, p.images_json
+       FROM flash_sales fs LEFT JOIN products p ON p.id = fs.product_id WHERE fs.id = ? LIMIT 1`,
+      [ins.insertId]
+    );
+    res.status(201).json({ status: "ok", flashSale: mapFlashSaleRow(created), message: "Đã tạo chương trình Flash Sale thành công!" });
+  } catch (err) {
+    sendServerError(res, "POST /api/admin/flash-sales", err);
+  }
+});
+
+app.put("/api/admin/flash-sales/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ status: "error", message: "ID Flash Sale không hợp lệ." });
+
+    const existingRows = await db.query("SELECT * FROM flash_sales WHERE id = ? LIMIT 1", [id]);
+    if (!existingRows || existingRows.length === 0) {
+      return res.status(404).json({ status: "error", message: "Không tìm thấy chương trình Flash Sale." });
+    }
+    const ex = existingRows[0];
+    const body = req.body || {};
+
+    const pid = body.productId !== undefined ? Number(body.productId) : Number(ex.product_id);
+    const pRows = await db.query("SELECT id, base_price FROM products WHERE id = ? LIMIT 1", [pid]);
+    if (!pRows || pRows.length === 0) {
+      return res.status(404).json({ status: "error", message: "Sản phẩm không tồn tại." });
+    }
+    const basePrice = Number(pRows[0].base_price) || 0;
+    const numSalePrice = body.salePrice !== undefined ? Number(body.salePrice) : Number(ex.sale_price);
+    const numLimit = body.flashStockLimit !== undefined ? parseInt(body.flashStockLimit, 10) : Number(ex.flash_stock_limit);
+    const numSold = body.flashSoldCount !== undefined ? Math.max(0, parseInt(body.flashSoldCount, 10) || 0) : Number(ex.flash_sold_count);
+    const nextTitle = body.title !== undefined ? String(body.title).trim().slice(0, 150) : ex.title;
+    const startSql = body.startsAt !== undefined ? toMysqlDateTime(body.startsAt) : toMysqlDateTime(ex.starts_at);
+    const endSql = body.endsAt !== undefined ? toMysqlDateTime(body.endsAt) : toMysqlDateTime(ex.ends_at);
+    const nextActive = body.isActive !== undefined ? (body.isActive ? 1 : 0) : ex.is_active;
+
+    if (!Number.isFinite(numSalePrice) || numSalePrice <= 0 || numSalePrice >= basePrice) {
+      return res.status(400).json({
+        status: "error",
+        message: `Giá Flash Sale phải lớn hơn 0 và thấp hơn giá gốc (${basePrice.toLocaleString("vi-VN")}₫).`
+      });
+    }
+    if (!Number.isInteger(numLimit) || numLimit <= 0) {
+      return res.status(400).json({ status: "error", message: "Số suất Flash Sale phải là số nguyên dương." });
+    }
+    if (!startSql || !endSql) {
+      return res.status(400).json({ status: "error", message: "Thời gian bắt đầu / kết thúc không hợp lệ." });
+    }
+
+    await db.query(
+      `UPDATE flash_sales
+       SET product_id = ?, title = ?, sale_price = ?, flash_stock_limit = ?, flash_sold_count = ?, starts_at = ?, ends_at = ?, is_active = ?, updated_at = NOW()
+       WHERE id = ?`,
+      [pid, nextTitle, numSalePrice, numLimit, numSold, startSql, endSql, nextActive, id]
+    );
+    const [updated] = await db.query(
+      `SELECT fs.*, p.name AS product_name, p.base_price, p.thumbnail_url, p.images_json
+       FROM flash_sales fs LEFT JOIN products p ON p.id = fs.product_id WHERE fs.id = ? LIMIT 1`,
+      [id]
+    );
+    res.json({ status: "ok", flashSale: mapFlashSaleRow(updated), message: "Đã cập nhật chương trình Flash Sale!" });
+  } catch (err) {
+    sendServerError(res, "PUT /api/admin/flash-sales/:id", err);
+  }
+});
+
+app.delete("/api/admin/flash-sales/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ status: "error", message: "ID Flash Sale không hợp lệ." });
+    await db.query("DELETE FROM flash_sales WHERE id = ?", [id]);
+    res.json({ status: "ok", deletedId: String(id), message: "Đã xóa chương trình Flash Sale!" });
+  } catch (err) {
+    sendServerError(res, "DELETE /api/admin/flash-sales/:id", err);
+  }
+});
+
+// --- ADMIN CRUD: MÃ GIẢM GIÁ (VOUCHER) ---
+app.get("/api/admin/vouchers", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const rows = await db.query("SELECT * FROM vouchers ORDER BY is_active DESC, id DESC");
+    res.json({ status: "ok", vouchers: rows.map(mapVoucherRow) });
+  } catch (err) {
+    sendServerError(res, "GET /api/admin/vouchers", err);
+  }
+});
+
+app.post("/api/admin/vouchers", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const {
+      code,
+      title = "",
+      discountType = "percent",
+      discountValue = 0,
+      maxDiscount = null,
+      minOrderAmount = 0,
+      usageLimit = 100,
+      startsAt = null,
+      endsAt = null,
+      isActive = true
+    } = req.body || {};
+
+    const cleanCode = String(code || "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, "");
+    if (cleanCode.length < 3) {
+      return res.status(400).json({ status: "error", message: "Mã Voucher phải có tối thiểu 3 ký tự (chữ in hoa, số, - hoặc _)." });
+    }
+    const allowedTypes = new Set(["percent", "fixed", "freeship"]);
+    const safeType = allowedTypes.has(discountType) ? discountType : "percent";
+    const numVal = Number(discountValue);
+    if (!Number.isFinite(numVal) || numVal <= 0 || (safeType === "percent" && numVal > 90)) {
+      return res.status(400).json({
+        status: "error",
+        message: safeType === "percent" ? "Phần trăm giảm giá phải từ 1% đến 90%." : "Giá trị giảm giá phải lớn hơn 0."
+      });
+    }
+    const numMax = maxDiscount !== null && maxDiscount !== "" && maxDiscount !== undefined ? Number(maxDiscount) : null;
+    const numMin = Math.max(0, Number(minOrderAmount) || 0);
+    const numLimit = Math.max(1, parseInt(usageLimit, 10) || 100);
+    const startSql = toMysqlDateTime(startsAt);
+    const endSql = toMysqlDateTime(endsAt);
+
+    const dup = await db.query("SELECT id FROM vouchers WHERE code = ? LIMIT 1", [cleanCode]);
+    if (dup && dup.length > 0) {
+      return res.status(409).json({ status: "error", message: `Mã Voucher "${cleanCode}" đã tồn tại.` });
+    }
+
+    const cleanTitle =
+      String(title || "").trim() ||
+      (safeType === "percent"
+        ? `Giảm ${numVal}%${numMax ? ` (tối đa ${numMax.toLocaleString("vi-VN")}₫)` : ""}`
+        : safeType === "freeship"
+        ? "Miễn phí vận chuyển"
+        : `Giảm ${numVal.toLocaleString("vi-VN")}₫`);
+
+    const ins = await db.query(
+      `INSERT INTO vouchers (code, title, discount_type, discount_value, max_discount, min_order_amount, usage_limit, used_count, starts_at, ends_at, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+      [cleanCode, cleanTitle.slice(0, 150), safeType, numVal, numMax, numMin, numLimit, startSql, endSql, isActive ? 1 : 0]
+    );
+    const [created] = await db.query("SELECT * FROM vouchers WHERE id = ? LIMIT 1", [ins.insertId]);
+    res.status(201).json({ status: "ok", voucher: mapVoucherRow(created), message: `Đã tạo mã Voucher ${cleanCode} thành công!` });
+  } catch (err) {
+    sendServerError(res, "POST /api/admin/vouchers", err);
+  }
+});
+
+app.put("/api/admin/vouchers/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ status: "error", message: "ID Voucher không hợp lệ." });
+
+    const rows = await db.query("SELECT * FROM vouchers WHERE id = ? LIMIT 1", [id]);
+    if (!rows || rows.length === 0) {
+      return res.status(404).json({ status: "error", message: "Không tìm thấy mã Voucher." });
+    }
+    const ex = rows[0];
+    const body = req.body || {};
+
+    const cleanCode =
+      body.code !== undefined
+        ? String(body.code).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "")
+        : ex.code;
+    if (cleanCode.length < 3) {
+      return res.status(400).json({ status: "error", message: "Mã Voucher phải có tối thiểu 3 ký tự." });
+    }
+    const dup = await db.query("SELECT id FROM vouchers WHERE code = ? AND id <> ? LIMIT 1", [cleanCode, id]);
+    if (dup && dup.length > 0) {
+      return res.status(409).json({ status: "error", message: `Mã Voucher "${cleanCode}" đã tồn tại.` });
+    }
+
+    const allowedTypes = new Set(["percent", "fixed", "freeship"]);
+    const safeType = body.discountType !== undefined && allowedTypes.has(body.discountType) ? body.discountType : ex.discount_type;
+    const numVal = body.discountValue !== undefined ? Number(body.discountValue) : Number(ex.discount_value);
+    if (!Number.isFinite(numVal) || numVal <= 0 || (safeType === "percent" && numVal > 90)) {
+      return res.status(400).json({ status: "error", message: "Giá trị giảm giá không hợp lệ." });
+    }
+    const numMax =
+      body.maxDiscount !== undefined
+        ? body.maxDiscount === "" || body.maxDiscount === null
+          ? null
+          : Number(body.maxDiscount)
+        : ex.max_discount;
+    const numMin = body.minOrderAmount !== undefined ? Math.max(0, Number(body.minOrderAmount) || 0) : Number(ex.min_order_amount);
+    const numLimit = body.usageLimit !== undefined ? Math.max(1, parseInt(body.usageLimit, 10) || 1) : Number(ex.usage_limit);
+    const startSql = body.startsAt !== undefined ? toMysqlDateTime(body.startsAt) : toMysqlDateTime(ex.starts_at);
+    const endSql = body.endsAt !== undefined ? toMysqlDateTime(body.endsAt) : toMysqlDateTime(ex.ends_at);
+    const nextActive = body.isActive !== undefined ? (body.isActive ? 1 : 0) : ex.is_active;
+    const nextTitle = body.title !== undefined ? String(body.title).trim().slice(0, 150) : ex.title;
+
+    await db.query(
+      `UPDATE vouchers
+       SET code = ?, title = ?, discount_type = ?, discount_value = ?, max_discount = ?, min_order_amount = ?, usage_limit = ?, starts_at = ?, ends_at = ?, is_active = ?, updated_at = NOW()
+       WHERE id = ?`,
+      [cleanCode, nextTitle, safeType, numVal, numMax, numMin, numLimit, startSql, endSql, nextActive, id]
+    );
+    const [updated] = await db.query("SELECT * FROM vouchers WHERE id = ? LIMIT 1", [id]);
+    res.json({ status: "ok", voucher: mapVoucherRow(updated), message: "Đã cập nhật mã Voucher!" });
+  } catch (err) {
+    sendServerError(res, "PUT /api/admin/vouchers/:id", err);
+  }
+});
+
+app.delete("/api/admin/vouchers/:id", attachOptionalAuth, requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await ensureCmsReady();
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ status: "error", message: "ID Voucher không hợp lệ." });
+    await db.query("DELETE FROM vouchers WHERE id = ?", [id]);
+    res.json({ status: "ok", deletedId: String(id), message: "Đã xóa mã Voucher!" });
+  } catch (err) {
+    sendServerError(res, "DELETE /api/admin/vouchers/:id", err);
   }
 });
 

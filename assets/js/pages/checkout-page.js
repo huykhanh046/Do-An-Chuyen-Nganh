@@ -125,12 +125,15 @@
 
   function computeEffectiveSummary(summary) {
     const items = (summary.items || []).map((item) => {
+      const baseUnit = Number(item.originalPrice || item.unitPrice || item.price) || 0;
       const fs = activeFlashSaleMap[String(item.productId)];
-      const unitPrice = fs && fs.salePrice < item.price ? fs.salePrice : item.price;
+      const fsActive = Boolean((fs && fs.salePrice < baseUnit) || item.isFlashSale);
+      const unitPrice = fs && fs.salePrice < baseUnit ? Number(fs.salePrice) : Number(item.unitPrice || item.price) || 0;
+      const origPrice = fsActive ? baseUnit : Number(item.originalPrice) || null;
       return {
         ...item,
-        isFlashSale: Boolean(fs && fs.salePrice < item.price),
-        originalUnitPrice: item.price,
+        isFlashSale: fsActive,
+        originalUnitPrice: origPrice,
         effectivePrice: unitPrice,
         effectiveLineTotal: unitPrice * item.quantity
       };
@@ -179,12 +182,14 @@
             <div class="text-muted"><small>${Storage.escapeHTML(item.size)} / ${Storage.escapeHTML(item.colorName)} × ${item.quantity}</small></div>
           </div>
           <div style="text-align: right;">
-            <div style="font-weight: 700; font-size: 0.9rem;">${Storage.formatCurrency(item.effectiveLineTotal)}</div>
-            ${
-              item.isFlashSale
-                ? `<div class="text-muted" style="font-size: 0.72rem; text-decoration: line-through;">${Storage.formatCurrency(item.originalUnitPrice * item.quantity)}</div>`
-                : ""
-            }
+            <div class="card-price-row" style="justify-content: flex-end; margin: 0;">
+              <span class="card-price ${item.isFlashSale ? "is-sale" : ""}" style="font-size: 0.92rem;">${Storage.formatCurrency(item.effectiveLineTotal)}</span>
+              ${
+                item.isFlashSale && item.originalUnitPrice
+                  ? `<span class="card-price-original" style="font-size: 0.76rem;">${Storage.formatCurrency(item.originalUnitPrice * item.quantity)}</span>`
+                  : ""
+              }
+            </div>
           </div>
         </div>
       `

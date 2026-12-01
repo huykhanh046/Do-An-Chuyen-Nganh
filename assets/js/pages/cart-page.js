@@ -53,7 +53,13 @@
                 </div>
               </div>
             </td>
-            <td>${Storage.formatCurrency(item.unitPrice)}</td>
+            <td>
+              <div class="card-price-row" style="margin: 0;">
+                <span class="card-price ${item.originalPrice && item.originalPrice > item.unitPrice ? "is-sale" : ""}" style="font-size: 0.94rem;">${Storage.formatCurrency(item.unitPrice)}</span>
+                ${item.originalPrice && item.originalPrice > item.unitPrice ? `<span class="card-price-original" style="font-size: 0.78rem;">${Storage.formatCurrency(item.originalPrice)}</span>` : ""}
+              </div>
+              ${item.isFlashSale ? '<span class="badge badge-sale" style="font-size: 0.62rem; margin-top: 3px;">FLASH SALE</span>' : ""}
+            </td>
             <td>
               <div class="qty-control">
                 <button type="button" class="qty-btn js-cart-minus" aria-label="Giảm số lượng">-</button>

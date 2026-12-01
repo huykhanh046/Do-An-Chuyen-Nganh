@@ -11,8 +11,8 @@
   const Orders = HKStore.Orders;
   const UI = HKStore.UI;
 
-  const TAB_ORDER = ["overview", "products", "orders", "users", "cms"];
-  let currentTab = ""; // 'overview' | 'products' | 'orders' | 'users' | 'cms'
+  const TAB_ORDER = ["overview", "products", "orders", "users", "cms", "promos"];
+  let currentTab = ""; // 'overview' | 'products' | 'orders' | 'users' | 'cms' | 'promos'
 
   async function initAdminPage() {
     if (HKStore.MySQL && HKStore.MySQL.ready) {
@@ -33,6 +33,7 @@
       else if (currentTab === "orders") renderOrdersTab();
       else if (currentTab === "users") renderUsersTab();
       else if (currentTab === "cms") renderCmsTab();
+      else if (currentTab === "promos") renderPromosTab();
     });
 
     const mysqlDbBtn = document.getElementById("btn-mysql-db-config");
@@ -90,6 +91,7 @@
       if (tabKey === "orders") titleEl.textContent = "QUẢN LÝ ĐƠN HÀNG";
       if (tabKey === "users") titleEl.textContent = "DỮ LIỆU NGƯỜI DÙNG & TIẾP CẬN";
       if (tabKey === "cms") titleEl.textContent = "CMS QUẢN LÝ BANNER & LOOKBOOK";
+      if (tabKey === "promos") titleEl.textContent = "QUẢN LÝ FLASH SALE & MÃ VOUCHER";
     }
 
     const renderTabData = () => {
@@ -98,6 +100,7 @@
       if (tabKey === "orders") renderOrdersTab();
       if (tabKey === "users") renderUsersTab();
       if (tabKey === "cms") renderCmsTab();
+      if (tabKey === "promos") renderPromosTab();
     };
 
     const allPanes = document.querySelectorAll(".js-admin-tab-content");
@@ -2176,6 +2179,462 @@ window.HK_SEED_DATA = {
     if (bImageInput) {
       bImageInput.addEventListener("input", () => updateBannerPreview(bImageInput.value.trim()));
     }
+  }
+
+  // ===========================================================================
+  // 7. TAB QUẢN LÝ FLASH SALE THEO ĐỢT SỰ KIỆN & MÃ GIẢM GIÁ (VOUCHER)
+  // ===========================================================================
+  let promosEventsBound = false;
+  let adminFlashSalesCache = [];
+  let adminVouchersCache = [];
+
+  function toDatetimeLocalValue(isoStr, fallbackOffsetHours = 0) {
+    const d = isoStr ? new Date(isoStr) : new Date(Date.now() + fallbackOffsetHours * 3600 * 1000);
+    if (isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  async function renderPromosTab() {
+    if (!promosEventsBound) {
+      promosEventsBound = true;
+      const addFsBtn = document.getElementById("btn-admin-add-flash-sale");
+      if (addFsBtn) addFsBtn.addEventListener("click", () => openFlashSaleModal(null));
+      const addVchBtn = document.getElementById("btn-admin-add-voucher");
+      if (addVchBtn) addVchBtn.addEventListener("click", () => openVoucherModal(null));
+    }
+
+    if (!HKStore.MySQL) return;
+
+    const [fsRes, vchRes] = await Promise.all([
+      HKStore.MySQL.adminFetchFlashSales(),
+      HKStore.MySQL.adminFetchVouchers()
+    ]);
+
+    if (fsRes && fsRes.ok && fsRes.data && Array.isArray(fsRes.data.flashSales)) {
+      adminFlashSalesCache = fsRes.data.flashSales;
+    }
+    if (vchRes && vchRes.ok && vchRes.data && Array.isArray(vchRes.data.vouchers)) {
+      adminVouchersCache = vchRes.data.vouchers;
+    }
+
+    renderFlashSalesTable();
+    renderVouchersTable();
+  }
+
+  function renderFlashSalesTable() {
+    const tbody = document.getElementById("tbody-admin-flash-sales");
+    if (!tbody) return;
+
+    if (!adminFlashSalesCache.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted" style="padding:20px;">Chưa có sản phẩm nào trong sự kiện Flash Sale.</td></tr>`;
+      return;
+    }
+
+    const now = Date.now();
+    tbody.innerHTML = adminFlashSalesCache
+      .map((fs) => {
+        const startTs = fs.startsAt ? new Date(fs.startsAt).getTime() : 0;
+        const endTs = fs.endsAt ? new Date(fs.endsAt).getTime() : 0;
+        const isExpired = endTs && now > endTs;
+        const isUpcoming = startTs && now < startTs;
+        const statusLabel = !fs.isActive
+          ? "Đang tắt"
+          : isExpired
+          ? "Đã kết thúc"
+          : isUpcoming
+          ? "Sắp diễn ra"
+          : "Đang chạy";
+        const statusStyle =
+          fs.isActive && !isExpired && !isUpcoming
+            ? "background:#dcfce7; color:#166534; border:1px solid #86efac;"
+            : "background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1;";
+
+        return `
+          <tr>
+            <td>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <img src="${Storage.escapeHTML(fs.image || "assets/images/error-404.svg")}" alt="" style="width:40px; height:52px; object-fit:cover; border-radius:4px; border:1px solid #e5e7eb;" onerror="this.onerror=null;this.src='assets/images/error-404.svg'" />
+                <div>
+                  <strong>${Storage.escapeHTML(fs.productName || `SP #${fs.productId}`)}</strong>
+                  <div><small class="text-muted">ID SP: ${Storage.escapeHTML(fs.productId)}</small></div>
+                </div>
+              </div>
+            </td>
+            <td><strong>${Storage.escapeHTML(fs.title)}</strong></td>
+            <td>
+              <div class="card-price-row" style="margin:0;">
+                <span class="card-price is-sale">${Storage.formatCurrency(fs.salePrice)}</span>
+                <span class="card-price-original">${Storage.formatCurrency(fs.originalPrice)}</span>
+              </div>
+            </td>
+            <td>
+              <strong>${fs.flashSoldCount}/${fs.flashStockLimit}</strong> suất
+              <div><small class="text-muted">Còn ${fs.remaining} suất</small></div>
+            </td>
+            <td>
+              <div style="font-size:0.78rem;">Từ: ${fs.startsAt ? Storage.formatDate(fs.startsAt) : "—"}</div>
+              <div style="font-size:0.78rem;">Đến: ${fs.endsAt ? Storage.formatDate(fs.endsAt) : "—"}</div>
+            </td>
+            <td>
+              <button type="button" class="btn btn-sm js-toggle-flash-sale" data-id="${Storage.escapeHTML(fs.id)}" style="padding:4px 10px; font-size:0.74rem; ${statusStyle}">
+                ${statusLabel}
+              </button>
+            </td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm js-edit-flash-sale" data-id="${Storage.escapeHTML(fs.id)}">Sửa</button>
+                <button type="button" class="btn btn-danger btn-sm js-del-flash-sale" data-id="${Storage.escapeHTML(fs.id)}">Xóa</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    tbody.querySelectorAll(".js-toggle-flash-sale").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-id");
+        const target = adminFlashSalesCache.find((x) => String(x.id) === String(id));
+        if (!target) return;
+        const res = await HKStore.MySQL.adminSaveFlashSale({ ...target, isActive: !target.isActive });
+        if (res && res.ok) {
+          UI.showToast("Đã cập nhật trạng thái Flash Sale!", "success");
+          await HKStore.MySQL.fetchActiveFlashSales();
+          renderPromosTab();
+        } else {
+          UI.showToast((res && res.data && res.data.message) || "Không thể cập nhật Flash Sale.", "error");
+        }
+      });
+    });
+
+    tbody.querySelectorAll(".js-edit-flash-sale").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-id");
+        const target = adminFlashSalesCache.find((x) => String(x.id) === String(id));
+        if (target) openFlashSaleModal(target);
+      });
+    });
+
+    tbody.querySelectorAll(".js-del-flash-sale").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-id");
+        UI.showConfirm("Bạn có chắc chắn muốn xóa sản phẩm này khỏi Flash Sale?", async () => {
+          const res = await HKStore.MySQL.adminDeleteFlashSale(id);
+          if (res && res.ok) {
+            UI.showToast("Đã xóa chương trình Flash Sale!", "success");
+            await HKStore.MySQL.fetchActiveFlashSales();
+            renderPromosTab();
+          } else {
+            UI.showToast((res && res.data && res.data.message) || "Không thể xóa Flash Sale.", "error");
+          }
+        });
+      });
+    });
+  }
+
+  function openFlashSaleModal(fsItem) {
+    const isEdit = Boolean(fsItem);
+    const activeProds = Products.getAll(false);
+    const fs = fsItem || {
+      productId: activeProds[0] ? activeProds[0].id : "",
+      title: "FLASH SALE KHUNG GIỜ VÀNG",
+      salePrice: "",
+      flashStockLimit: 20,
+      flashSoldCount: 0,
+      startsAt: null,
+      endsAt: null,
+      isActive: true
+    };
+
+    const modalHtml = `
+      <form id="admin-flash-sale-form" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Chọn sản phẩm áp dụng Flash Sale <span class="required">*</span></label>
+          <select id="fs-product-id" class="form-control">
+            ${activeProds
+              .map(
+                (p) =>
+                  `<option value="${Storage.escapeHTML(p.id)}" data-price="${p.price}" ${String(fs.productId) === String(p.id) ? "selected" : ""}>${Storage.escapeHTML(p.name)} (Giá gốc: ${Storage.formatCurrency(p.price)})</option>`
+              )
+              .join("")}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tên đợt sự kiện Flash Sale</label>
+          <input type="text" id="fs-title" class="form-control" value="${Storage.escapeHTML(fs.title || "FLASH SALE KHUNG GIỜ VÀNG")}" placeholder="VD: FLASH SALE 12.12 SIÊU HỜI" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Giá Flash Sale (VND) <span class="required">*</span></label>
+            <input type="number" id="fs-sale-price" class="form-control" min="1000" step="1000" value="${fs.salePrice || ""}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Giới hạn số suất Flash Sale <span class="required">*</span></label>
+            <input type="number" id="fs-stock-limit" class="form-control" min="1" step="1" value="${fs.flashStockLimit || 20}" required />
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Bắt đầu lúc <span class="required">*</span></label>
+            <input type="datetime-local" id="fs-starts-at" class="form-control" value="${toDatetimeLocalValue(fs.startsAt, 0)}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kết thúc lúc <span class="required">*</span></label>
+            <input type="datetime-local" id="fs-ends-at" class="form-control" value="${toDatetimeLocalValue(fs.endsAt, 48)}" required />
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; font-weight:600; cursor:pointer;">
+          <input type="checkbox" id="fs-is-active" ${fs.isActive !== false ? "checked" : ""} />
+          Kích hoạt chạy chương trình Flash Sale này
+        </label>
+      </form>
+    `;
+
+    const modal = UI.showModal({
+      title: isEdit ? "Chỉnh sửa sự kiện Flash Sale" : "Thêm sản phẩm vào Flash Sale",
+      content: modalHtml,
+      confirmText: isEdit ? "Lưu thay đổi" : "Tạo Flash Sale",
+      onConfirm: async () => {
+        const productId = document.getElementById("fs-product-id").value;
+        const title = document.getElementById("fs-title").value.trim() || "FLASH SALE SỰ KIỆN";
+        const salePrice = Number(document.getElementById("fs-sale-price").value);
+        const flashStockLimit = parseInt(document.getElementById("fs-stock-limit").value, 10);
+        const startsAtVal = document.getElementById("fs-starts-at").value;
+        const endsAtVal = document.getElementById("fs-ends-at").value;
+        const isActive = document.getElementById("fs-is-active").checked;
+
+        if (!productId || !salePrice || !flashStockLimit || !endsAtVal) {
+          UI.showToast("Vui lòng nhập đầy đủ sản phẩm, giá sale, số suất và thời gian kết thúc.", "error");
+          return false;
+        }
+
+        const payload = {
+          ...(isEdit ? { id: fs.id } : {}),
+          productId,
+          title,
+          salePrice,
+          flashStockLimit,
+          startsAt: startsAtVal ? new Date(startsAtVal).toISOString() : new Date().toISOString(),
+          endsAt: new Date(endsAtVal).toISOString(),
+          isActive
+        };
+
+        const res = await HKStore.MySQL.adminSaveFlashSale(payload);
+        if (res && !res.networkError && res.ok) {
+          UI.showToast(res.data.message || "Đã lưu Flash Sale!", "success");
+          await HKStore.MySQL.fetchActiveFlashSales();
+          modal.close();
+          renderPromosTab();
+        } else {
+          UI.showToast((res && res.data && res.data.message) || "Không thể lưu Flash Sale.", "error");
+          return false;
+        }
+      }
+    });
+  }
+
+  function renderVouchersTable() {
+    const tbody = document.getElementById("tbody-admin-vouchers");
+    if (!tbody) return;
+
+    if (!adminVouchersCache.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted" style="padding:20px;">Chưa có mã Voucher nào.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = adminVouchersCache
+      .map((v) => {
+        const discountDesc =
+          v.discountType === "percent"
+            ? `Giảm ${v.discountValue}%${v.maxDiscount ? ` (tối đa ${Storage.formatCurrency(v.maxDiscount)})` : ""}`
+            : v.discountType === "freeship"
+            ? `Freeship (${Storage.formatCurrency(v.discountValue)})`
+            : `Giảm ${Storage.formatCurrency(v.discountValue)}`;
+
+        return `
+          <tr>
+            <td><code style="font-weight:800; font-size:0.86rem; background:#f3f4f6; padding:3px 7px; border-radius:4px;">${Storage.escapeHTML(v.code)}</code></td>
+            <td>${Storage.escapeHTML(v.title)}</td>
+            <td><strong>${discountDesc}</strong></td>
+            <td class="tabular-nums">${Storage.formatCurrency(v.minOrderAmount)}</td>
+            <td><strong>${v.usedCount}/${v.usageLimit}</strong></td>
+            <td>
+              <div style="font-size:0.76rem;">Từ: ${v.startsAt ? Storage.formatDate(v.startsAt) : "Luôn mở"}</div>
+              <div style="font-size:0.76rem;">Đến: ${v.endsAt ? Storage.formatDate(v.endsAt) : "Không giới hạn"}</div>
+            </td>
+            <td>
+              <button type="button" class="btn btn-sm js-toggle-voucher" data-id="${Storage.escapeHTML(v.id)}" style="padding:4px 10px; font-size:0.74rem; background:${v.isActive ? "#dcfce7" : "#f1f5f9"}; color:${v.isActive ? "#166534" : "#64748b"}; border:1px solid ${v.isActive ? "#86efac" : "#cbd5e1"};">
+                ${v.isActive ? "Đang bật" : "Đang tắt"}
+              </button>
+            </td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm js-edit-voucher" data-id="${Storage.escapeHTML(v.id)}">Sửa</button>
+                <button type="button" class="btn btn-danger btn-sm js-del-voucher" data-id="${Storage.escapeHTML(v.id)}">Xóa</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    tbody.querySelectorAll(".js-toggle-voucher").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-id");
+        const target = adminVouchersCache.find((x) => String(x.id) === String(id));
+        if (!target) return;
+        const res = await HKStore.MySQL.adminSaveVoucher({ ...target, isActive: !target.isActive });
+        if (res && res.ok) {
+          UI.showToast("Đã cập nhật trạng thái Voucher!", "success");
+          renderPromosTab();
+        } else {
+          UI.showToast((res && res.data && res.data.message) || "Không thể cập nhật Voucher.", "error");
+        }
+      });
+    });
+
+    tbody.querySelectorAll(".js-edit-voucher").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-id");
+        const target = adminVouchersCache.find((x) => String(x.id) === String(id));
+        if (target) openVoucherModal(target);
+      });
+    });
+
+    tbody.querySelectorAll(".js-del-voucher").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-id");
+        UI.showConfirm("Bạn có chắc chắn muốn xóa mã Voucher này?", async () => {
+          const res = await HKStore.MySQL.adminDeleteVoucher(id);
+          if (res && res.ok) {
+            UI.showToast("Đã xóa mã Voucher!", "success");
+            renderPromosTab();
+          } else {
+            UI.showToast((res && res.data && res.data.message) || "Không thể xóa Voucher.", "error");
+          }
+        });
+      });
+    });
+  }
+
+  function openVoucherModal(vItem) {
+    const isEdit = Boolean(vItem);
+    const v = vItem || {
+      code: "",
+      title: "",
+      discountType: "percent",
+      discountValue: 10,
+      maxDiscount: 100000,
+      minOrderAmount: 300000,
+      usageLimit: 100,
+      startsAt: null,
+      endsAt: null,
+      isActive: true
+    };
+
+    const modalHtml = `
+      <form id="admin-voucher-form" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Mã Voucher <span class="required">*</span></label>
+            <input type="text" id="vch-code" class="form-control" style="text-transform:uppercase; font-family:monospace; font-weight:700;" value="${Storage.escapeHTML(v.code)}" placeholder="VD: SALE2026" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Loại giảm giá <span class="required">*</span></label>
+            <select id="vch-type" class="form-control">
+              <option value="percent" ${v.discountType === "percent" ? "selected" : ""}>Giảm theo phần trăm (%)</option>
+              <option value="fixed" ${v.discountType === "fixed" ? "selected" : ""}>Giảm số tiền cố định (VND)</option>
+              <option value="freeship" ${v.discountType === "freeship" ? "selected" : ""}>Miễn phí vận chuyển (VND)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mô tả ngắn hiển thị cho khách</label>
+          <input type="text" id="vch-title" class="form-control" value="${Storage.escapeHTML(v.title)}" placeholder="VD: Giảm 15% tối đa 100K cho đơn từ 400K" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Giá trị giảm <span class="required">*</span></label>
+            <input type="number" id="vch-value" class="form-control" min="1" value="${v.discountValue || ""}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Giảm tối đa (VND)</label>
+            <input type="number" id="vch-max" class="form-control" min="0" step="1000" value="${v.maxDiscount !== null && v.maxDiscount !== undefined ? v.maxDiscount : ""}" placeholder="Bỏ trống nếu không giới hạn" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Đơn tối thiểu (VND)</label>
+            <input type="number" id="vch-min" class="form-control" min="0" step="1000" value="${v.minOrderAmount || 0}" />
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Giới hạn lượt dùng</label>
+            <input type="number" id="vch-limit" class="form-control" min="1" value="${v.usageLimit || 100}" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bắt đầu</label>
+            <input type="datetime-local" id="vch-starts" class="form-control" value="${toDatetimeLocalValue(v.startsAt, 0)}" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kết thúc</label>
+            <input type="datetime-local" id="vch-ends" class="form-control" value="${toDatetimeLocalValue(v.endsAt, 24 * 30)}" />
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; font-weight:600; cursor:pointer;">
+          <input type="checkbox" id="vch-active" ${v.isActive !== false ? "checked" : ""} />
+          Kích hoạt mã Voucher ngay
+        </label>
+      </form>
+    `;
+
+    const modal = UI.showModal({
+      title: isEdit ? `Chỉnh sửa Voucher: ${v.code}` : "Tạo mã Voucher mới",
+      content: modalHtml,
+      confirmText: isEdit ? "Lưu thay đổi" : "Tạo mã Voucher",
+      onConfirm: async () => {
+        const code = document.getElementById("vch-code").value.trim().toUpperCase();
+        const discountType = document.getElementById("vch-type").value;
+        const title = document.getElementById("vch-title").value.trim();
+        const discountValue = Number(document.getElementById("vch-value").value);
+        const maxVal = document.getElementById("vch-max").value.trim();
+        const maxDiscount = maxVal !== "" ? Number(maxVal) : null;
+        const minOrderAmount = Number(document.getElementById("vch-min").value) || 0;
+        const usageLimit = parseInt(document.getElementById("vch-limit").value, 10) || 100;
+        const startsVal = document.getElementById("vch-starts").value;
+        const endsVal = document.getElementById("vch-ends").value;
+        const isActive = document.getElementById("vch-active").checked;
+
+        if (!code || code.length < 3 || !discountValue) {
+          UI.showToast("Vui lòng nhập mã Voucher (>= 3 ký tự) và giá trị giảm hợp lệ.", "error");
+          return false;
+        }
+
+        const payload = {
+          ...(isEdit ? { id: v.id } : {}),
+          code,
+          title,
+          discountType,
+          discountValue,
+          maxDiscount,
+          minOrderAmount,
+          usageLimit,
+          startsAt: startsVal ? new Date(startsVal).toISOString() : null,
+          endsAt: endsVal ? new Date(endsVal).toISOString() : null,
+          isActive
+        };
+
+        const res = await HKStore.MySQL.adminSaveVoucher(payload);
+        if (res && !res.networkError && res.ok) {
+          UI.showToast(res.data.message || "Đã lưu mã Voucher!", "success");
+          modal.close();
+          renderPromosTab();
+        } else {
+          UI.showToast((res && res.data && res.data.message) || "Không thể lưu mã Voucher.", "error");
+          return false;
+        }
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", initAdminPage);

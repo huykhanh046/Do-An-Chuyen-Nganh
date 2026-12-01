@@ -191,18 +191,62 @@
     const careEl = document.getElementById("detail-care");
     const ratingEl = document.getElementById("detail-rating");
 
-    if (titleEl) titleEl.textContent = p.name;
-    if (priceEl) {
-      priceEl.setAttribute("data-counter", p.price);
-      UI.animateNumberCounter(priceEl, p.price, 850);
-    }
-    if (originalPriceEl) {
-      if (p.originalPrice && p.originalPrice > p.price) {
-        originalPriceEl.textContent = Storage.formatCurrency(p.originalPrice);
-        originalPriceEl.style.display = "inline";
-      } else {
-        originalPriceEl.style.display = "none";
+    function applyProductPriceUI(productObj) {
+      const activeFs =
+        HKStore.MySQL && typeof HKStore.MySQL.getActiveFlashSaleForProduct === "function"
+          ? HKStore.MySQL.getActiveFlashSaleForProduct(productObj.id)
+          : null;
+      const isFlashSale = Boolean(activeFs && activeFs.salePrice < productObj.price);
+      const displayPrice = isFlashSale ? Number(activeFs.salePrice) : Number(productObj.price);
+      const displayOriginal = isFlashSale
+        ? Number(productObj.price)
+        : productObj.originalPrice && productObj.originalPrice > productObj.price
+        ? Number(productObj.originalPrice)
+        : null;
+      const hasDiscount = Boolean(displayOriginal && displayOriginal > displayPrice);
+
+      if (priceEl) {
+        priceEl.classList.toggle("is-sale", hasDiscount);
+        priceEl.setAttribute("data-counter", displayPrice);
+        UI.animateNumberCounter(priceEl, displayPrice, 650);
       }
+      if (originalPriceEl) {
+        if (hasDiscount) {
+          originalPriceEl.textContent = Storage.formatCurrency(displayOriginal);
+          originalPriceEl.style.display = "inline";
+        } else {
+          originalPriceEl.style.display = "none";
+        }
+      }
+
+      const priceBox = priceEl ? priceEl.closest(".detail-price-box") : null;
+      if (priceBox) {
+        let fsBadge = priceBox.querySelector(".js-detail-flash-pill");
+        if (isFlashSale) {
+          const discPct = Math.round(((displayOriginal - displayPrice) / displayOriginal) * 100);
+          if (!fsBadge) {
+            fsBadge = document.createElement("span");
+            fsBadge.className = "detail-flash-pill js-detail-flash-pill";
+            priceBox.appendChild(fsBadge);
+          }
+          fsBadge.textContent = `FLASH SALE -${discPct}% · Còn ${activeFs.remaining}/${activeFs.flashStockLimit} suất`;
+        } else if (fsBadge) {
+          fsBadge.remove();
+        }
+      }
+
+      return { displayPrice, displayOriginal };
+    }
+
+    if (titleEl) titleEl.textContent = p.name;
+    const initialPricing = applyProductPriceUI(p);
+    // Luôn đồng bộ nền Flash Sale mới nhất từ MySQL để giá chi tiết luôn khớp 100% với trang Flash Sale
+    if (HKStore.MySQL && typeof HKStore.MySQL.fetchActiveFlashSales === "function") {
+      HKStore.MySQL.fetchActiveFlashSales().then(() => {
+        if (currentProduct && String(currentProduct.id) === String(p.id)) {
+          applyProductPriceUI(currentProduct);
+        }
+      });
     }
     if (descEl) descEl.textContent = p.description;
     if (materialEl) materialEl.textContent = p.material || "100% Cotton cao cấp";
@@ -239,7 +283,12 @@
         });
       }
       if (HKStore.Features.mountProductStickyBar) {
-        stickyBarRef = HKStore.Features.mountProductStickyBar(p, () => ({
+        const effectiveProd = {
+          ...p,
+          price: initialPricing.displayPrice,
+          originalPrice: initialPricing.displayOriginal || p.originalPrice
+        };
+        stickyBarRef = HKStore.Features.mountProductStickyBar(effectiveProd, () => ({
           size: selectedSize,
           color: selectedColor
         }));

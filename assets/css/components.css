@@ -716,12 +716,14 @@
 }
 
 .card-price.is-sale {
-  color: var(--color-accent);
+  color: #C62828;
+  font-weight: 700;
 }
 
 .card-price-original {
-  font-size: 0.82rem;
-  color: var(--color-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #888888;
   text-decoration: line-through;
   font-variant-numeric: tabular-nums;
 }

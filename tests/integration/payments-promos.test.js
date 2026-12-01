@@ -292,6 +292,57 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
         }
         return { affectedRows: tx ? 1 : 0 };
       }
+      if (/SELECT id, name, base_price FROM products WHERE id = \? LIMIT 1/i.test(s)) {
+        return st.products.filter((p) => Number(p.id) === Number(params[0]));
+      }
+      if (/INSERT INTO flash_sales/i.test(s)) {
+        const id = st.flashSales.length + 10;
+        const row = {
+          id,
+          product_id: params[0],
+          title: params[1],
+          sale_price: params[2],
+          flash_stock_limit: params[3],
+          flash_sold_count: 0,
+          starts_at: params[4],
+          ends_at: params[5],
+          is_active: params[6]
+        };
+        st.flashSales.push(row);
+        return { insertId: id };
+      }
+      if (/SELECT fs\.\*, p\.name AS product_name.*FROM flash_sales fs LEFT JOIN products p.*WHERE fs\.id = \? LIMIT 1/i.test(s)) {
+        return st.flashSales
+          .filter((f) => Number(f.id) === Number(params[0]))
+          .map((f) => {
+            const p = st.products.find((x) => Number(x.id) === Number(f.product_id)) || {};
+            return { ...f, product_name: p.name, base_price: p.base_price, thumbnail_url: p.thumbnail_url, images_json: p.images_json };
+          });
+      }
+      if (/SELECT id FROM vouchers WHERE code = \? LIMIT 1/i.test(s)) {
+        return st.vouchers.filter((v) => v.code.toUpperCase() === String(params[0]).toUpperCase());
+      }
+      if (/INSERT INTO vouchers/i.test(s)) {
+        const id = st.vouchers.length + 10;
+        st.vouchers.push({
+          id,
+          code: params[0],
+          title: params[1],
+          discount_type: params[2],
+          discount_value: params[3],
+          max_discount: params[4],
+          min_order_amount: params[5],
+          usage_limit: params[6],
+          used_count: 0,
+          starts_at: params[7],
+          ends_at: params[8],
+          is_active: params[9]
+        });
+        return { insertId: id };
+      }
+      if (/SELECT \* FROM vouchers WHERE id = \? LIMIT 1/i.test(s)) {
+        return st.vouchers.filter((v) => Number(v.id) === Number(params[0]));
+      }
       if (/UPDATE orders SET payment_status = 'refunded'/i.test(s)) {
         const o = st.orders.find((x) => Number(x.id) === Number(params[0]));
         if (o) o.payment_status = "refunded";
@@ -516,5 +567,63 @@ describe("VNPay/MoMo Signed Gateway, IPN Idempotency, Refund, Order Idempotency,
     expect(okOrd.body.order.total).toBe(538200);
     expect(state.vouchers[0].used_count).toBe(1);
     expect(state.flashSales[0].flash_sold_count).toBe(2);
+  });
+
+  test("Admin CRUD APIs for Flash Sale & custom Voucher enforce RBAC and business validation", async () => {
+    // Customer blocked (403)
+    const custFs = await request(app)
+      .post("/api/admin/flash-sales")
+      .set("Authorization", `Bearer ${customerToken}`)
+      .send({ productId: 10, salePrice: 250000, flashStockLimit: 5, endsAt: new Date(Date.now() + 3600000).toISOString() });
+    expect(custFs.status).toBe(403);
+
+    const custVch = await request(app)
+      .post("/api/admin/vouchers")
+      .set("Authorization", `Bearer ${customerToken}`)
+      .send({ code: "VIP20", discountType: "percent", discountValue: 20 });
+    expect(custVch.status).toBe(403);
+
+    // Admin Flash Sale: reject salePrice >= basePrice (400), accept valid (201)
+    const badPriceFs = await request(app)
+      .post("/api/admin/flash-sales")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ productId: 10, salePrice: 450000, flashStockLimit: 5, endsAt: new Date(Date.now() + 3600000).toISOString() });
+    expect(badPriceFs.status).toBe(400);
+
+    const okFs = await request(app)
+      .post("/api/admin/flash-sales")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        productId: 10,
+        title: "FLASH SALE 12.12",
+        salePrice: 250000,
+        flashStockLimit: 15,
+        startsAt: new Date().toISOString(),
+        endsAt: new Date(Date.now() + 86400000).toISOString()
+      });
+    expect(okFs.status).toBe(201);
+    expect(okFs.body.flashSale.salePrice).toBe(250000);
+
+    // Admin custom Voucher: reject duplicate code (409), accept new custom code (201)
+    const dupVch = await request(app)
+      .post("/api/admin/vouchers")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ code: "HK10", discountType: "percent", discountValue: 15 });
+    expect(dupVch.status).toBe(409);
+
+    const okVch = await request(app)
+      .post("/api/admin/vouchers")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        code: "TET2026",
+        title: "Ưu đãi Tết giảm 15%",
+        discountType: "percent",
+        discountValue: 15,
+        maxDiscount: 120000,
+        minOrderAmount: 350000,
+        usageLimit: 50
+      });
+    expect(okVch.status).toBe(201);
+    expect(okVch.body.voucher.code).toBe("TET2026");
   });
 });

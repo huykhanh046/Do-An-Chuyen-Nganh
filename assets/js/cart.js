@@ -215,7 +215,12 @@ window.HKStore = window.HKStore || {};
           hasStockIssues = true;
         }
 
-        const unitPrice = Number(product.price) || 0;
+        const activeFs =
+          HK.MySQL && typeof HK.MySQL.getActiveFlashSaleForProduct === "function"
+            ? HK.MySQL.getActiveFlashSaleForProduct(product.id)
+            : null;
+        const isFlashSale = Boolean(activeFs && activeFs.salePrice < product.price);
+        const unitPrice = isFlashSale ? Number(activeFs.salePrice) : Number(product.price) || 0;
         const lineTotal = unitPrice * item.quantity;
 
         subtotal += lineTotal;
@@ -231,8 +236,10 @@ window.HKStore = window.HKStore || {};
           size: variant.size,
           colorName: variant.colorName,
           colorCode: variant.colorCode,
+          price: unitPrice,
           unitPrice: unitPrice,
-          originalPrice: product.originalPrice,
+          originalPrice: isFlashSale ? Number(product.price) : product.originalPrice,
+          isFlashSale: isFlashSale,
           quantity: item.quantity,
           stock: currentStock,
           lineTotal: lineTotal,

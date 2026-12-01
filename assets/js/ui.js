@@ -781,9 +781,20 @@ window.HKStore = window.HKStore || {};
       const totalStock = variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
       const isOutOfStock = variants.length > 0 && totalStock <= 0;
 
-      const hasOriginalPrice = product.originalPrice && product.originalPrice > product.price;
+      const activeFs =
+        HK.MySQL && typeof HK.MySQL.getActiveFlashSaleForProduct === "function"
+          ? HK.MySQL.getActiveFlashSaleForProduct(product.id)
+          : null;
+      const isFlashSale = Boolean(activeFs && activeFs.salePrice < product.price);
+      const displayPrice = isFlashSale ? Number(activeFs.salePrice) : Number(product.price);
+      const displayOriginalPrice = isFlashSale
+        ? Number(product.price)
+        : product.originalPrice && product.originalPrice > product.price
+        ? Number(product.originalPrice)
+        : null;
+      const hasOriginalPrice = Boolean(displayOriginalPrice && displayOriginalPrice > displayPrice);
       const discountPct = hasOriginalPrice
-        ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+        ? Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)
         : 0;
 
       // Nhãn trạng thái góc trên trái
@@ -791,7 +802,9 @@ window.HKStore = window.HKStore || {};
       if (isOutOfStock) {
         badges.push(`<span class="badge badge-out card-badge">Hết hàng</span>`);
       } else {
-        if (product.badge) {
+        if (isFlashSale) {
+          badges.push(`<span class="badge badge-sale card-badge">FLASH SALE</span>`);
+        } else if (product.badge) {
           let bClass = "badge-new";
           if (product.badge === "Bán chạy") bClass = "badge-hot";
           if (product.badge === "Giảm giá") bClass = "badge-sale";
@@ -891,8 +904,8 @@ window.HKStore = window.HKStore || {};
             </h3>
             ${variantsPreviewHtml}
             <div class="card-price-row">
-              <span class="card-price ${hasOriginalPrice ? "is-sale" : ""}" data-counter="${product.price}">${Storage.formatCurrency(product.price)}</span>
-              ${hasOriginalPrice ? `<span class="card-price-original">${Storage.formatCurrency(product.originalPrice)}</span>` : ""}
+              <span class="card-price ${hasOriginalPrice ? "is-sale" : ""}" data-counter="${displayPrice}">${Storage.formatCurrency(displayPrice)}</span>
+              ${hasOriginalPrice ? `<span class="card-price-original">${Storage.formatCurrency(displayOriginalPrice)}</span>` : ""}
             </div>
           </div>
         </article>

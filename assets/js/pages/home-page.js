@@ -545,33 +545,38 @@
               : 0;
           return `
             <article class="product-card">
-              <a href="product.html?id=${encodeURIComponent(fs.productId)}" class="product-card-img-wrap">
-                <img
-                  src="${Storage.escapeHTML(fs.image || "assets/images/error-404.svg")}"
-                  alt="${Storage.escapeHTML(fs.productName)}"
-                  class="product-card-img"
-                  loading="lazy"
-                  onerror="this.onerror=null;this.src='assets/images/error-404.svg'"
-                />
-                <div class="product-card-badges">
-                  <span class="badge badge-hot">FLASH SALE${discountPct ? ` -${discountPct}%` : ""}</span>
+              <div class="card-image-wrap">
+                <a href="product.html?id=${encodeURIComponent(fs.productId)}" class="card-image-link">
+                  <img
+                    src="${Storage.escapeHTML(fs.image || "assets/images/error-404.svg")}"
+                    alt="${Storage.escapeHTML(fs.productName)}"
+                    class="card-image"
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='assets/images/error-404.svg'"
+                  />
+                </a>
+                <div class="card-badges-stack">
+                  <span class="badge badge-sale card-badge">FLASH SALE${discountPct ? ` -${discountPct}%` : ""}</span>
                 </div>
-              </a>
-              <div class="product-card-body">
-                <h3 class="product-card-title">
+              </div>
+              <div class="card-body">
+                <div class="card-meta-top">
+                  <span class="card-category">${Storage.escapeHTML(fs.title || "FLASH SALE")}</span>
+                </div>
+                <h3 class="card-title">
                   <a href="product.html?id=${encodeURIComponent(fs.productId)}">${Storage.escapeHTML(fs.productName)}</a>
                 </h3>
-                <div class="product-card-price">
-                  <span class="price-current" style="color: #b91c1c;">${Storage.formatCurrency(fs.salePrice)}</span>
-                  <span class="price-original">${Storage.formatCurrency(fs.originalPrice)}</span>
+                <div class="card-price-row">
+                  <span class="card-price is-sale">${Storage.formatCurrency(fs.salePrice)}</span>
+                  <span class="card-price-original">${Storage.formatCurrency(fs.originalPrice)}</span>
                 </div>
                 <div style="margin-top: 8px;">
                   <div style="height: 6px; background: #eee; border-radius: 999px; overflow: hidden;">
-                    <div style="height: 100%; width: ${pct}%; background: #111;"></div>
+                    <div style="height: 100%; width: ${pct}%; background: #C62828;"></div>
                   </div>
                   <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--color-muted); margin-top: 4px;">
                     <span>Đã bán ${fs.flashSoldCount}/${fs.flashStockLimit} suất</span>
-                    <strong style="color: ${fs.remaining > 0 ? "#111" : "#b91c1c"};">${fs.remaining > 0 ? `Còn ${fs.remaining}` : "Hết suất"}</strong>
+                    <strong style="color: ${fs.remaining > 0 ? "#111" : "#C62828"};">${fs.remaining > 0 ? `Còn ${fs.remaining}` : "Hết suất"}</strong>
                   </div>
                 </div>
               </div>

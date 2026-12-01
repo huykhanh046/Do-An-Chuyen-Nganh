@@ -202,6 +202,13 @@ window.HKStore = window.HKStore || {};
               dataChanged = true;
             }
           }
+          if (Array.isArray(payload.flashSales)) {
+            const prevFs = localStorage.getItem("hkstore_v1_flash_sales") || "";
+            Storage.setRaw("hkstore_v1_flash_sales", payload.flashSales);
+            if ((localStorage.getItem("hkstore_v1_flash_sales") || "") !== prevFs) {
+              dataChanged = true;
+            }
+          }
 
           if (payload.tokenInvalid) {
             setToken(null);
@@ -448,7 +455,59 @@ window.HKStore = window.HKStore || {};
     },
 
     fetchActiveFlashSales: async function () {
-      return await apiFetch("/flash-sales/active", { method: "GET" });
+      const res = await apiFetch("/flash-sales/active", { method: "GET" });
+      if (res && res.ok && res.data && Array.isArray(res.data.flashSales)) {
+        Storage.setRaw("hkstore_v1_flash_sales", res.data.flashSales);
+      }
+      return res;
+    },
+
+    getActiveFlashSaleForProduct: function (productId) {
+      if (!productId) return null;
+      const list = Storage.get("hkstore_v1_flash_sales", []);
+      if (!Array.isArray(list) || list.length === 0) return null;
+      const now = Date.now();
+      return (
+        list.find((fs) => {
+          if (!fs || String(fs.productId) !== String(productId)) return false;
+          if (fs.isActive === false) return false;
+          if (Number(fs.remaining) <= 0) return false;
+          const st = fs.startsAt ? new Date(fs.startsAt).getTime() : 0;
+          const en = fs.endsAt ? new Date(fs.endsAt).getTime() : Infinity;
+          return (!st || now >= st) && (!en || now <= en);
+        }) || null
+      );
+    },
+
+    // --- ADMIN CRUD: FLASH SALE & VOUCHER ---
+    adminFetchFlashSales: async function () {
+      return await apiFetch("/admin/flash-sales", { method: "GET" });
+    },
+
+    adminSaveFlashSale: async function (data) {
+      const isEdit = Boolean(data && data.id && /^\d+$/.test(String(data.id)));
+      const endpoint = isEdit ? `/admin/flash-sales/${encodeURIComponent(data.id)}` : "/admin/flash-sales";
+      const method = isEdit ? "PUT" : "POST";
+      return await apiFetch(endpoint, { method, body: JSON.stringify(data) });
+    },
+
+    adminDeleteFlashSale: async function (id) {
+      return await apiFetch(`/admin/flash-sales/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+
+    adminFetchVouchers: async function () {
+      return await apiFetch("/admin/vouchers", { method: "GET" });
+    },
+
+    adminSaveVoucher: async function (data) {
+      const isEdit = Boolean(data && data.id && /^\d+$/.test(String(data.id)));
+      const endpoint = isEdit ? `/admin/vouchers/${encodeURIComponent(data.id)}` : "/admin/vouchers";
+      const method = isEdit ? "PUT" : "POST";
+      return await apiFetch(endpoint, { method, body: JSON.stringify(data) });
+    },
+
+    adminDeleteVoucher: async function (id) {
+      return await apiFetch(`/admin/vouchers/${encodeURIComponent(id)}`, { method: "DELETE" });
     },
 
     cancelOrder: async function (orderId, reason) {
