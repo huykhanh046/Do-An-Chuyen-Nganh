@@ -1,0 +1,77 @@
+flowchart LR
+  %% Sơ đồ Use Case tổng quát hệ thống HK Store (Commit 350b8a5)
+  Guest(["👤 Khách vãng lai<br/>(Guest)"])
+  Customer(["👤 Khách hàng<br/>(Customer)"])
+  Admin(["👤 Quản trị viên<br/>(Admin)"])
+
+  EmailSvc(["📧 Google Apps Script<br/>Mail Relay"])
+  PayGw(["💳 Cổng thanh toán<br/>VNPay / MoMo<br/>(Sandbox / Live)"])
+
+  subgraph HKStore["HỆ THỐNG THƯƠNG MẠI ĐIỆN TỬ HK STORE"]
+    direction TB
+
+    subgraph PublicUC["Phân hệ Công khai & Xác thực"]
+      UC_BROWSE(["Xem Trang chủ, Flash Sale,<br/>Tìm kiếm & Lọc sản phẩm"])
+      UC_DETAIL(["Xem chi tiết, Xem nhanh<br/>& Tư vấn Chatbot AI"])
+      UC_CART_GUEST(["Quản lý Giỏ hàng tạm"])
+      UC_REG_OTP(["UC01: Đăng ký tài khoản<br/>& Xác thực OTP Gmail"])
+      UC_LOGIN(["Đăng nhập & Quên mật khẩu OTP"])
+    end
+
+    subgraph CustomerUC["Phân hệ Khách hàng (Authenticated)"]
+      UC_PROFILE(["Quản lý Hồ sơ & Wishlist"])
+      UC_ORDER(["UC02: Đặt hàng & Gộp giỏ<br/>(Idempotency-Key)"])
+      UC_VOUCHER(["UC03: Kiểm tra & Áp dụng Voucher"])
+      UC_FS_BUY(["UC04: Mua sản phẩm Flash Sale<br/>(Khóa suất FOR UPDATE)"])
+      UC_PAY(["UC05: Thanh toán VNPay / MoMo<br/>& Xác thực IPN"])
+      UC_CANCEL(["UC06: Hủy đơn & Hoàn kho"])
+      UC_REVIEW(["Đánh giá sản phẩm đã nhận<br/>(Đơn hàng Delivered)"])
+    end
+
+    subgraph AdminUC["Phân hệ Quản trị (Admin RBAC)"]
+      UC_DASH(["Xem Thống kê & Cảnh báo kho"])
+      UC_PROD_ADM(["Quản lý Sản phẩm, Biến thể<br/>& Ảnh 5 Bộ sưu tập"])
+      UC_ORD_ADM(["Xử lý trạng thái đơn,<br/>Mã vận đơn & Thanh toán"])
+      UC_REFUND(["UC07: Hoàn tiền qua cổng<br/>thanh toán (Chống hoàn trùng)"])
+      UC_PROMO_ADM(["UC08: Quản lý Flash Sale,<br/>Voucher & Trưng bày Trang chủ"])
+      UC_USER_CMS(["Quản lý Người dùng (CSV)<br/>& Banner CMS"])
+    end
+  end
+
+  %% Quan hệ kế thừa vai trò
+  Customer -.->|kế thừa quyền xem| Guest
+
+  %% Liên kết Guest
+  Guest --> UC_BROWSE
+  Guest --> UC_DETAIL
+  Guest --> UC_CART_GUEST
+  Guest --> UC_REG_OTP
+  Guest --> UC_LOGIN
+
+  %% Liên kết Customer
+  Customer --> UC_PROFILE
+  Customer --> UC_ORDER
+  Customer --> UC_PAY
+  Customer --> UC_CANCEL
+  Customer --> UC_REVIEW
+
+  %% Quan hệ include / extend nghiệp vụ lõi
+  UC_ORDER -.->|«extend»| UC_VOUCHER
+  UC_ORDER -.->|«extend»| UC_FS_BUY
+  UC_ORDER -.->|«extend» chọn QR| UC_PAY
+
+  %% Liên kết Admin
+  Admin --> UC_DASH
+  Admin --> UC_PROD_ADM
+  Admin --> UC_ORD_ADM
+  Admin --> UC_CANCEL
+  Admin --> UC_REFUND
+  Admin --> UC_PROMO_ADM
+  Admin --> UC_USER_CMS
+
+  %% Liên kết Hệ thống bên ngoài
+  UC_REG_OTP --> EmailSvc
+  UC_LOGIN --> EmailSvc
+  UC_ORDER --> EmailSvc
+  UC_PAY --> PayGw
+  UC_REFUND -.->|Sandbox / ký mã hoàn| PayGw

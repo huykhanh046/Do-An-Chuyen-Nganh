@@ -1,0 +1,57 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#FFFFFF', 'primaryBorderColor': '#111827', 'primaryTextColor': '#111827', 'lineColor': '#374151', 'secondaryColor': '#F3F4F6', 'tertiaryColor': '#FEF3C7'}}}%%
+flowchart TD
+    START((Bắt đầu)) --> F1["Nhập Họ tên, Email, Mật khẩu (>= 8 ký tự), SĐT, Địa chỉ tại register.html"]
+    F1 --> F2["Gửi POST /api/auth/register/request-otp"]
+
+    subgraph BE_OTP["Backend (server/index.js) — Bước 1: Phát hành OTP"]
+        direction TB
+        B1{"Đạt giới hạn Rate Limit?<br/>(5 lần / 15 phút / IP+Email)"}
+        B2["Trả HTTP 429 Too Many Requests"]
+        B3{"Email hợp lệ &<br/>chưa tồn tại trong bảng users?"}
+        B4["Trả HTTP 400 / 409 Conflict"]
+        B5["Sinh mã OTP 6 số (crypto.randomInt)<br/>Băm HMAC-SHA256 & lưu registerOtpStore (TTL 5 phút)"]
+        B6["Gọi Google Apps Script Mail Relay<br/>gửi OTP tới Gmail người dùng"]
+        B7{"Gửi email thành công?"}
+        B8["Xóa OTP khỏi RAM<br/>Trả HTTP 502 Bad Gateway"]
+        B9["Trả HTTP 200 OK (KHÔNG trả mã OTP trong JSON)"]
+
+        B1 -- "Có" --> B2
+        B1 -- "Không" --> B3
+        B3 -- "Không" --> B4
+        B3 -- "Có" --> B5
+        B5 --> B6 --> B7
+        B7 -- "Thất bại" --> B8
+        B7 -- "Thành công" --> B9
+    end
+
+    F2 --> B1
+    B9 --> F3["Khách kiểm tra Gmail, nhập mã OTP 6 chữ số & bấm Xác nhận"]
+    F3 --> F4["Gửi POST /api/auth/register kèm dữ liệu đăng ký + otp"]
+
+    subgraph BE_REG["Backend (server/index.js) — Bước 2: Xác thực OTP & Tạo tài khoản"]
+        direction TB
+        R1{"OTP tồn tại, chưa quá 5 phút<br/>và số lần thử < 5?"}
+        R2["Xóa OTP (nếu hết hạn / >= 5 lần)<br/>Trả HTTP 400 Bad Request"]
+        R3{"Khớp chữ ký HMAC-SHA256?<br/>(crypto.timingSafeEqual)"}
+        R4["Tăng attempts + 1<br/>Trả HTTP 400 kèm số lần còn lại"]
+        R5["Băm mật khẩu bằng scrypt + salt 16 byte<br/>Mở Transaction: INSERT users + user_addresses"]
+        R6["Xóa OTP đã dùng khỏi registerOtpStore<br/>Cấp Bearer Token HMAC-SHA256 (hạn 7 ngày)"]
+        R7["Trả HTTP 201 Created {user, token}"]
+
+        R1 -- "Không" --> R2
+        R1 -- "Có" --> R3
+        R3 -- "Sai" --> R4
+        R3 -- "Đúng" --> R5 --> R6 --> R7
+    end
+
+    F4 --> R1
+    R4 -. "Khách nhập lại OTP" .-> F3
+    R7 --> F5["Frontend lưu token phiên & gộp giỏ hàng tạm (POST /api/cart/merge)"]
+    F5 --> END(((Kết thúc)))
+
+    classDef startEnd fill:#111827,stroke:#111827,color:#FFFFFF,font-weight:bold;
+    classDef decision fill:#FEF3C7,stroke:#D97706,color:#111827;
+    classDef err fill:#FEE2E2,stroke:#DC2626,color:#991B1B;
+    class START,END startEnd;
+    class B1,B3,B7,R1,R3 decision;
+    class B2,B4,B8,R2,R4 err;

@@ -1,0 +1,70 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#F8FAFC', 'primaryBorderColor': '#111827', 'primaryTextColor': '#111827', 'lineColor': '#374151', 'actorBkg': '#F1F5F9', 'actorTextColor': '#111827', 'actorBorder': '#111827', 'noteBkgColor': '#FEF3C7', 'noteBorderColor': '#D97706', 'noteTextColor': '#111827'}}}%%
+sequenceDiagram
+    autonumber
+    actor KH as Khách hàng (checkout.html)
+    participant FE as Frontend JS (checkout-page.js)
+    participant API as Express Backend (server/index.js)
+    participant DB as MySQL / TiDB (InnoDB)
+
+    Note over KH,FE: Bước 1: Tải trang & kiểm tra Voucher trước khi đặt hàng
+    FE->>API: GET /api/vouchers
+    API->>DB: SELECT * FROM vouchers WHERE is_active = 1
+    DB-->>API: Danh sách voucher đang hoạt động
+    API-->>FE: 200 OK (vouchers[])
+
+    KH->>FE: Nhập mã Voucher (VD: HK10) và bấm Áp dụng
+    FE->>API: POST /api/vouchers/validate {code, subtotal}
+    API->>DB: SELECT * FROM vouchers WHERE code = ? LIMIT 1
+    DB-->>API: Bản ghi voucher
+    API->>API: evaluateVoucher() — kiểm tra hiệu lực, hạn mức, min_order_amount
+
+    alt Voucher hợp lệ
+        API-->>FE: 200 OK {valid: true, discountAmount, shippingFee}
+        FE-->>KH: Cập nhật Tạm tính, Giảm giá, Tổng cộng
+    else Voucher không hợp lệ / hết hạn / chưa đủ giá trị đơn
+        API-->>FE: 400 Bad Request {message: lý do cụ thể}
+        FE-->>KH: Hiển thị thông báo lỗi Voucher
+    end
+
+    Note over KH,DB: Bước 2: Đặt hàng trong MySQL Transaction
+    KH->>FE: Nhập địa chỉ, chọn PTTT và bấm Hoàn tất đặt hàng
+    FE->>API: POST /api/orders (Header: Authorization, Idempotency-Key)
+    API->>API: Kiểm tra thông tin người nhận & ép safePayStatus = 'pending'
+    API->>DB: BEGIN TRANSACTION
+
+    API->>DB: SELECT variant_id, quantity FROM cart_items WHERE user_id = ?
+    DB-->>API: Danh sách biến thể trong giỏ
+
+    loop Từng biến thể trong đơn hàng
+        API->>DB: SELECT pv.*, p.base_price FROM product_variants pv ... WHERE pv.id = ? FOR UPDATE
+        DB-->>API: Khóa bản ghi tồn kho (stock_quantity)
+        alt Tồn kho không đủ hoặc sản phẩm ngừng kinh doanh
+            API->>DB: ROLLBACK
+            API-->>FE: 400 Bad Request (Tồn kho không đủ)
+        else Đủ tồn kho
+            API->>DB: SELECT * FROM flash_sales ... WHERE product_id = ? FOR UPDATE
+            Note right of API: Áp dụng giá Flash Sale (nếu còn suất) & trừ stock_quantity
+            API->>DB: UPDATE product_variants SET stock_quantity = stock_quantity - ? WHERE id = ?
+        end
+    end
+
+    opt Có áp dụng mã Voucher
+        API->>DB: SELECT * FROM vouchers WHERE code = ? LIMIT 1 FOR UPDATE
+        DB-->>API: Khóa bản ghi Voucher
+        API->>API: evaluateVoucher() lần 2 theo subtotal thực tế của Server
+        alt Voucher hợp lệ trong Transaction
+            API->>DB: UPDATE vouchers SET used_count = used_count + 1 WHERE id = ?
+        else Voucher vừa hết lượt hoặc không hợp lệ
+            API->>DB: ROLLBACK
+            API-->>FE: 400 Bad Request (Voucher không hợp lệ)
+        end
+    end
+
+    API->>DB: INSERT INTO orders (order_code, subtotal, shipping_fee, voucher_code, discount_amount, total_amount, ...)
+    API->>DB: INSERT INTO order_items (snapshot tên, SKU, size, màu, đơn giá, thành tiền)
+    API->>DB: DELETE FROM cart_items WHERE user_id = ?
+    API->>DB: COMMIT
+    DB-->>API: Transaction thành công
+
+    API-->>FE: 201 Created {order}
+    FE-->>KH: Chuyển trang order-success.html (hoặc mở Modal QR nếu chọn VNPay/MoMo)

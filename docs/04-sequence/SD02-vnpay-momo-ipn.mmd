@@ -1,0 +1,59 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#F8FAFC', 'primaryBorderColor': '#111827', 'primaryTextColor': '#111827', 'lineColor': '#374151', 'actorBkg': '#F1F5F9', 'actorTextColor': '#111827', 'actorBorder': '#111827', 'noteBkgColor': '#FEF3C7', 'noteBorderColor': '#D97706', 'noteTextColor': '#111827'}}}%%
+sequenceDiagram
+    autonumber
+    actor KH as Khách hàng
+    participant FE as Frontend (checkout-page.js)
+    participant API as Express Backend (server/index.js)
+    participant GW as Cổng VNPay / MoMo (Live hoặc Sandbox)
+    participant DB as MySQL / TiDB
+
+    Note over KH,DB: Bước 1: Tạo đơn hàng (luôn khởi tạo payment_status = 'pending')
+    KH->>FE: Chọn Cổng VNPAY-QR / Ví MoMo & Đặt hàng
+    FE->>API: POST /api/orders
+    API->>DB: INSERT orders (payment_status='pending', order_status='pending')
+    API-->>FE: 201 Created {order}
+
+    Note over KH,DB: Bước 2: Khởi tạo giao dịch ký số
+    FE->>API: POST /api/payments/create {orderId, provider: vnpay | momo}
+    API->>DB: Kiểm tra quyền sở hữu đơn, chưa hủy, chưa thanh toán (chống 409)
+    API->>API: Sinh txnRef duy nhất & ký giao dịch (VNPay: HMAC-SHA512 / MoMo: HMAC-SHA256)
+    API->>DB: INSERT payment_transactions (status='initiated', mode='live'|'sandbox', signature, pay_url)
+    API->>DB: UPDATE orders SET payment_method='gateway', payment_provider=?, payment_ref=txnRef
+    API-->>FE: 201 Created {txnRef, mode, signaturePreview, payUrl, expiresInSeconds: 60}
+
+    alt Chế độ Live Merchant (đã cấu hình VNPAY_* hoặc MOMO_* trong .env)
+        FE-->>KH: Chuyển hướng sang payUrl của cổng VNPay / MoMo thật
+        KH->>GW: Quét mã QR & xác nhận thanh toán trên App Ngân hàng / Ví
+        GW->>API: IPN Webhook (GET/POST /api/payments/vnpay/ipn hoặc POST /api/payments/momo/ipn)
+    else Chế độ Sandbox nội bộ (chưa nạp khóa merchant thật)
+        FE-->>KH: Mở Modal QR (đếm ngược làm mới 60s, hiển thị txnRef & chữ ký)
+        KH->>FE: Bấm nút "Xác nhận thanh toán"
+        FE->>API: POST /api/payments/sandbox/confirm {txnRef, outcome: 'success'}
+        API->>API: Server tự ký payload chuẩn VNPay/MoMo rồi chuyển vào hàm xử lý IPN
+    end
+
+    Note over API,DB: Bước 3: Xử lý IPN (processVnpayIpn / processMomoIpn)
+    API->>API: Kiểm tra chữ ký HMAC bằng crypto.timingSafeEqual()
+
+    alt Chữ ký sai / giả mạo
+        API-->>GW: VNPay: {RspCode: "97"} / MoMo: 400 {resultCode: 97}
+    else Chữ ký hợp lệ
+        API->>DB: BEGIN TRANSACTION
+        API->>DB: SELECT * FROM payment_transactions WHERE txn_ref = ? FOR UPDATE
+        API->>DB: SELECT * FROM orders WHERE id = ? FOR UPDATE
+
+        alt Số tiền IPN không khớp tx.amount
+            API->>DB: ROLLBACK
+            API-->>GW: VNPay: {RspCode: "04"} / MoMo: 400 {resultCode: 4}
+        else Giao dịch đã ở trạng thái 'paid' (IPN gửi trùng lặp)
+            API->>DB: COMMIT
+            API-->>GW: VNPay: {RspCode: "02"} / MoMo: 200 {alreadyProcessed: true}
+        else Giao dịch thành công lần đầu (vnp_ResponseCode='00' / resultCode=0)
+            API->>DB: UPDATE payment_transactions SET status='paid', gateway_trans_id=?, ipn_payload_json=?, paid_at=NOW()
+            API->>DB: UPDATE orders SET payment_status='paid', payment_ref=?
+            API->>DB: COMMIT
+            API-->>GW: VNPay: {RspCode: "00"} / MoMo: 200 {resultCode: 0}
+            API-->>FE: Trả trạng thái thanh toán thành công
+            FE-->>KH: Chuyển sang order-success.html (Đã thanh toán)
+        end
+    end

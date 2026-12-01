@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 860" width="1280" height="860" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <style>
+      .nav { font-size: 12px; fill: #374151; }
+      .sub { font-size: 11px; fill: #6B7280; }
+      .lbl { font-size: 12px; font-weight: 700; fill: #111827; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="860" fill="#F3F4F6"/>
+  <rect x="20" y="16" width="1240" height="800" rx="12" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.5"/>
+
+  <!-- Browser bar -->
+  <path d="M20 28 Q20 16 32 16 L1248 16 Q1260 16 1260 28 L1260 52 L20 52 Z" fill="#E5E7EB"/>
+  <circle cx="44" cy="34" r="6" fill="#EF4444"/>
+  <circle cx="64" cy="34" r="6" fill="#F59E0B"/>
+  <circle cx="84" cy="34" r="6" fill="#10B981"/>
+  <rect x="120" y="23" width="660" height="22" rx="11" fill="#FFFFFF" stroke="#D1D5DB"/>
+  <text x="136" y="38" font-size="11" fill="#4B5563">https://hethongquanlythoitrang-hkstore.vercel.app/product.html?id=4</text>
+  <rect x="980" y="23" width="260" height="22" rx="6" fill="#111827"/>
+  <text x="1110" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">WF02 · CHI TIẾT SẢN PHẨM (AS-IS)</text>
+
+  <!-- Compact Header -->
+  <rect x="20" y="52" width="1240" height="54" fill="#FFFFFF"/>
+  <line x1="20" y1="106" x2="1260" y2="106" stroke="#E5E7EB"/>
+  <text x="64" y="86" font-size="20" font-weight="900" fill="#111827">HK STORE</text>
+  <rect x="340" y="64" width="420" height="30" rx="4" fill="#F9FAFB" stroke="#D1D5DB"/>
+  <text x="354" y="83" font-size="11" fill="#9CA3AF">Tìm kiếm sản phẩm...</text>
+  <rect x="726" y="64" width="34" height="30" rx="4" fill="#111827"/>
+  <text x="743" y="83" text-anchor="middle" font-size="11" fill="#FFFFFF">Q</text>
+  <text x="950" y="83" class="nav">Huy Khánh · Tài khoản</text>
+  <text x="1135" y="83" class="nav">♥  |  Giỏ hàng (1)</text>
+
+  <!-- Breadcrumb -->
+  <text x="64" y="132" font-size="11" fill="#6B7280">Trang chủ  /  Hoodie &amp; Sweater  /</text>
+  <text x="234" y="132" font-size="11" font-weight="700" fill="#111827">Áo Hoodie Zip Nỉ Bông Boxy Fit</text>
+
+  <!-- LEFT COLUMN: PRODUCT GALLERY -->
+  <rect x="64" y="150" width="530" height="460" rx="8" fill="#F9FAFB" stroke="#E5E7EB"/>
+  <line x1="64" y1="150" x2="594" y2="610" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="594" y1="150" x2="64" y2="610" stroke="#E5E7EB" stroke-width="1"/>
+  <rect x="82" y="168" width="110" height="24" rx="4" fill="#DC2626"/>
+  <text x="137" y="184" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF">FLASH SALE -15%</text>
+  <rect x="196" y="340" width="266" height="62" rx="6" fill="#FFFFFF" stroke="#D1D5DB"/>
+  <text x="329" y="368" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">ẢNH SẢN PHẨM CHÍNH</text>
+  <text x="329" y="387" text-anchor="middle" font-size="10.5" fill="#6B7280">(Tự động đổi ảnh theo Màu / Biến thể)</text>
+
+  <!-- Thumbnails -->
+  <g transform="translate(64,626)">
+    <rect x="0" y="0" width="120" height="86" rx="6" fill="#F3F4F6" stroke="#111827" stroke-width="2"/>
+    <text x="60" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#111827">Ảnh 1 (Active)</text>
+    <rect x="136" y="0" width="120" height="86" rx="6" fill="#F9FAFB" stroke="#D1D5DB"/>
+    <text x="196" y="48" text-anchor="middle" font-size="10" fill="#6B7280">Ảnh 2 (Mặt sau)</text>
+    <rect x="272" y="0" width="120" height="86" rx="6" fill="#F9FAFB" stroke="#D1D5DB"/>
+    <text x="332" y="48" text-anchor="middle" font-size="10" fill="#6B7280">Ảnh 3 (Chất liệu)</text>
+    <rect x="408" y="0" width="122" height="86" rx="6" fill="#F9FAFB" stroke="#D1D5DB"/>
+    <text x="469" y="48" text-anchor="middle" font-size="10" fill="#6B7280">Ảnh 4 (Form dáng)</text>
+  </g>
+
+  <!-- RIGHT COLUMN: PRODUCT BUY BOX -->
+  <g transform="translate(632,150)">
+    <text x="0" y="24" font-size="24" font-weight="900" fill="#111827">Áo Hoodie Zip Nỉ Bông Boxy Fit</text>
+    <text x="0" y="48" font-size="12" fill="#F59E0B">★★★★★</text>
+    <text x="66" y="48" font-size="11.5" fill="#4B5563">5.0 (2 đánh giá đã mua)</text>
+    <text x="206" y="48" font-size="11.5" font-weight="700" fill="#047857">· Thiết kế chính hãng HK Store</text>
+
+    <line x1="0" y1="64" x2="584" y2="64" stroke="#E5E7EB"/>
+
+    <!-- Flash Sale Price Block (Red Bold + Gray Strikethrough) -->
+    <text x="0" y="106" font-size="30" font-weight="900" fill="#DC2626">469.000 ₫</text>
+    <text x="174" y="105" font-size="20" font-weight="500" fill="#9CA3AF" text-decoration="line-through">550.000 ₫</text>
+    <rect x="292" y="84" width="196" height="24" rx="4" fill="#FEE2E2" stroke="#FCA5A5"/>
+    <text x="390" y="100" text-anchor="middle" font-size="10.5" font-weight="800" fill="#B91C1C">FLASH SALE -15% · Còn 12/15 suất</text>
+
+    <line x1="0" y1="124" x2="584" y2="124" stroke="#E5E7EB"/>
+
+    <!-- Size Picker -->
+    <text x="0" y="148" class="lbl">Kích cỡ (Size)</text>
+    <text x="584" y="148" text-anchor="end" font-size="11" fill="#4B5563" text-decoration="underline">Bảng thông số chọn size</text>
+
+    <rect x="0" y="160" width="48" height="36" rx="4" fill="#111827"/>
+    <text x="24" y="182" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">M</text>
+    <rect x="58" y="160" width="48" height="36" rx="4" fill="#FFFFFF" stroke="#D1D5DB"/>
+    <text x="82" y="182" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">L</text>
+    <rect x="116" y="160" width="48" height="36" rx="4" fill="#FFFFFF" stroke="#D1D5DB"/>
+    <text x="140" y="182" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">XL</text>
+
+    <!-- Smart Size Recommendation Bar -->
+    <rect x="0" y="208" width="584" height="36" rx="6" fill="#F9FAFB" stroke="#E5E7EB"/>
+    <text x="14" y="230" font-size="11.5" font-weight="600" fill="#111827">Gợi ý chọn Size theo Chiều cao &amp; Cân nặng</text>
+    <rect x="492" y="216" width="80" height="20" rx="10" fill="#111827"/>
+    <text x="532" y="230" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">Đề xuất: L</text>
+
+    <!-- Color Picker -->
+    <text x="0" y="268" class="lbl">Màu sắc</text>
+    <rect x="0" y="280" width="76" height="36" rx="4" fill="#111827"/>
+    <text x="38" y="302" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">Đen</text>
+    <rect x="86" y="280" width="102" height="36" rx="4" fill="#FFFFFF" stroke="#D1D5DB"/>
+    <text x="137" y="302" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Xám Chuột</text>
+
+    <!-- Real-time Variant Stock -->
+    <text x="0" y="340" font-size="12" font-weight="700" fill="#047857">● Còn hàng (20 sản phẩm có sẵn cho biến thể M / Đen)</text>
+
+    <!-- Quantity Stepper -->
+    <text x="0" y="368" class="lbl">Số lượng</text>
+    <rect x="0" y="378" width="116" height="36" rx="4" fill="#FFFFFF" stroke="#D1D5DB"/>
+    <text x="20" y="401" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">-</text>
+    <text x="58" y="401" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">1</text>
+    <text x="96" y="401" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">+</text>
+
+    <!-- Action Buttons -->
+    <rect x="0" y="432" width="250" height="44" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+    <text x="125" y="459" text-anchor="middle" font-size="12" font-weight="800" fill="#111827">THÊM VÀO GIỎ HÀNG</text>
+    <rect x="262" y="432" width="250" height="44" rx="4" fill="#111827"/>
+    <text x="387" y="459" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">MUA NGAY</text>
+    <rect x="524" y="432" width="60" height="44" rx="4" fill="#FFFFFF" stroke="#D1D5DB"/>
+    <text x="554" y="460" text-anchor="middle" font-size="16" fill="#111827">♡</text>
+
+    <!-- Specs & Verified Reviews Summary -->
+    <rect x="0" y="492" width="584" height="72" rx="6" fill="#F9FAFB" stroke="#E5E7EB"/>
+    <text x="16" y="514" font-size="12" font-weight="800" fill="#111827">Thông số &amp; Bảo quản</text>
+    <text x="16" y="534" font-size="11" fill="#4B5563">Nỉ chân cua cào bông mềm mịn, khóa kéo zip 2 chiều, mũ 2 lớp đứng form.</text>
+    <text x="16" y="552" font-size="10.5" fill="#047857">Đánh giá xác thực: Chỉ khách đã nhận đơn (delivered) mới được gửi đánh giá (POST /api/products/:id/reviews).</text>
+  </g>
+
+  <!-- Quick View note strip -->
+  <rect x="64" y="730" width="1152" height="62" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="84" y="754" font-size="12" font-weight="800" fill="#1E3A8A">Ghi chú đồng bộ giữa Trang Chi tiết (product.html) và Modal Xem nhanh (Quick View):</text>
+  <text x="84" y="775" font-size="11" fill="#1E40AF">Cả hai giao diện đều gọi HK.Products.getActiveFlashSaleForProduct() để hiển thị cùng định dạng giá Flash Sale đỏ đậm + giá gốc gạch ngang và số lượng tồn thực theo biến thể.</text>
+
+  <text x="640" y="842" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">
+    Hình WF02: Mô hình tái dựng giao diện Chi tiết sản phẩm hiện có (AS-IS) — product.html (Commit 350b8a5)
+  </text>
+</svg>

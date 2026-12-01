@@ -62,6 +62,8 @@ hk-store/
 │   └── concurrency/            # flash-sale-mysql.test.js (kiểm thử đồng thời trên MySQL thật)
 ├── security/
 │   └── AUDIT_SUMMARY.md        # Báo cáo đánh giá bảo mật (PASS vs PARTIAL / Known Limitations)
+├── docs/                       # Bộ tài liệu phân tích, thiết kế, 16 sơ đồ/mockup, kiểm thử & RTM
+│   └── README.md               # Chỉ mục tài liệu & bảng hình chèn báo cáo Word
 └── assets/
     ├── css/                    # base.css, components.css, pages.css, admin.css, chatbot.css, fashion-features.css
     ├── images/                 # Ảnh Hero Banner, Lookbook và ảnh lỗi 404 (error-404.svg)
@@ -91,6 +93,16 @@ File `database_setup.sql` khởi tạo cơ sở dữ liệu `hk_store` gồm **1
 `users`, `user_addresses`, `categories`, `products`, `product_variants`, `cart_items`, `orders`, `order_items`, `product_reviews`, `wishlists`, `cms_banners`, `payment_transactions`, `vouchers`, `flash_sales`, `home_showcases`.
 
 > **Lưu ý an toàn:** File `database_setup.sql` chứa lệnh `DROP TABLE IF EXISTS` theo đúng thứ tự bảng con → bảng cha nhằm phục vụ khởi tạo mới hoặc nạp lại môi trường dev/kiểm thử. **Không chạy trực tiếp file này trên CSDL đang vận hành (Production)** — khi khởi động server, `server/db.js` sẽ tự động tạo các bảng/cột mới bằng `CREATE TABLE IF NOT EXISTS` mà không làm mất dữ liệu hiện có.
+
+---
+
+## Tài liệu Phân tích & Thiết kế Hệ thống (`docs/`)
+
+Toàn bộ hồ sơ thiết kế phục vụ báo cáo đồ án được lưu trong thư mục [`docs/`](docs/README.md), gồm:
+- Phân tích yêu cầu (`FR/NFR`), Quy tắc nghiệp vụ, **Sơ đồ Use Case** & Đặc tả 08 Use Case trọng tâm.
+- **ERD 15 bảng** đúng 16 khóa ngoại thực tế, Lược đồ quan hệ & Từ điển dữ liệu đầy đủ.
+- **05 Biểu đồ Tuần tự** (`SD01`–`SD05`), **03 Biểu đồ Hoạt động** (`AD01`–`AD03`), **Biểu đồ Lớp / Mô hình Miền**, **Kiến trúc Hệ thống** (AS-IS vs TO-BE) và **04 Mockup giao diện AS-IS** (`WF01`–`WF04`) — tất cả đã xuất sẵn định dạng nguồn (`.mmd`/`.svg`) + ảnh `.svg` & `.png` độ phân giải cao.
+- Kịch bản kiểm thử, Nhật ký thực thi thực tế (`23/23` Jest + `2/2` MySQL đồng thời thật **PASS**) và **Ma trận Truy vết Yêu cầu (RTM)**.
 
 ---
 

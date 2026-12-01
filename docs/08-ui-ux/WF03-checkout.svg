@@ -1,0 +1,232 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 880" width="1320" height="880" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <style>
+      .sec-title { font-size: 13px; font-weight: 800; fill: #111827; }
+      .lbl { font-size: 10.5px; font-weight: 700; fill: #374151; }
+      .sub { font-size: 10px; fill: #6B7280; }
+      .val { font-size: 11px; font-weight: 700; fill: #111827; }
+    </style>
+  </defs>
+
+  <rect width="1320" height="880" fill="#F3F4F6"/>
+  <rect x="20" y="16" width="1280" height="820" rx="12" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.5"/>
+
+  <!-- Browser bar -->
+  <path d="M20 28 Q20 16 32 16 L1288 16 Q1300 16 1300 28 L1300 52 L20 52 Z" fill="#E5E7EB"/>
+  <circle cx="44" cy="34" r="6" fill="#EF4444"/>
+  <circle cx="64" cy="34" r="6" fill="#F59E0B"/>
+  <circle cx="84" cy="34" r="6" fill="#10B981"/>
+  <rect x="120" y="23" width="600" height="22" rx="11" fill="#FFFFFF" stroke="#D1D5DB"/>
+  <text x="136" y="38" font-size="11" fill="#4B5563">https://hethongquanlythoitrang-hkstore.vercel.app/checkout.html</text>
+  <rect x="970" y="23" width="310" height="22" rx="6" fill="#111827"/>
+  <text x="1125" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">WF03 · THANH TOÁN &amp; MODAL QR (AS-IS)</text>
+
+  <!-- LEFT PANEL: CHECKOUT FORM + ORDER SUMMARY -->
+  <rect x="38" y="68" width="790" height="748" rx="10" fill="#FAFAFA" stroke="#E5E7EB"/>
+  <text x="56" y="96" font-size="16" font-weight="900" fill="#111827">THANH TOÁN ĐƠN HÀNG (checkout.html)</text>
+
+  <!-- Sub-column 1: Shipping + Payment Methods -->
+  <g transform="translate(56,112)">
+    <!-- Box 1: Customer Info -->
+    <rect x="0" y="0" width="446" height="240" rx="8" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <text x="16" y="26" class="sec-title">1. Thông tin giao hàng</text>
+    <text x="16" y="48" class="lbl">Họ và tên người nhận *</text>
+    <rect x="16" y="54" width="202" height="30" rx="4" fill="#F9FAFB" stroke="#D1D5DB"/>
+    <text x="24" y="73" font-size="11" fill="#111827">Nguyễn Huy Khánh</text>
+    <text x="230" y="48" class="lbl">Số điện thoại *</text>
+    <rect x="230" y="54" width="200" height="30" rx="4" fill="#F9FAFB" stroke="#D1D5DB"/>
+    <text x="238" y="73" font-size="11" fill="#111827">0965811846</text>
+
+    <text x="16" y="102" class="lbl">Email xác nhận đơn hàng *</text>
+    <rect x="16" y="108" width="414" height="30" rx="4" fill="#F9FAFB" stroke="#D1D5DB"/>
+    <text x="24" y="127" font-size="11" fill="#111827">khanhhoccode@gmail.com</text>
+
+    <text x="16" y="156" class="lbl">Địa chỉ nhận hàng chi tiết *</text>
+    <rect x="16" y="162" width="414" height="34" rx="4" fill="#F9FAFB" stroke="#D1D5DB"/>
+    <text x="24" y="183" font-size="11" fill="#111827">126 Thanh Vinh 10, Liên Chiểu, Đà Nẵng</text>
+
+    <text x="16" y="214" class="lbl">Ghi chú giao hàng (Tùy chọn)</text>
+    <rect x="16" y="220" width="414" height="12" rx="3" fill="#F3F4F6"/>
+
+    <!-- Box 2: Payment Methods -->
+    <rect x="0" y="254" width="446" height="430" rx="8" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <text x="16" y="280" class="sec-title">2. Phương thức thanh toán</text>
+
+    <!-- COD -->
+    <rect x="16" y="294" width="414" height="58" rx="6" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <circle cx="34" cy="316" r="6" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5"/>
+    <text x="48" y="319" font-size="11.5" font-weight="700" fill="#111827">Thanh toán khi nhận hàng (COD)</text>
+    <text x="48" y="336" class="sub">Nhận hàng, kiểm tra ngoại quan và thanh toán tiền mặt cho shipper.</text>
+
+    <!-- Banking -->
+    <rect x="16" y="362" width="414" height="58" rx="6" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <circle cx="34" cy="384" r="6" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5"/>
+    <text x="48" y="387" font-size="11.5" font-weight="700" fill="#111827">Chuyển khoản Ngân hàng</text>
+    <text x="48" y="404" class="sub">Thông tin STK &amp; nội dung chuyển khoản hiển thị sau khi xác nhận đơn.</text>
+
+    <!-- Gateway (Selected) -->
+    <rect x="16" y="430" width="414" height="236" rx="6" fill="#F8FAFC" stroke="#111827" stroke-width="1.5"/>
+    <circle cx="34" cy="452" r="6" fill="#111827"/>
+    <circle cx="34" cy="452" r="2.5" fill="#FFFFFF"/>
+    <text x="48" y="455" font-size="11.5" font-weight="800" fill="#111827">Cổng thanh toán VNPAY / Ví MoMo (Quét mã QR)</text>
+    <rect x="332" y="442" width="44" height="17" rx="3" fill="#005BAA"/>
+    <text x="354" y="454" text-anchor="middle" font-size="8.5" font-weight="800" fill="#FFFFFF">VNPAY</text>
+    <rect x="380" y="442" width="40" height="17" rx="3" fill="#A50064"/>
+    <text x="400" y="454" text-anchor="middle" font-size="8.5" font-weight="800" fill="#FFFFFF">MoMo</text>
+    <text x="48" y="472" class="sub">Quét mã QR trực tuyến. Mã QR tự động làm mới bảo mật sau mỗi 60 giây.</text>
+
+    <text x="28" y="502" class="lbl">Chọn cổng quét mã QR thanh toán:</text>
+    <!-- VNPAY provider card -->
+    <rect x="28" y="512" width="190" height="54" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+    <rect x="38" y="528" width="42" height="18" rx="3" fill="#005BAA"/>
+    <text x="59" y="540" text-anchor="middle" font-size="8.5" font-weight="800" fill="#FFFFFF">VNPAY</text>
+    <text x="88" y="535" font-size="10.5" font-weight="800" fill="#111827">Cổng VNPAY-QR</text>
+    <text x="88" y="549" font-size="9" fill="#6B7280">40+ App Ngân hàng</text>
+
+    <!-- MoMo provider card -->
+    <rect x="228" y="512" width="190" height="54" rx="6" fill="#FFFFFF" stroke="#D1D5DB"/>
+    <rect x="238" y="528" width="42" height="18" rx="3" fill="#A50064"/>
+    <text x="259" y="540" text-anchor="middle" font-size="8.5" font-weight="800" fill="#FFFFFF">MoMo</text>
+    <text x="288" y="535" font-size="10.5" font-weight="700" fill="#111827">Ví điện tử MoMo</text>
+    <text x="288" y="549" font-size="9" fill="#6B7280">Quét trên App MoMo</text>
+
+    <rect x="28" y="578" width="390" height="72" rx="6" fill="#FEFCE8" stroke="#FCD34D"/>
+    <text x="40" y="598" font-size="10" font-weight="800" fill="#92400E">Bảo vệ nghiệp vụ khi nhấn Hoàn tất đặt hàng:</text>
+    <text x="40" y="616" font-size="9.5" fill="#78350F">1. Gửi Header Idempotency-Key chống tạo đơn trùng lặp khi mạng chậm.</text>
+    <text x="40" y="632" font-size="9.5" fill="#78350F">2. Backend luôn khởi tạo payment_status = 'pending' rồi gọi /api/payments/create.</text>
+  </g>
+
+  <!-- Sub-column 2: Order Summary + Voucher -->
+  <g transform="translate(518,112)">
+    <rect x="0" y="0" width="292" height="516" rx="8" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <text x="16" y="26" class="sec-title">Đơn hàng của bạn</text>
+
+    <!-- Product row -->
+    <rect x="16" y="42" width="46" height="52" rx="4" fill="#F3F4F6" stroke="#D1D5DB"/>
+    <text x="39" y="72" text-anchor="middle" font-size="9" fill="#6B7280">Ảnh</text>
+    <text x="72" y="56" font-size="11" font-weight="700" fill="#111827">Áo Thun Boxy Minimalist</text>
+    <rect x="72" y="62" width="60" height="14" rx="2" fill="#DC2626"/>
+    <text x="102" y="72" text-anchor="middle" font-size="8" font-weight="800" fill="#FFFFFF">FLASH SALE</text>
+    <text x="72" y="90" font-size="10" fill="#6B7280">M / Đen × 1</text>
+    <text x="276" y="58" text-anchor="end" font-size="11.5" font-weight="800" fill="#DC2626">289.000 ₫</text>
+    <text x="276" y="74" text-anchor="end" font-size="10" fill="#9CA3AF" text-decoration="line-through">350.000 ₫</text>
+
+    <line x1="16" y1="108" x2="276" y2="108" stroke="#E5E7EB"/>
+
+    <!-- Voucher Input -->
+    <text x="16" y="128" class="lbl">Mã giảm giá (Voucher)</text>
+    <rect x="16" y="136" width="184" height="32" rx="4" fill="#FFFFFF" stroke="#D1D5DB"/>
+    <text x="24" y="156" font-size="11" font-weight="700" fill="#111827">HK10</text>
+    <rect x="206" y="136" width="70" height="32" rx="4" fill="#111827"/>
+    <text x="241" y="156" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">ÁP DỤNG</text>
+    <text x="16" y="182" font-size="9.5" font-weight="700" fill="#166534">✓ Đã áp dụng mã HK10 (-10%)</text>
+
+    <!-- Voucher Chips -->
+    <rect x="16" y="192" width="66" height="22" rx="4" fill="#F3F4F6" stroke="#D1D5DB"/>
+    <text x="49" y="207" text-anchor="middle" font-size="9.5" font-weight="700" fill="#111827">FREESHIP</text>
+    <rect x="88" y="192" width="46" height="22" rx="4" fill="#111827"/>
+    <text x="111" y="207" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">HK10</text>
+    <rect x="140" y="192" width="74" height="22" rx="4" fill="#F3F4F6" stroke="#D1D5DB"/>
+    <text x="177" y="207" text-anchor="middle" font-size="9.5" font-weight="700" fill="#111827">STREET50K</text>
+
+    <line x1="16" y1="228" x2="276" y2="228" stroke="#E5E7EB"/>
+
+    <!-- Totals -->
+    <text x="16" y="252" font-size="11.5" fill="#6B7280">Tạm tính:</text>
+    <text x="276" y="252" text-anchor="end" class="val">289.000 ₫</text>
+    <text x="16" y="276" font-size="11.5" fill="#6B7280">Phí vận chuyển:</text>
+    <text x="276" y="276" text-anchor="end" class="val">30.000 ₫</text>
+    <text x="16" y="300" font-size="11.5" fill="#166534">Giảm giá (HK10):</text>
+    <text x="276" y="300" text-anchor="end" font-size="11.5" font-weight="700" fill="#166534">-28.900 ₫</text>
+
+    <line x1="16" y1="316" x2="276" y2="316" stroke="#111827" stroke-width="1.2"/>
+    <text x="16" y="342" font-size="13" font-weight="900" fill="#111827">TỔNG CỘNG:</text>
+    <text x="276" y="342" text-anchor="end" font-size="15" font-weight="900" fill="#111827">290.100 ₫</text>
+
+    <!-- Submit CTA -->
+    <rect x="16" y="366" width="260" height="44" rx="4" fill="#111827"/>
+    <text x="146" y="393" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">HOÀN TẤT ĐẶT HÀNG</text>
+    <text x="146" y="428" text-anchor="middle" font-size="10.5" fill="#6B7280" text-decoration="underline">← Chỉnh sửa giỏ hàng</text>
+
+    <rect x="16" y="446" width="260" height="54" rx="6" fill="#F3F4F6"/>
+    <text x="146" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">Trạng thái nút khi gửi yêu cầu:</text>
+    <text x="146" y="486" text-anchor="middle" font-size="10.5" font-weight="800" fill="#111827">"ĐANG TẠO GIAO DỊCH..."</text>
+  </g>
+
+  <!-- Connector Arrow -->
+  <line x1="828" y1="496" x2="868" y2="496" stroke="#111827" stroke-width="2.5"/>
+  <polygon points="868,490 880,496 868,502" fill="#111827"/>
+
+  <!-- RIGHT PANEL: SIGNED QR PAYMENT MODAL -->
+  <rect x="884" y="68" width="398" height="748" rx="10" fill="#111827" fill-opacity="0.06" stroke="#9CA3AF" stroke-dasharray="5,4"/>
+  <text x="1083" y="94" text-anchor="middle" font-size="12" font-weight="800" fill="#374151">MODAL QR (Mở sau POST /api/payments/create)</text>
+
+  <rect x="904" y="110" width="358" height="686" rx="10" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+  <text x="924" y="140" font-size="13.5" font-weight="900" fill="#111827">CỔNG THANH TOÁN KÝ SỐ</text>
+  <text x="924" y="157" font-size="11.5" font-weight="700" fill="#4B5563">(VNPAY / MOMO SANDBOX)</text>
+  <text x="1244" y="142" text-anchor="end" font-size="16" fill="#6B7280">×</text>
+
+  <!-- Gateway tabs -->
+  <rect x="924" y="172" width="154" height="36" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+  <rect x="932" y="181" width="38" height="17" rx="3" fill="#005BAA"/>
+  <text x="951" y="193" text-anchor="middle" font-size="8" font-weight="800" fill="#FFFFFF">VNPAY</text>
+  <text x="976" y="194" font-size="10.5" font-weight="800" fill="#111827">Cổng VNPAY-QR</text>
+
+  <rect x="1088" y="172" width="154" height="36" rx="6" fill="#F9FAFB" stroke="#D1D5DB"/>
+  <rect x="1096" y="181" width="38" height="17" rx="3" fill="#A50064"/>
+  <text x="1115" y="193" text-anchor="middle" font-size="8" font-weight="800" fill="#FFFFFF">MoMo</text>
+  <text x="1140" y="194" font-size="10.5" font-weight="700" fill="#374151">Ví điện tử MoMo</text>
+
+  <text x="1083" y="232" text-anchor="middle" font-size="10.5" fill="#4B5563">Mở ứng dụng Ngân hàng hoặc Ví VNPAY,</text>
+  <text x="1083" y="247" text-anchor="middle" font-size="10.5" fill="#4B5563">chọn Quét mã QR để thanh toán.</text>
+
+  <!-- Stylized QR Frame -->
+  <rect x="996" y="262" width="174" height="174" rx="8" fill="#FFFFFF" stroke="#111827" stroke-width="2"/>
+  <rect x="1010" y="276" width="36" height="36" fill="none" stroke="#111827" stroke-width="5"/>
+  <rect x="1020" y="286" width="16" height="16" fill="#111827"/>
+  <rect x="1120" y="276" width="36" height="36" fill="none" stroke="#111827" stroke-width="5"/>
+  <rect x="1130" y="286" width="16" height="16" fill="#111827"/>
+  <rect x="1010" y="386" width="36" height="36" fill="none" stroke="#111827" stroke-width="5"/>
+  <rect x="1020" y="396" width="16" height="16" fill="#111827"/>
+  <!-- QR dots pattern -->
+  <rect x="1062" y="282" width="12" height="12" fill="#111827"/><rect x="1084" y="282" width="12" height="12" fill="#111827"/>
+  <rect x="1062" y="304" width="24" height="12" fill="#111827"/><rect x="1096" y="304" width="12" height="24" fill="#111827"/>
+  <rect x="1012" y="330" width="24" height="12" fill="#111827"/><rect x="1046" y="330" width="16" height="16" fill="#111827"/>
+  <rect x="1116" y="332" width="38" height="12" fill="#111827"/><rect x="1062" y="388" width="16" height="32" fill="#111827"/>
+  <rect x="1090" y="388" width="24" height="14" fill="#111827"/><rect x="1126" y="388" width="28" height="28" fill="#111827"/>
+  <rect x="1068" y="336" width="30" height="26" rx="4" fill="#005BAA"/>
+  <text x="1083" y="353" text-anchor="middle" font-size="9" font-weight="800" fill="#FFFFFF">QR</text>
+
+  <!-- 60s Countdown & Refresh -->
+  <text x="924" y="464" font-size="10.5" fill="#374151">Phiên giao dịch tự làm mới sau: <tspan font-weight="800" fill="#111827">48s</tspan></text>
+  <rect x="1166" y="447" width="76" height="24" rx="4" fill="#FFFFFF" stroke="#111827"/>
+  <text x="1204" y="463" text-anchor="middle" font-size="10" font-weight="700" fill="#111827">Làm mới mã</text>
+  <rect x="924" y="476" width="318" height="5" rx="2.5" fill="#E5E7EB"/>
+  <rect x="924" y="476" width="240" height="5" rx="2.5" fill="#111827"/>
+
+  <!-- Transaction Metadata Table -->
+  <line x1="924" y1="498" x2="1242" y2="498" stroke="#E5E7EB"/>
+  <text x="924" y="520" class="sub">Mã đơn hàng:</text>
+  <text x="1242" y="520" text-anchor="end" class="val">ORD-20261202-795549</text>
+  <text x="924" y="544" class="sub">Phương thức:</text>
+  <text x="1242" y="544" text-anchor="end" class="val">Cổng thanh toán VNPAY-QR</text>
+  <text x="924" y="568" class="sub">Số tiền thanh toán:</text>
+  <text x="1242" y="568" text-anchor="end" font-size="14" font-weight="900" fill="#DC2626">290.100 ₫</text>
+  <text x="924" y="592" class="sub">Mã giao dịch (#1):</text>
+  <text x="1242" y="592" text-anchor="end" font-size="10" font-weight="700" fill="#111827">HKVNPAY90003551024F907D0</text>
+  <text x="924" y="616" class="sub">Chữ ký giao dịch:</text>
+  <text x="1242" y="616" text-anchor="end" font-size="9.5" fill="#4B5563">HMAC-SHA512 · 7649ba...c9c4</text>
+
+  <!-- Clean Balanced Action Buttons (No IPN FAIL button, matching commit 350b8a5) -->
+  <rect x="924" y="646" width="318" height="44" rx="6" fill="#111827"/>
+  <text x="1083" y="673" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">XÁC NHẬN THANH TOÁN</text>
+
+  <rect x="924" y="702" width="318" height="38" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+  <text x="1083" y="726" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">THANH TOÁN SAU (XEM ĐƠN)</text>
+
+  <text x="1083" y="772" text-anchor="middle" font-size="9.5" fill="#6B7280">Live Mode: chuyển hướng payUrl · Sandbox: gọi /api/payments/sandbox/confirm</text>
+
+  <text x="660" y="862" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">
+    Hình WF03: Mô hình tái dựng giao diện Thanh toán, Voucher &amp; Modal QR hiện có (AS-IS) — checkout.html (Commit 350b8a5)
+  </text>
+</svg>

@@ -1,0 +1,55 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#F8FAFC', 'primaryBorderColor': '#111827', 'primaryTextColor': '#111827', 'lineColor': '#374151', 'actorBkg': '#F1F5F9', 'actorTextColor': '#111827', 'actorBorder': '#111827', 'noteBkgColor': '#FEF3C7', 'noteBorderColor': '#D97706', 'noteTextColor': '#111827'}}}%%
+sequenceDiagram
+    autonumber
+    actor USER as Khách hàng / Admin
+    actor ADM as Quản trị viên (Admin)
+    participant API as Express Backend (server/index.js)
+    participant DB as MySQL InnoDB
+
+    Note over USER,DB: Pha 1: Hủy đơn hàng & hoàn kho đúng 1 lần duy nhất
+    USER->>API: POST /api/orders/:id/cancel {reason}
+    API->>DB: BEGIN TRANSACTION
+    API->>DB: SELECT * FROM orders WHERE id = ? OR order_code = ? FOR UPDATE
+    DB-->>API: Khóa bản ghi đơn hàng
+
+    alt Khách hàng hủy đơn người khác (IDOR)
+        API->>DB: ROLLBACK
+        API-->>USER: 403 Forbidden
+    else Trạng thái không hợp lệ (hoặc đã hủy trước đó)
+        API->>DB: ROLLBACK
+        API-->>USER: 400 Bad Request (Không hoàn kho lần 2)
+    else Hợp lệ (Khách: pending | Admin: pending/confirmed)
+        API->>DB: SELECT * FROM order_items WHERE order_id = ?
+        opt order.restocked == 0 (Chưa từng hoàn kho)
+            loop Từng dòng sản phẩm trong order_items
+                API->>DB: UPDATE product_variants SET stock_quantity = stock_quantity + qty WHERE id = ?
+                API->>DB: UPDATE flash_sales SET flash_sold_count = GREATEST(0, flash_sold_count - qty) WHERE product_id = ? AND active
+            end
+        end
+        Note right of API: Nếu payment_status == 'paid' -> chuyển 'refund_pending'
+        API->>DB: UPDATE orders SET order_status='cancelled', payment_status=?, restocked=1, cancel_reason=?
+        API->>DB: COMMIT
+        API-->>USER: 200 OK {order} (Đã hủy đơn & hoàn kho 1 lần)
+    end
+
+    Note over ADM,DB: Pha 2: Admin hoàn tiền giao dịch (cho đơn 'paid' / 'refund_pending')
+    ADM->>API: POST /api/payments/refund {orderId, reason}
+    API->>API: Kiểm tra requireAuth + requireAdmin (403 nếu không phải Admin)
+    API->>DB: BEGIN TRANSACTION
+    API->>DB: SELECT * FROM orders WHERE id = ? OR order_code = ? FOR UPDATE
+    DB-->>API: Khóa đơn hàng
+
+    alt payment_status == 'refunded' (Đã hoàn tiền trước đó)
+        API->>DB: ROLLBACK
+        API-->>ADM: 409 Conflict (Chống hoàn tiền trùng lặp)
+    else payment_status chưa thanh toán ('pending' / 'failed')
+        API->>DB: ROLLBACK
+        API-->>ADM: 400 Bad Request
+    else payment_status là 'paid' hoặc 'refund_pending'
+        API->>DB: SELECT * FROM payment_transactions WHERE order_id = ? AND status IN ('paid','refund_pending') ORDER BY id DESC LIMIT 1 FOR UPDATE
+        API->>API: Sinh refundRef & ký HMAC-SHA512 (Chế độ Sandbox: ghi nhận trong DB, chưa gọi API hoàn tiền ngân hàng thật)
+        API->>DB: UPDATE payment_transactions SET status='refunded', refund_ref=?, refund_reason=?, refunded_at=NOW()
+        API->>DB: UPDATE orders SET payment_status='refunded'
+        API->>DB: COMMIT
+        API-->>ADM: 200 OK {refundRef, provider, refundSignature, order}
+    end

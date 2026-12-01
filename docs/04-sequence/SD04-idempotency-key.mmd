@@ -1,0 +1,42 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#F8FAFC', 'primaryBorderColor': '#111827', 'primaryTextColor': '#111827', 'lineColor': '#374151', 'actorBkg': '#F1F5F9', 'actorTextColor': '#111827', 'actorBorder': '#111827', 'noteBkgColor': '#FEF3C7', 'noteBorderColor': '#D97706', 'noteTextColor': '#111827'}}}%%
+sequenceDiagram
+    autonumber
+    actor KH as Khách hàng
+    participant FE as Frontend (checkout-page.js)
+    participant API as Express Backend (POST /api/orders)
+    participant DB as MySQL InnoDB (UNIQUE uq_orders_idempotency_key)
+
+    Note over KH,FE: Mỗi phiên thanh toán giữ 1 khóa duy nhất: Idempotency-Key = HK-IDEM-xxx
+
+    KH->>FE: Bấm nút "Hoàn tất đặt hàng" (lần 1)
+    FE->>API: POST /api/orders (Header: Idempotency-Key: HK-IDEM-xxx)
+    API->>DB: BEGIN TRANSACTION
+    API->>DB: SELECT * FROM orders WHERE idempotency_key = 'HK-IDEM-xxx' LIMIT 1
+    DB-->>API: Chưa tồn tại (0 dòng)
+    API->>DB: Khóa & trừ tồn kho product_variants (-1), tạo orders + order_items
+    API->>DB: COMMIT
+    API-->>FE: 201 Created {order: ORD-001}
+
+    Note over KH,DB: Tình huống 1: Mạng chậm / khách bấm gửi lại tuần tự với cùng Idempotency-Key
+    KH->>FE: Gửi lại yêu cầu đặt hàng (cùng Idempotency-Key: HK-IDEM-xxx)
+    FE->>API: POST /api/orders (Header: Idempotency-Key: HK-IDEM-xxx)
+    API->>DB: BEGIN TRANSACTION
+    API->>DB: SELECT * FROM orders WHERE idempotency_key = 'HK-IDEM-xxx' LIMIT 1
+    DB-->>API: Tìm thấy đơn cũ ORD-001 (user_id khớp req.user.id)
+    API->>DB: SELECT * FROM order_items WHERE order_id = ORD-001
+    API->>DB: COMMIT (KHÔNG trừ tồn kho lần 2)
+    API-->>FE: 200 OK {deduplicated: true, order: ORD-001}
+
+    Note over KH,DB: Tình huống 2: Hai request trùng khóa đến cùng mili-giây (Race Condition)
+    par Request R1 & R2 cùng chạm INSERT
+        FE->>API: [R1] INSERT orders (idempotency_key = 'HK-IDEM-yyy')
+        API->>DB: [R1] INSERT thành công & COMMIT
+        API-->>FE: [R1] 201 Created {order: ORD-002}
+    and
+        FE->>API: [R2] INSERT orders (idempotency_key = 'HK-IDEM-yyy')
+        API->>DB: [R2] Vi phạm UNIQUE KEY -> Ném lỗi ER_DUP_ENTRY
+        DB-->>API: [R2] ROLLBACK tự động (hoàn tác toàn bộ thao tác trừ kho của R2)
+        API->>DB: [R2] SELECT * FROM orders WHERE idempotency_key = 'HK-IDEM-yyy' AND user_id = ?
+        DB-->>API: [R2] Trả về đơn ORD-002 vừa được R1 commit
+        API-->>FE: [R2] 200 OK {deduplicated: true, order: ORD-002}
+    end

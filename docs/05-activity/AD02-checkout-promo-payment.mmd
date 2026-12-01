@@ -1,0 +1,47 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#FFFFFF', 'primaryBorderColor': '#111827', 'primaryTextColor': '#111827', 'lineColor': '#374151', 'secondaryColor': '#F3F4F6', 'tertiaryColor': '#FEF3C7'}}}%%
+flowchart TD
+    START((Bắt đầu)) --> C1["Khách chọn sản phẩm, Size & Màu<br/>(Tự động hiển thị giá Flash Sale nếu đang áp dụng)"]
+    C1 --> C2["Thêm vào giỏ hàng (cart.html) & nhấn Tiến hành thanh toán"]
+    C2 --> C3{"Khách đã đăng nhập?"}
+    C3 -- "Chưa" --> C4["Chuyển sang login.html -> Đăng nhập & gộp giỏ MySQL"]
+    C4 --> C5
+    C3 -- "Rồi" --> C5["Mở checkout.html: Nhập thông tin nhận hàng & tạo Idempotency-Key phiên"]
+
+    C5 --> V1{"Khách có nhập / chọn<br/>mã Voucher?"}
+    V1 -- "Có" --> V2["Gọi POST /api/vouchers/validate<br/>Kiểm tra hiệu lực, hạn mức, min_order_amount"]
+    V2 --> V3{"Voucher hợp lệ?"}
+    V3 -- "Không" --> V4["Báo lỗi Voucher & cho nhập lại"]
+    V4 --> V1
+    V3 -- "Có" --> V5["Áp dụng giảm giá (% / cố định / freeship) vào tóm tắt đơn"]
+    V1 -- "Không" --> P0
+    V5 --> P0["Chọn phương thức thanh toán:<br/>COD | Chuyển khoản | VNPay-QR / Ví MoMo"]
+
+    P0 --> O1["Gửi POST /api/orders kèm Idempotency-Key"]
+    O1 --> O2["MySQL Transaction:<br/>Kiểm tra trùng Idempotency-Key -> Khóa biến thể & Flash Sale (FOR UPDATE)<br/>-> Trừ tồn kho & suất -> Khóa & tăng lượt Voucher -> Tạo orders + order_items -> Xóa giỏ"]
+    O2 --> O3{"Transaction thành công?"}
+    O3 -- "Lỗi kho / Flash Sale / Voucher" --> O4["ROLLBACK tự động<br/>Trả 400 Bad Request, giữ nguyên tồn kho"]
+    O4 --> END_ERR(((Dừng)))
+    O3 -- "Trùng Idempotency-Key" --> O5["Trả 200 OK (deduplicated: true) — Đơn cũ không trừ kho lần 2"]
+    O5 --> M1
+    O3 -- "Thành công (201)" --> M1{"Phương thức thanh toán<br/>là VNPay / MoMo?"}
+
+    M1 -- "COD / Chuyển khoản" --> S1["Đơn tạo ở trạng thái pending / payment: pending<br/>Chuyển tới order-success.html"]
+    M1 -- "VNPay-QR / MoMo" --> G1["Gọi POST /api/payments/create<br/>Sinh txnRef, ký HMAC-SHA512 / HMAC-SHA256, lưu payment_transactions"]
+    G1 --> G2{"Chế độ Live hay Sandbox?"}
+    G2 -- "Live Merchant" --> G3["Chuyển hướng sang payUrl VNPay/MoMo -> Nhận IPN Webhook ký số"]
+    G2 -- "Sandbox nội bộ" --> G4["Mở Modal QR (làm mới 60s)<br/>Bấm Xác nhận thanh toán -> POST /api/payments/sandbox/confirm"]
+    G3 --> G5
+    G4 --> G5{"Xác thực chữ ký IPN,<br/>khớp số tiền & chống lặp?"}
+    G5 -- "Hợp lệ" --> G6["Cập nhật payment_transactions = paid & orders.payment_status = paid<br/>Chuyển tới order-success.html (Đã thanh toán)"]
+    G5 -- "Sai chữ ký / Thất bại / Bỏ qua" --> G7["Giữ payment_status = pending hoặc failed<br/>Khách xem đơn tại account.html"]
+
+    S1 --> END(((Kết thúc)))
+    G6 --> END
+    G7 --> END
+
+    classDef startEnd fill:#111827,stroke:#111827,color:#FFFFFF,font-weight:bold;
+    classDef decision fill:#FEF3C7,stroke:#D97706,color:#111827;
+    classDef err fill:#FEE2E2,stroke:#DC2626,color:#991B1B;
+    class START,END,END_ERR startEnd;
+    class C3,V1,V3,O3,M1,G2,G5 decision;
+    class V4,O4,G7 err;

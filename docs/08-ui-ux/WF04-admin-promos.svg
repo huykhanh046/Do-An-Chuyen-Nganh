@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 880" width="1320" height="880" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <style>
+      .nav-txt { font-size: 12px; fill: #D1D5DB; font-weight: 500; }
+      .nav-act { font-size: 12px; fill: #111827; font-weight: 800; }
+      .card-h { font-size: 13px; font-weight: 800; fill: #111827; }
+      .th { font-size: 10px; font-weight: 800; fill: #4B5563; }
+      .td { font-size: 10.5px; fill: #111827; }
+      .sub { font-size: 10px; fill: #6B7280; }
+    </style>
+  </defs>
+
+  <rect width="1320" height="880" fill="#F3F4F6"/>
+  <rect x="20" y="16" width="1280" height="820" rx="12" fill="#F8FAFC" stroke="#D1D5DB" stroke-width="1.5"/>
+
+  <!-- Browser bar -->
+  <path d="M20 28 Q20 16 32 16 L1288 16 Q1300 16 1300 28 L1300 52 L20 52 Z" fill="#E5E7EB"/>
+  <circle cx="44" cy="34" r="6" fill="#EF4444"/>
+  <circle cx="64" cy="34" r="6" fill="#F59E0B"/>
+  <circle cx="84" cy="34" r="6" fill="#10B981"/>
+  <rect x="120" y="23" width="600" height="22" rx="11" fill="#FFFFFF" stroke="#D1D5DB"/>
+  <text x="136" y="38" font-size="11" fill="#4B5563">https://hethongquanlythoitrang-hkstore.vercel.app/admin.html#promos</text>
+  <rect x="935" y="23" width="345" height="22" rx="6" fill="#111827"/>
+  <text x="1107" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">WF04 · ADMIN TAB FLASH SALE &amp; TRƯNG BÀY (AS-IS)</text>
+
+  <!-- LEFT DARK SIDEBAR -->
+  <path d="M20 52 L252 52 L252 836 L32 836 Q20 836 20 824 Z" fill="#111827"/>
+  <text x="42" y="92" font-size="20" font-weight="900" fill="#FFFFFF" letter-spacing="1.2">HK STORE</text>
+  <rect x="42" y="102" width="146" height="18" rx="3" fill="#1F2937"/>
+  <text x="115" y="114" text-anchor="middle" font-size="9" font-weight="700" fill="#9CA3AF">ADMIN CONTROL PANEL</text>
+
+  <line x1="36" y1="136" x2="236" y2="136" stroke="#1F2937"/>
+
+  <!-- 6 Admin Tabs -->
+  <text x="48" y="172" class="nav-txt">1. Tổng quan</text>
+  <text x="48" y="212" class="nav-txt">2. Sản phẩm &amp; Tồn kho</text>
+  <text x="48" y="252" class="nav-txt">3. Quản lý Đơn hàng</text>
+  <text x="48" y="292" class="nav-txt">4. Dữ liệu Người dùng</text>
+  <text x="48" y="332" class="nav-txt">5. Quản lý Banner (CMS)</text>
+
+  <!-- Active Tab 6 -->
+  <rect x="32" y="352" width="208" height="38" rx="6" fill="#FFFFFF"/>
+  <text x="48" y="376" class="nav-act">6. Flash Sale &amp; Trưng bày</text>
+
+  <!-- Sidebar Footer -->
+  <rect x="36" y="732" width="196" height="34" rx="4" fill="none" stroke="#4B5563"/>
+  <text x="134" y="753" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF">← Về trang bán hàng</text>
+  <rect x="36" y="776" width="196" height="34" rx="4" fill="#DC2626"/>
+  <text x="134" y="797" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">Đăng xuất</text>
+
+  <!-- ADMIN TOPBAR -->
+  <rect x="252" y="52" width="1048" height="58" fill="#FFFFFF"/>
+  <line x1="252" y1="110" x2="1300" y2="110" stroke="#E5E7EB"/>
+  <text x="276" y="87" font-size="16" font-weight="900" fill="#111827">FLASH SALE &amp; TRƯNG BÀY TRANG CHỦ</text>
+  <rect x="850" y="67" width="174" height="28" rx="4" fill="#0B192C"/>
+  <text x="937" y="85" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">MySQL DB (Port 3306)</text>
+  <text x="1040" y="85" font-size="11" fill="#374151">Xin chào, <tspan font-weight="800" fill="#111827">Quản trị viên</tspan></text>
+  <rect x="1194" y="70" width="84" height="22" rx="11" fill="#111827"/>
+  <text x="1236" y="85" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">Super Admin</text>
+
+  <!-- MAIN CONTENT AREA (4 CARDS OF TAB 6) -->
+  <!-- CARD 1: QUẢN LÝ FLASH SALE -->
+  <g transform="translate(274,126)">
+    <rect x="0" y="0" width="1004" height="196" rx="8" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <text x="18" y="26" class="card-h">1. Quản lý Sự kiện Flash Sale (Bảng flash_sales · /api/admin/flash-sales)</text>
+    <text x="18" y="44" class="sub">Thiết lập giá giảm theo khung giờ &amp; giới hạn suất bán. Tự động đồng bộ Trang chủ, Chi tiết, Xem nhanh, Giỏ hàng &amp; Thanh toán.</text>
+    <rect x="814" y="14" width="174" height="28" rx="4" fill="#111827"/>
+    <text x="901" y="32" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">+ Thêm sản phẩm Flash Sale</text>
+
+    <!-- Table Header -->
+    <rect x="18" y="58" width="968" height="26" rx="4" fill="#F3F4F6"/>
+    <text x="28" y="75" class="th">SẢN PHẨM</text>
+    <text x="248" y="75" class="th">ĐỢT SỰ KIỆN</text>
+    <text x="414" y="75" class="th">GIÁ FLASH SALE / GỐC</text>
+    <text x="580" y="75" class="th">SUẤT BÁN</text>
+    <text x="676" y="75" class="th">KHUNG GIỜ ÁP DỤNG</text>
+    <text x="826" y="75" class="th">TRẠNG THÁI</text>
+    <text x="916" y="75" class="th">THAO TÁC</text>
+
+    <!-- Row 1 -->
+    <text x="28" y="110" class="td" font-weight="700">Áo Thun Boxy Minimalist</text>
+    <text x="248" y="110" class="td">Flash Sale Cuối Tuần</text>
+    <text x="414" y="110" font-size="11" font-weight="800" fill="#DC2626">289.000 ₫</text>
+    <text x="484" y="110" font-size="10" fill="#9CA3AF" text-decoration="line-through">350.000 ₫</text>
+    <text x="580" y="110" class="td" font-weight="700">4 / 20 suất</text>
+    <text x="676" y="110" class="sub">01/12 → 08/12/2026</text>
+    <rect x="824" y="96" width="66" height="20" rx="10" fill="#DCFCE7"/>
+    <text x="857" y="110" text-anchor="middle" font-size="9.5" font-weight="700" fill="#166534">Đang chạy</text>
+    <text x="916" y="110" font-size="10" font-weight="700" fill="#111827">Sửa | Tắt | Xóa</text>
+    <line x1="18" y1="126" x2="986" y2="126" stroke="#F3F4F6"/>
+
+    <!-- Row 2 -->
+    <text x="28" y="152" class="td" font-weight="700">Áo Hoodie Zip Nỉ Bông Boxy</text>
+    <text x="248" y="152" class="td">Flash Sale Mùa Đông</text>
+    <text x="414" y="152" font-size="11" font-weight="800" fill="#DC2626">469.000 ₫</text>
+    <text x="484" y="152" font-size="10" fill="#9CA3AF" text-decoration="line-through">550.000 ₫</text>
+    <text x="580" y="152" class="td" font-weight="700">3 / 15 suất</text>
+    <text x="676" y="152" class="sub">01/12 → 08/12/2026</text>
+    <rect x="824" y="138" width="66" height="20" rx="10" fill="#DCFCE7"/>
+    <text x="857" y="152" text-anchor="middle" font-size="9.5" font-weight="700" fill="#166534">Đang chạy</text>
+    <text x="916" y="152" font-size="10" font-weight="700" fill="#111827">Sửa | Tắt | Xóa</text>
+    <text x="28" y="182" class="sub">Kiểm tra ràng buộc Server: 0 &lt; salePrice &lt; base_price · flashStockLimit &gt; 0 · startsAt &lt; endsAt</text>
+  </g>
+
+  <!-- CARD 2 & CARD 3: HOME SHOWCASES (NEW ARRIVALS + BEST SELLERS) -->
+  <g transform="translate(274,336)">
+    <!-- New Arrivals -->
+    <rect x="0" y="0" width="492" height="222" rx="8" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <text x="16" y="26" class="card-h">2. Mục "Sản phẩm mới về" (Trang chủ)</text>
+    <rect x="348" y="12" width="130" height="26" rx="4" fill="#111827"/>
+    <text x="413" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">+ Thêm vào Mới về</text>
+    <rect x="16" y="48" width="460" height="24" rx="4" fill="#F3F4F6"/>
+    <text x="24" y="64" class="th">SẢN PHẨM</text>
+    <text x="234" y="64" class="th">GIÁ HIỆN TẠI</text>
+    <text x="328" y="64" class="th">THỨ TỰ</text>
+    <text x="396" y="64" class="th">THAO TÁC</text>
+
+    <text x="24" y="96" class="td" font-weight="700">Áo Khoác Bomber Streetwear</text>
+    <text x="234" y="96" class="td">650.000 ₫</text>
+    <text x="346" y="96" class="td">#1</text>
+    <text x="396" y="96" font-size="10" font-weight="700" fill="#111827">Sửa | Ẩn | Gỡ</text>
+    <line x1="16" y1="110" x2="476" y2="110" stroke="#F3F4F6"/>
+    <text x="24" y="134" class="td" font-weight="700">Quần Cargo Ống Rộng Denim</text>
+    <text x="234" y="134" class="td">420.000 ₫</text>
+    <text x="346" y="134" class="td">#2</text>
+    <text x="396" y="134" font-size="10" font-weight="700" fill="#111827">Sửa | Ẩn | Gỡ</text>
+    <line x1="16" y1="148" x2="476" y2="148" stroke="#F3F4F6"/>
+    <text x="24" y="172" class="td" font-weight="700">Áo Thun Boxy Minimalist</text>
+    <text x="234" y="172" font-size="10.5" font-weight="800" fill="#DC2626">289.000 ₫</text>
+    <text x="346" y="172" class="td">#3</text>
+    <text x="396" y="172" font-size="10" font-weight="700" fill="#111827">Sửa | Ẩn | Gỡ</text>
+    <text x="16" y="206" class="sub">API: GET/POST/PUT/DELETE /api/admin/home-showcases (sectionType = new_arrivals)</text>
+
+    <!-- Best Sellers -->
+    <rect x="512" y="0" width="492" height="222" rx="8" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <text x="528" y="26" class="card-h">3. Mục "Sản phẩm bán chạy nhất" (Trang chủ)</text>
+    <rect x="854" y="12" width="136" height="26" rx="4" fill="#111827"/>
+    <text x="922" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">+ Thêm vào Bán chạy</text>
+    <rect x="528" y="48" width="460" height="24" rx="4" fill="#F3F4F6"/>
+    <text x="536" y="64" class="th">SẢN PHẨM</text>
+    <text x="746" y="64" class="th">GIÁ HIỆN TẠI</text>
+    <text x="840" y="64" class="th">THỨ TỰ</text>
+    <text x="908" y="64" class="th">THAO TÁC</text>
+
+    <text x="536" y="96" class="td" font-weight="700">Áo Hoodie Zip Nỉ Bông Boxy</text>
+    <text x="746" y="96" font-size="10.5" font-weight="800" fill="#DC2626">469.000 ₫</text>
+    <text x="858" y="96" class="td">#1</text>
+    <text x="908" y="96" font-size="10" font-weight="700" fill="#111827">Sửa | Ẩn | Gỡ</text>
+    <line x1="528" y1="110" x2="988" y2="110" stroke="#F3F4F6"/>
+    <text x="536" y="134" class="td" font-weight="700">Áo Thun Boxy Minimalist</text>
+    <text x="746" y="134" font-size="10.5" font-weight="800" fill="#DC2626">289.000 ₫</text>
+    <text x="858" y="134" class="td">#2</text>
+    <text x="908" y="134" font-size="10" font-weight="700" fill="#111827">Sửa | Ẩn | Gỡ</text>
+    <line x1="528" y1="148" x2="988" y2="148" stroke="#F3F4F6"/>
+    <text x="536" y="172" class="td" font-weight="700">Quần Cargo Ống Rộng Denim</text>
+    <text x="746" y="172" class="td">420.000 ₫</text>
+    <text x="858" y="172" class="td">#3</text>
+    <text x="908" y="172" font-size="10" font-weight="700" fill="#111827">Sửa | Ẩn | Gỡ</text>
+    <text x="528" y="206" class="sub">UNIQUE (section_type, product_id) chặn thêm trùng sản phẩm vào cùng mục (409).</text>
+  </g>
+
+  <!-- CARD 4: QUẢN LÝ MÃ GIẢM GIÁ (VOUCHER) -->
+  <g transform="translate(274,572)">
+    <rect x="0" y="0" width="1004" height="244" rx="8" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <text x="18" y="26" class="card-h">4. Quản lý Mã giảm giá — Voucher tự tạo (Bảng vouchers · /api/admin/vouchers)</text>
+    <text x="18" y="44" class="sub">Admin tự tạo mã khuyến mãi riêng theo phần trăm (%), giảm cố định (VNĐ) hoặc miễn phí vận chuyển (freeship).</text>
+    <rect x="832" y="14" width="156" height="28" rx="4" fill="#111827"/>
+    <text x="910" y="32" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">+ Tạo mã Voucher mới</text>
+
+    <rect x="18" y="58" width="968" height="26" rx="4" fill="#F3F4F6"/>
+    <text x="28" y="75" class="th">MÃ VOUCHER</text>
+    <text x="150" y="75" class="th">MÔ TẢ &amp; LOẠI GIẢM</text>
+    <text x="410" y="75" class="th">ĐƠN TỐI THIỂU</text>
+    <text x="546" y="75" class="th">LƯỢT DÙNG</text>
+    <text x="668" y="75" class="th">HIỆU LỰC</text>
+    <text x="814" y="75" class="th">TRẠNG THÁI</text>
+    <text x="908" y="75" class="th">THAO TÁC</text>
+
+    <rect x="26" y="96" width="84" height="20" rx="4" fill="#111827"/><text x="68" y="110" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF">HK10</text>
+    <text x="150" y="110" class="td">Giảm 10% tối đa 80.000 ₫ (percent)</text>
+    <text x="410" y="110" class="td">200.000 ₫</text>
+    <text x="546" y="110" class="td">12 / 500 lượt</text>
+    <text x="668" y="110" class="sub">Đến 31/12/2026</text>
+    <rect x="812" y="96" width="72" height="20" rx="10" fill="#DCFCE7"/><text x="848" y="110" text-anchor="middle" font-size="9.5" font-weight="700" fill="#166534">Hoạt động</text>
+    <text x="908" y="110" font-size="10" font-weight="700" fill="#111827">Sửa | Tắt | Xóa</text>
+    <line x1="18" y1="124" x2="986" y2="124" stroke="#F3F4F6"/>
+
+    <rect x="26" y="136" width="84" height="20" rx="4" fill="#111827"/><text x="68" y="150" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF">STREET50K</text>
+    <text x="150" y="150" class="td">Giảm thẳng 50.000 ₫ (fixed)</text>
+    <text x="410" y="150" class="td">350.000 ₫</text>
+    <text x="546" y="150" class="td">5 / 300 lượt</text>
+    <text x="668" y="150" class="sub">Đến 31/12/2026</text>
+    <rect x="812" y="136" width="72" height="20" rx="10" fill="#DCFCE7"/><text x="848" y="150" text-anchor="middle" font-size="9.5" font-weight="700" fill="#166534">Hoạt động</text>
+    <text x="908" y="150" font-size="10" font-weight="700" fill="#111827">Sửa | Tắt | Xóa</text>
+    <line x1="18" y1="164" x2="986" y2="164" stroke="#F3F4F6"/>
+
+    <rect x="26" y="176" width="84" height="20" rx="4" fill="#111827"/><text x="68" y="190" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF">FREESHIP</text>
+    <text x="150" y="190" class="td">Miễn phí vận chuyển toàn quốc (freeship)</text>
+    <text x="410" y="190" class="td">150.000 ₫</text>
+    <text x="546" y="190" class="td">8 / 1000 lượt</text>
+    <text x="668" y="190" class="sub">Đến 31/12/2026</text>
+    <rect x="812" y="176" width="72" height="20" rx="10" fill="#DCFCE7"/><text x="848" y="190" text-anchor="middle" font-size="9.5" font-weight="700" fill="#166534">Hoạt động</text>
+    <text x="908" y="190" font-size="10" font-weight="700" fill="#111827">Sửa | Tắt | Xóa</text>
+
+    <text x="18" y="226" class="sub">Bảo mật: Toàn bộ API quản trị yêu cầu Bearer Token có role = 'admin' (403 Forbidden nếu tài khoản khách gọi trực tiếp).</text>
+  </g>
+
+  <text x="660" y="862" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">
+    Hình WF04: Mô hình tái dựng giao diện Admin Tab "Flash Sale &amp; Trưng bày" hiện có (AS-IS) — admin.html (Commit 350b8a5)
+  </text>
+</svg>

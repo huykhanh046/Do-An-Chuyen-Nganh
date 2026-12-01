@@ -1,0 +1,43 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#FFFFFF', 'primaryBorderColor': '#111827', 'primaryTextColor': '#111827', 'lineColor': '#374151', 'secondaryColor': '#F3F4F6', 'tertiaryColor': '#FEF3C7'}}}%%
+flowchart TB
+    subgraph CLIENT["Tầng Khách hàng (Trình duyệt Web — Desktop / Mobile)"]
+        BR["Trình duyệt người dùng<br/>HTML5 · CSS3 · Vanilla JS"]
+        LS[("localStorage<br/>• Cache đọc nhanh (SWR)<br/>• Giỏ tạm Guest & Bearer Token<br/>(KHÔNG ghi đơn/kho khi mất Backend)")]
+        BR --- LS
+    end
+
+    subgraph FRONTEND["Tầng Giao diện Tĩnh — Vercel Hosting"]
+        VERCEL["Static Assets & 12 Trang HTML<br/>index.html · products.html · product.html<br/>cart.html · checkout.html · account.html · admin.html<br/>assets/js/mysql-client.js · pages/*.js"]
+    end
+
+    subgraph BACKEND["Tầng Ứng dụng API (AS-IS) — Render Web Service (Node.js / Express)"]
+        direction TB
+        MW["Security & Auth Middleware<br/>CORS · Security Headers · Chặn truy cập tệp nhạy cảm<br/>Rate Limit (RAM) · Bearer Token (HMAC-SHA256) · RBAC Admin"]
+        APP["server/index.js (Express REST API — 66 endpoints)<br/>Auth/OTP · Catalog · Cart · Orders (Idempotency & FOR UPDATE)<br/>Flash Sale · Vouchers · Payments/IPN/Refund · Reviews · CMS · Admin"]
+        DBMOD["server/db.js<br/>mysql2/promise Connection Pool + withTransaction()"]
+        MW --> APP --> DBMOD
+    end
+
+    subgraph DATA["Tầng Dữ liệu — MySQL 8.0+ / TiDB Cloud Serverless"]
+        MYSQL[("CSDL Quan hệ 15 bảng InnoDB<br/>users · user_addresses · categories · products · product_variants<br/>cart_items · orders · order_items · product_reviews · wishlists<br/>cms_banners · payment_transactions · vouchers · flash_sales · home_showcases<br/>(TLS/SSL · Row-Level Locking FOR UPDATE)")]
+    end
+
+    subgraph EXT["Hệ thống & Dịch vụ Bên ngoài"]
+        MAIL["Google Apps Script Mail Relay<br/>Gửi email OTP 6 số & thông báo đơn hàng"]
+        PAY["Cổng Thanh toán VNPay / MoMo<br/>• Live Mode: Redirect payUrl + IPN Webhook thật<br/>• Sandbox nội bộ: Ký HMAC-SHA512 / HMAC-SHA256<br/>  chạy chung pipeline xác thực IPN"]
+    end
+
+    BR -- "1. Tải HTML/CSS/JS (HTTPS)" --> VERCEL
+    BR -- "2. REST API JSON + Authorization Bearer<br/>+ Header Idempotency-Key (HTTPS)" --> MW
+    DBMOD -- "3. Prepared Statements & Transactions<br/>(MySQL Protocol over TLS)" --> MYSQL
+    APP -- "4. Gửi OTP & Email đơn hàng (HTTPS POST)" --> MAIL
+    APP -- "5a. Tạo giao dịch ký số (HTTPS)" --> PAY
+    PAY -- "5b. Gọi IPN Webhook / Return URL" --> MW
+
+    classDef dark fill:#111827,stroke:#111827,color:#FFFFFF,font-weight:bold;
+    classDef db fill:#EFF6FF,stroke:#1D4ED8,color:#1E3A8A;
+    classDef ext fill:#FEF3C7,stroke:#D97706,color:#92400E;
+    classDef cache fill:#F3F4F6,stroke:#6B7280,color:#374151;
+    class MYSQL db;
+    class MAIL,PAY ext;
+    class LS cache;

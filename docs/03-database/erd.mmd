@@ -1,0 +1,199 @@
+erDiagram
+  %% HK Store ERD - 15 bảng chuẩn hóa theo database_setup.sql (Commit 350b8a5)
+  %% Chỉ biểu diễn đúng các khóa ngoại (FK) thực tế có trong SQL;
+  %% các bảng độc lập (cms_banners, vouchers) được liệt kê rõ không tự thêm FK giả.
+
+  users {
+    BIGINT id PK
+    VARCHAR full_name
+    VARCHAR email UK
+    VARCHAR password_hash
+    VARCHAR phone
+    VARCHAR address
+    ENUM role
+    ENUM status
+    BOOLEAN is_email_verified
+    INT login_count
+  }
+
+  user_addresses {
+    BIGINT id PK
+    BIGINT user_id FK
+    VARCHAR receiver_name
+    VARCHAR receiver_phone
+    VARCHAR street_address
+    VARCHAR ward
+    VARCHAR district
+    VARCHAR city
+    BOOLEAN is_default
+  }
+
+  categories {
+    INT id PK
+    VARCHAR name
+    VARCHAR slug UK
+    TEXT description
+    MEDIUMTEXT image_url
+    INT parent_id FK
+  }
+
+  products {
+    BIGINT id PK
+    INT category_id FK
+    VARCHAR name
+    VARCHAR slug UK
+    VARCHAR badge
+    DECIMAL base_price
+    DECIMAL original_price
+    MEDIUMTEXT thumbnail_url
+    DECIMAL rating
+    INT review_count
+    BOOLEAN is_active
+  }
+
+  product_variants {
+    BIGINT id PK
+    BIGINT product_id FK
+    VARCHAR sku UK
+    VARCHAR size UK
+    VARCHAR color UK
+    VARCHAR color_code
+    DECIMAL price
+    INT stock_quantity
+  }
+
+  cart_items {
+    BIGINT id PK
+    BIGINT user_id FK
+    BIGINT variant_id FK
+    INT quantity
+    TIMESTAMP added_at
+  }
+
+  orders {
+    BIGINT id PK
+    VARCHAR order_code UK
+    BIGINT user_id FK
+    DECIMAL subtotal
+    DECIMAL shipping_fee
+    VARCHAR voucher_code
+    DECIMAL discount_amount
+    DECIMAL total_amount
+    VARCHAR idempotency_key UK
+    ENUM payment_method
+    VARCHAR payment_provider
+    VARCHAR payment_ref
+    ENUM payment_status
+    ENUM order_status
+    BOOLEAN restocked
+  }
+
+  order_items {
+    BIGINT id PK
+    BIGINT order_id FK
+    BIGINT product_id
+    BIGINT variant_id FK
+    VARCHAR product_name_snapshot
+    VARCHAR sku_snapshot
+    INT quantity
+    DECIMAL unit_price
+    DECIMAL line_total
+  }
+
+  product_reviews {
+    BIGINT id PK
+    BIGINT product_id FK
+    BIGINT user_id FK
+    VARCHAR author_name
+    TINYINT rating
+    VARCHAR fit_spec
+    VARCHAR fit_feel
+    TEXT comment
+  }
+
+  wishlists {
+    BIGINT id PK
+    BIGINT user_id FK
+    BIGINT product_id FK
+    TIMESTAMP created_at
+  }
+
+  payment_transactions {
+    BIGINT id PK
+    BIGINT order_id FK
+    VARCHAR order_code
+    ENUM provider UK
+    VARCHAR txn_ref UK
+    VARCHAR gateway_trans_id UK
+    DECIMAL amount
+    ENUM status
+    ENUM mode
+    VARCHAR refund_ref
+    TIMESTAMP refunded_at
+  }
+
+  flash_sales {
+    BIGINT id PK
+    BIGINT product_id FK
+    VARCHAR title
+    DECIMAL sale_price
+    INT flash_stock_limit
+    INT flash_sold_count
+    TIMESTAMP starts_at
+    TIMESTAMP ends_at
+    TINYINT is_active
+  }
+
+  home_showcases {
+    BIGINT id PK
+    ENUM section UK
+    BIGINT product_id FK, UK
+    INT sort_order
+    TINYINT is_active
+  }
+
+  vouchers {
+    BIGINT id PK
+    VARCHAR code UK
+    VARCHAR title
+    ENUM discount_type
+    DECIMAL discount_value
+    DECIMAL max_discount
+    DECIMAL min_order_amount
+    INT usage_limit
+    INT used_count
+    TINYINT is_active
+  }
+
+  cms_banners {
+    BIGINT id PK
+    ENUM position
+    VARCHAR title
+    VARCHAR subtitle
+    MEDIUMTEXT image_url
+    VARCHAR link_url
+    TINYINT is_active
+    INT sort_order
+  }
+
+  %% Quan hệ khóa ngoại thực tế (Hard SQL FOREIGN KEY trong database_setup.sql)
+  users ||--o{ user_addresses : "so huu (CASCADE)"
+  users ||--o{ cart_items : "them gio (CASCADE)"
+  users |o--o{ orders : "dat hang (SET NULL)"
+  users |o--o{ product_reviews : "danh gia (SET NULL)"
+  users ||--o{ wishlists : "yeu thich (CASCADE)"
+
+  categories |o--o{ categories : "danh muc cha (SET NULL)"
+  categories ||--o{ products : "phan loai (RESTRICT)"
+
+  products ||--o{ product_variants : "co bien the (CASCADE)"
+  products ||--o{ product_reviews : "duoc danh gia (CASCADE)"
+  products ||--o{ wishlists : "duoc luu (CASCADE)"
+  products ||--o{ flash_sales : "chay Flash Sale (CASCADE)"
+  products ||--o{ home_showcases : "trung bay (CASCADE)"
+
+  product_variants ||--o{ cart_items : "nam trong gio (CASCADE)"
+  product_variants |o--o{ order_items : "chi tiet don (SET NULL)"
+
+  orders ||--|{ order_items : "gom mat hang (CASCADE)"
+  orders ||--o{ payment_transactions : "giao dich thanh toan (CASCADE)"

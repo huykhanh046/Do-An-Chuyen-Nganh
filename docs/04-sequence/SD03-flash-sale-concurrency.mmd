@@ -1,0 +1,43 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#F8FAFC', 'primaryBorderColor': '#111827', 'primaryTextColor': '#111827', 'lineColor': '#374151', 'actorBkg': '#F1F5F9', 'actorTextColor': '#111827', 'actorBorder': '#111827', 'noteBkgColor': '#FEF3C7', 'noteBorderColor': '#D97706', 'noteTextColor': '#111827'}}}%%
+sequenceDiagram
+    autonumber
+    actor KHA as Khách hàng A
+    actor KHB as Khách hàng B
+    participant API as Express Backend (POST /api/orders)
+    participant DB as MySQL InnoDB (Row-Level Lock)
+
+    Note over KHA,DB: Trạng thái ban đầu: variant.stock_quantity = 1, flash_sales còn 1 suất (0/1)
+
+    par Gửi đồng thời cùng thời điểm (Promise.all)
+        KHA->>API: POST /api/orders (mua 1 sản phẩm cuối, Idempotency-Key A)
+    and
+        KHB->>API: POST /api/orders (mua 1 sản phẩm cuối, Idempotency-Key B)
+    end
+
+    Note over API,DB: Transaction A giành khóa dòng trước
+    API->>DB: [Tx A] BEGIN
+    API->>DB: [Tx A] SELECT * FROM product_variants WHERE id = ? FOR UPDATE
+    DB-->>API: [Tx A] Cấp khóa độc quyền (stock_quantity = 1)
+
+    API->>DB: [Tx B] BEGIN
+    API->>DB: [Tx B] SELECT * FROM product_variants WHERE id = ? FOR UPDATE
+    Note right of DB: [Tx B] BỊ CHẶN (BLOCKED / WAIT) cho đến khi Tx A kết thúc
+
+    API->>DB: [Tx A] SELECT * FROM flash_sales WHERE product_id = ? ... FOR UPDATE
+    DB-->>API: [Tx A] Còn 1 suất Flash Sale (flash_sold_count = 0 < limit = 1)
+
+    API->>DB: [Tx A] UPDATE flash_sales SET flash_sold_count = flash_sold_count + 1
+    API->>DB: [Tx A] UPDATE product_variants SET stock_quantity = stock_quantity - 1
+    API->>DB: [Tx A] INSERT orders & order_items, DELETE cart_items
+    API->>DB: [Tx A] COMMIT
+    DB-->>API: [Tx A] Commit thành công & giải phóng khóa dòng (stock = 0, sold = 1)
+    API-->>KHA: 201 Created (Đặt hàng Flash Sale thành công!)
+
+    Note over API,DB: Transaction B được giải phóng khóa và đọc dữ liệu mới nhất
+    DB-->>API: [Tx B] Trả kết quả sau khi chờ: stock_quantity = 0
+    API->>API: [Tx B] Kiểm tra: currentStock (0) < quantity (1) -> Ném lỗi 400
+    API->>DB: [Tx B] ROLLBACK
+    DB-->>API: [Tx B] Hủy giao dịch an toàn (không tạo đơn, không trừ âm kho)
+    API-->>KHB: 400 Bad Request ("Biến thể chỉ còn 0 cái trong kho")
+
+    Note over KHA,DB: Kết quả sau tranh chấp: Đúng 1 đơn hàng thành công, tồn kho = 0 (không âm), flash_sold_count = 1/1

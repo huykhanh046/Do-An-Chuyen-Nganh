@@ -1,0 +1,199 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#FFFFFF', 'primaryBorderColor': '#111827', 'primaryTextColor': '#111827', 'lineColor': '#374151', 'secondaryColor': '#F3F4F6'}}}%%
+classDiagram
+    direction TB
+
+    class User {
+        +int id
+        +string fullName
+        +string email
+        +string passwordHash
+        +string phone
+        +enum role
+        +boolean isEmailVerified
+        +enum status
+        +requestRegisterOtp()
+        +verifyOtpAndRegister()
+        +login()
+        +updateProfile()
+    }
+
+    class Category {
+        +int id
+        +string name
+        +string slug
+        +int parentId
+        +string imageUrl
+        +updateCategoryImage()
+    }
+
+    class Product {
+        +int id
+        +int categoryId
+        +string name
+        +string slug
+        +string description
+        +decimal basePrice
+        +string thumbnailUrl
+        +string imagesJson
+        +decimal ratingAvg
+        +int reviewCount
+        +boolean isActive
+        +getEffectivePrice()
+    }
+
+    class ProductVariant {
+        +int id
+        +int productId
+        +string sku
+        +string size
+        +string color
+        +string colorHex
+        +decimal price
+        +int stockQuantity
+        +lockAndDeductStock(qty)
+        +restock(qty)
+    }
+
+    class CartItem {
+        +int id
+        +int userId
+        +int variantId
+        +int quantity
+        +mergeFromGuestCart()
+        +updateQuantity(qty)
+    }
+
+    class Order {
+        +int id
+        +string orderCode
+        +int userId
+        +string shippingAddressSnapshot
+        +decimal subtotal
+        +decimal shippingFee
+        +string voucherCode
+        +decimal discountAmount
+        +decimal totalAmount
+        +string idempotencyKey
+        +enum paymentMethod
+        +enum paymentStatus
+        +enum orderStatus
+        +boolean restocked
+        +string trackingCode
+        +createInTransaction()
+        +cancelAndRestockOnce()
+        +updateStatus()
+    }
+
+    class OrderItem {
+        +int id
+        +int orderId
+        +int productId
+        +int variantId
+        +string productNameSnapshot
+        +string skuSnapshot
+        +string sizeSnapshot
+        +string colorNameSnapshot
+        +int quantity
+        +decimal unitPrice
+        +decimal lineTotal
+    }
+
+    class PaymentTransaction {
+        +int id
+        +int orderId
+        +string orderCode
+        +enum provider
+        +string txnRef
+        +decimal amount
+        +enum status
+        +enum mode
+        +string signature
+        +string gatewayTransId
+        +string refundRef
+        +datetime paidAt
+        +datetime refundedAt
+        +createSignedPayment()
+        +verifyAndProcessIpn()
+        +refundOnce()
+    }
+
+    class Voucher {
+        +int id
+        +string code
+        +string title
+        +enum discountType
+        +decimal discountValue
+        +decimal maxDiscount
+        +decimal minOrderAmount
+        +int usageLimit
+        +int usedCount
+        +datetime startsAt
+        +datetime endsAt
+        +boolean isActive
+        +evaluate(subtotal, shippingFee)
+        +incrementUsage()
+    }
+
+    class FlashSale {
+        +int id
+        +int productId
+        +string title
+        +decimal salePrice
+        +int flashStockLimit
+        +int flashSoldCount
+        +datetime startsAt
+        +datetime endsAt
+        +boolean isActive
+        +lockAndConsumeSlot(qty)
+        +restockSlot(qty)
+    }
+
+    class HomeShowcase {
+        +int id
+        +enum sectionType
+        +int productId
+        +int sortOrder
+        +boolean isActive
+    }
+
+    class CmsBanner {
+        +int id
+        +enum slotType
+        +string title
+        +string subtitle
+        +string imageUrl
+        +string ctaLink
+        +int sortOrder
+        +boolean isActive
+    }
+
+    class ProductReview {
+        +int id
+        +int productId
+        +int userId
+        +int rating
+        +string comment
+        +boolean isVerifiedPurchase
+        +submitVerifiedReview()
+    }
+
+    %% Quan hệ kế thừa / tự tham chiếu & tổng hợp (Hard FK)
+    Category "0..1" o-- "0..*" Category : parent
+    Category "1" --> "0..*" Product : phân loại
+    Product "1" *-- "1..*" ProductVariant : có các biến thể
+    Product "1" o-- "0..*" FlashSale : sự kiện Flash Sale
+    Product "1" o-- "0..*" HomeShowcase : trưng bày Trang chủ
+    Product "1" o-- "0..*" ProductReview : nhận đánh giá
+
+    User "1" o-- "0..*" CartItem : giỏ hàng
+    ProductVariant "1" <-- "0..*" CartItem : tham chiếu biến thể
+
+    User "1" --> "0..*" Order : đặt hàng
+    User "1" --> "0..*" ProductReview : viết đánh giá
+
+    Order "1" *-- "1..*" OrderItem : gồm các dòng chụp
+    ProductVariant "0..1" <-- "0..*" OrderItem : tham chiếu nguồn
+    Order "1" o-- "0..*" PaymentTransaction : lịch sử giao dịch
+
+    %% Quan hệ nghiệp vụ mềm (không có SQL FK cứng)
+    Order "0..*" ..> "0..1" Voucher : áp dụng mã voucher_code

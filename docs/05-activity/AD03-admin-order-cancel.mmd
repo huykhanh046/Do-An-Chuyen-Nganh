@@ -1,0 +1,45 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#FFFFFF', 'primaryBorderColor': '#111827', 'primaryTextColor': '#111827', 'lineColor': '#374151', 'secondaryColor': '#F3F4F6', 'tertiaryColor': '#FEF3C7'}}}%%
+flowchart TD
+    START((Bắt đầu)) --> A1["Admin đăng nhập admin.html (role = admin)<br/>Mở tab Quản lý Đơn hàng"]
+    A1 --> A2["Chọn đơn hàng cần xử lý & kiểm tra trạng thái hiện tại"]
+    A2 --> DEC{"Hành động của Admin?"}
+
+    DEC -- "1. Cập nhật vận hành<br/>(Duyệt / Giao / Hoàn tất)" --> S1["Gửi PUT /api/orders/:id/status<br/>hoặc PUT /api/orders/:id/tracking"]
+    S1 --> S2{"Chuyển trạng thái hợp lệ?<br/>pending -> confirmed -> shipping -> delivered"}
+    S2 -- "Không hợp lệ" --> S3["Trả HTTP 400 Bad Request"]
+    S2 -- "Hợp lệ" --> S4["Lưu trạng thái, đơn vị vận chuyển & mã vận đơn<br/>(Nếu COD + delivered -> tự đặt payment_status = paid)"]
+    S4 --> S5["Gửi email thông báo trạng thái (nếu cấu hình Mail Relay)<br/>(Khi delivered: Khách mở khóa quyền đánh giá sản phẩm)"]
+    S5 --> END(((Kết thúc)))
+
+    DEC -- "2. Xác nhận nhận tiền<br/>(Chuyển khoản / COD)" --> P1["Gửi PUT /api/orders/:id/payment {paymentStatus: 'paid'}"]
+    P1 --> P2["Cập nhật orders.payment_status = 'paid'"]
+    P2 --> END
+
+    DEC -- "3. Hủy đơn hàng" --> C1["Nhập lý do hủy & gửi POST /api/orders/:id/cancel"]
+    C1 --> C2["MySQL Transaction: SELECT * FROM orders ... FOR UPDATE"]
+    C2 --> C3{"Trạng thái đơn là<br/>pending hoặc confirmed?"}
+    C3 -- "Không (shipping/delivered/cancelled)" --> C4["ROLLBACK -> Trả HTTP 400 Bad Request"]
+    C3 -- "Có" --> C5{"order.restocked == 0?"}
+    C5 -- "Chưa hoàn kho" --> C6["Hoàn stock_quantity cho từng biến thể<br/>& giảm flash_sold_count (nếu đang Flash Sale)"]
+    C5 -- "Đã hoàn kho" --> C7["Bỏ qua bước cộng kho (Chống hoàn kho 2 lần)"]
+    C6 --> C8
+    C7 --> C8{"Đơn đã thanh toán?<br/>(payment_status == paid)"}
+    C8 -- "Có" --> C9["Đặt order_status = cancelled, restocked = 1,<br/>payment_status = refund_pending -> COMMIT"]
+    C8 -- "Chưa" --> C10["Đặt order_status = cancelled, restocked = 1 -> COMMIT"]
+    C10 --> END
+    C9 --> R1
+
+    DEC -- "4. Hoàn tiền giao dịch" --> R1["Admin bấm Hoàn tiền -> POST /api/payments/refund"]
+    R1 --> R2["MySQL Transaction: Khóa orders & payment_transactions FOR UPDATE"]
+    R2 --> R3{"Kiểm tra trạng thái thanh toán?"}
+    R3 -- "Đã refunded" --> R4["ROLLBACK -> Trả HTTP 409 Conflict<br/>(Chống hoàn tiền trùng lặp)"]
+    R3 -- "Chưa thanh toán (pending)" --> R5["ROLLBACK -> Trả HTTP 400 Bad Request"]
+    R3 -- "paid hoặc refund_pending" --> R6["Sinh refundRef & chữ ký HMAC-SHA512 (Chế độ Sandbox)<br/>Cập nhật payment_transactions = refunded & orders = refunded -> COMMIT"]
+    R6 --> END
+
+    classDef startEnd fill:#111827,stroke:#111827,color:#FFFFFF,font-weight:bold;
+    classDef decision fill:#FEF3C7,stroke:#D97706,color:#111827;
+    classDef err fill:#FEE2E2,stroke:#DC2626,color:#991B1B;
+    class START,END startEnd;
+    class DEC,S2,C3,C5,C8,R3 decision;
+    class S3,C4,R4,R5 err;
