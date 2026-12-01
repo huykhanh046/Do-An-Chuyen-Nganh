@@ -506,7 +506,19 @@ window.HKStore = window.HKStore || {};
             </div>`
           : "";
 
-      const hasOrig = product.originalPrice && product.originalPrice > product.price;
+      const activeFs =
+        HK.MySQL && typeof HK.MySQL.getActiveFlashSaleForProduct === "function"
+          ? HK.MySQL.getActiveFlashSaleForProduct(product.id)
+          : null;
+      const isQvFlashSale = Boolean(activeFs && activeFs.salePrice < product.price);
+      const qvPrice = isQvFlashSale ? Number(activeFs.salePrice) : Number(product.price);
+      const qvOrigPrice = isQvFlashSale
+        ? Number(product.price)
+        : product.originalPrice && product.originalPrice > product.price
+        ? Number(product.originalPrice)
+        : null;
+      const hasOrig = Boolean(qvOrigPrice && qvOrigPrice > qvPrice);
+      const qvDiscountPct = hasOrig ? Math.round(((qvOrigPrice - qvPrice) / qvOrigPrice) * 100) : 0;
 
       const contentHtml = `
         <div class="hk-qv-grid">
@@ -528,9 +540,10 @@ window.HKStore = window.HKStore || {};
               </div>
             </div>
 
-            <div class="hk-qv-price-row">
-              <span class="hk-qv-price" id="js-qv-price">${Storage.formatCurrency(product.price)}</span>
-              ${hasOrig ? `<span class="card-price-original">${Storage.formatCurrency(product.originalPrice)}</span>` : ""}
+            <div class="hk-qv-price-row" style="display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px;">
+              <span class="hk-qv-price" id="js-qv-price" style="${hasOrig ? "color: #C62828; font-weight: 700;" : ""}">${Storage.formatCurrency(qvPrice)}</span>
+              ${hasOrig ? `<span class="card-price-original" style="font-size: 0.96rem;">${Storage.formatCurrency(qvOrigPrice)}</span>` : ""}
+              ${isQvFlashSale ? `<span class="badge badge-sale" style="font-size: 0.68rem;">FLASH SALE -${qvDiscountPct}%</span>` : ""}
             </div>
 
             <div>

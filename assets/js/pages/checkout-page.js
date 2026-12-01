@@ -19,14 +19,14 @@
       vnpay: {
         id: "vnpay",
         shortName: "VNPAY-QR",
-        title: "Cổng thanh toán VNPAY-QR (HMAC-SHA512)",
+        title: "Cổng thanh toán VNPAY-QR",
         qrImage: "assets/images/VNPAY.jpg",
         instruction: "Mở ứng dụng Ngân hàng (Mobile Banking) hoặc Ví VNPAY, chọn Quét mã QR để thanh toán."
       },
       momo: {
         id: "momo",
         shortName: "Ví MoMo",
-        title: "Cổng thanh toán Ví điện tử MoMo (HMAC-SHA256)",
+        title: "Cổng thanh toán Ví điện tử MoMo",
         qrImage: "assets/images/MOMO.jpg",
         instruction: "Mở ứng dụng MoMo trên điện thoại, chọn Quét mã để hoàn tất thanh toán."
       }
@@ -507,41 +507,36 @@
           </div>
 
           <div class="qr-meta-box">
-            <div class="qr-meta-row">
-              <span class="text-muted">Mã đơn hàng:</span>
-              <strong>${Storage.escapeHTML(order.id)}</strong>
+            <div class="qr-meta-row" style="gap: 12px;">
+              <span class="text-muted" style="white-space: nowrap;">Mã đơn hàng:</span>
+              <strong style="text-align: right;">${Storage.escapeHTML(order.id)}</strong>
             </div>
-            <div class="qr-meta-row">
-              <span class="text-muted">Phương thức:</span>
-              <strong id="js-qr-provider-name">${Storage.escapeHTML(currentCfg.title)}</strong>
+            <div class="qr-meta-row" style="gap: 12px;">
+              <span class="text-muted" style="white-space: nowrap;">Phương thức:</span>
+              <strong id="js-qr-provider-name" style="text-align: right;">${Storage.escapeHTML(currentCfg.title)}</strong>
             </div>
-            <div class="qr-meta-row">
-              <span class="text-muted">Số tiền thanh toán:</span>
-              <strong class="tabular-nums" style="font-size: 1.08rem; color: var(--color-primary);">${Storage.formatCurrency(order.total)}</strong>
+            <div class="qr-meta-row" style="gap: 12px;">
+              <span class="text-muted" style="white-space: nowrap;">Số tiền thanh toán:</span>
+              <strong class="tabular-nums" style="font-size: 1.08rem; color: var(--color-primary); text-align: right;">${Storage.formatCurrency(order.total)}</strong>
             </div>
-            <div class="qr-meta-row">
-              <span class="text-muted">Mã giao dịch (<span id="js-qr-cycle-num" class="tabular-nums">#1</span>):</span>
-              <code id="js-qr-session-ref" class="tabular-nums" style="font-weight: 700;">${Storage.escapeHTML(activeTx.txnRef)}</code>
+            <div class="qr-meta-row" style="gap: 12px;">
+              <span class="text-muted" style="white-space: nowrap;">Mã giao dịch (<span id="js-qr-cycle-num" class="tabular-nums">#1</span>):</span>
+              <code id="js-qr-session-ref" class="tabular-nums" style="font-weight: 700; text-align: right; word-break: break-all;">${Storage.escapeHTML(activeTx.txnRef)}</code>
             </div>
-            <div class="qr-meta-row">
-              <span class="text-muted">Chữ ký giao dịch:</span>
-              <code id="js-qr-sig-preview" style="font-size: 0.72rem;">${Storage.escapeHTML(activeTx.signatureAlgorithm || "HMAC")} · ${Storage.escapeHTML(activeTx.signaturePreview || "")}</code>
+            <div class="qr-meta-row" style="gap: 12px;">
+              <span class="text-muted" style="white-space: nowrap;">Chữ ký giao dịch:</span>
+              <code id="js-qr-sig-preview" style="font-size: 0.72rem; text-align: right; word-break: break-all;">${Storage.escapeHTML(activeTx.signatureAlgorithm || "HMAC")} · ${Storage.escapeHTML(activeTx.signaturePreview || "")}</code>
             </div>
           </div>
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px;">
-          <button type="button" class="btn btn-primary btn-block js-gateway-action" id="js-qr-confirm-btn" data-action="success">
-            Xác nhận thanh toán &amp; Gửi IPN ký số về Backend
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
+          <button type="button" class="btn btn-primary btn-block js-gateway-action" id="js-qr-confirm-btn" data-action="success" style="width: 100%; padding: 12px 16px;">
+            Xác nhận thanh toán
           </button>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <button type="button" class="btn btn-danger btn-sm js-gateway-action" data-action="fail">
-              Báo lỗi giao dịch (IPN Fail)
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm js-gateway-action" data-action="later">
-              Thanh toán sau (Xem đơn)
-            </button>
-          </div>
+          <button type="button" class="btn btn-secondary btn-block js-gateway-action" data-action="later" style="width: 100%; padding: 10px 16px;">
+            Thanh toán sau (Xem đơn)
+          </button>
         </div>
       </div>
     `;
