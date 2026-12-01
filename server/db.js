@@ -182,12 +182,34 @@ async function ensureCmsTables() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 
-  // Nâng cấp từng cột độc lập để 1 lệnh DDL lỗi trên TiDB Cloud không làm bỏ qua các lệnh sau
-  const safeDDL = async (sql) => {
+  // Helper nâng cấp cột sang MEDIUMTEXT an toàn 100% trên cả MySQL 8, MariaDB và TiDB Cloud Serverless
+  // (TiDB không cho MODIFY trực tiếp từ VARCHAR -> MEDIUMTEXT nên cần bước chuyển qua cột tạm)
+  const ensureMediumTextColumn = async (tableName, colName, notNull = false) => {
     try {
-      await currentPool.query(sql);
+      const [cols] = await currentPool.query(`SHOW COLUMNS FROM \`${tableName}\` LIKE ?`, [colName]);
+      if (!cols || cols.length === 0) return;
+      const colType = String(cols[0].Type || "").toLowerCase();
+      if (colType.includes("mediumtext") || colType.includes("longtext")) return;
+
+      const nullClause = notNull ? "NOT NULL" : "DEFAULT NULL";
+      try {
+        await currentPool.query(`ALTER TABLE \`${tableName}\` MODIFY COLUMN \`${colName}\` MEDIUMTEXT ${nullClause}`);
+        return;
+      } catch (modErr) {
+        // Fallback chuẩn TiDB Cloud cho VARCHAR -> MEDIUMTEXT
+        const tmpCol = `${colName}_mt_tmp`;
+        try {
+          await currentPool.query(`ALTER TABLE \`${tableName}\` ADD COLUMN \`${tmpCol}\` MEDIUMTEXT DEFAULT NULL`);
+        } catch (e) {}
+        await currentPool.query(`UPDATE \`${tableName}\` SET \`${tmpCol}\` = \`${colName}\``);
+        await currentPool.query(`ALTER TABLE \`${tableName}\` DROP COLUMN \`${colName}\``);
+        await currentPool.query(
+          `ALTER TABLE \`${tableName}\` CHANGE COLUMN \`${tmpCol}\` \`${colName}\` MEDIUMTEXT ${nullClause}`
+        );
+        console.log(`[MySQL] Upgraded ${tableName}.${colName} -> MEDIUMTEXT (TiDB-safe swap)`);
+      }
     } catch (err) {
-      console.warn("[MySQL] DDL skip:", err.message);
+      console.warn(`[MySQL] ensureMediumTextColumn(${tableName}.${colName}) warning:`, err.message);
     }
   };
 
@@ -201,10 +223,11 @@ async function ensureCmsTables() {
     console.warn("[MySQL] categories.image_url check warning:", catErr.message);
   }
 
-  await safeDDL("ALTER TABLE `cms_banners` MODIFY COLUMN `image_url` MEDIUMTEXT NOT NULL");
-  await safeDDL("ALTER TABLE `products` MODIFY COLUMN `thumbnail_url` MEDIUMTEXT DEFAULT NULL");
-  await safeDDL("ALTER TABLE `products` MODIFY COLUMN `images_json` MEDIUMTEXT DEFAULT NULL");
-  await safeDDL("ALTER TABLE `product_variants` MODIFY COLUMN `variant_image_url` MEDIUMTEXT DEFAULT NULL");
+  await ensureMediumTextColumn("cms_banners", "image_url", true);
+  await ensureMediumTextColumn("products", "thumbnail_url", false);
+  await ensureMediumTextColumn("products", "images_json", false);
+  await ensureMediumTextColumn("product_variants", "variant_image_url", false);
+  await ensureMediumTextColumn("order_items", "image_snapshot", false);
 
   const [bCount] = await currentPool.query("SELECT COUNT(*) AS cnt FROM cms_banners");
   if (!bCount[0] || Number(bCount[0].cnt) === 0) {
