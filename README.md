@@ -51,22 +51,22 @@ hk-store/
 ├── account.html                # Hồ sơ cá nhân & lịch sử đơn hàng
 ├── login.html                  # Đăng nhập & quên mật khẩu OTP
 ├── register.html               # Đăng ký xác thực OTP Gmail
-├── admin.html                  # Trang quản trị hệ thống (6 tab)
-├── database_setup.sql          # Script khởi tạo 15 bảng MySQL & dữ liệu mẫu (dùng cho môi trường mới/dev)
+├── admin.html                  # Trang quản trị hệ thống
+├── database_setup.sql          # Script khởi tạo 15 bảng MySQL & dữ liệu mẫu
 ├── server/
 │   ├── db.js                   # Kết nối MySQL Pool, transaction, auto-init CMS
 │   └── index.js                # Express REST API, OTP server-side, phân quyền RBAC
 ├── tests/                      # Bộ kiểm thử tự động (Jest + Supertest)
 │   ├── unit/                   # security.test.js
 │   ├── integration/            # auth-rbac.test.js, orders-inventory.test.js, payments-promos.test.js
-│   └── concurrency/            # flash-sale-mysql.test.js (kiểm thử đồng thời trên MySQL thật)
+│   └── concurrency/            # flash-sale-mysql.test.js
 ├── security/
-│   └── AUDIT_SUMMARY.md        # Báo cáo đánh giá bảo mật (PASS vs PARTIAL / Known Limitations)
+│   └── AUDIT_SUMMARY.md        # Báo cáo đánh giá bảo mật
 ├── docs/                       # Bộ tài liệu phân tích, thiết kế, 16 sơ đồ/mockup, kiểm thử & RTM
 │   └── README.md               # Chỉ mục tài liệu & bảng hình chèn báo cáo Word
 └── assets/
     ├── css/                    # base.css, components.css, pages.css, admin.css, chatbot.css, fashion-features.css
-    ├── images/                 # Ảnh Hero Banner, Lookbook và ảnh lỗi 404 (error-404.svg)
+    ├── images/                 # Ảnh Hero Banner, Lookbook và ảnh lỗi 404
     └── js/
         ├── seed.js             # Dữ liệu mẫu hiển thị khi khởi tạo
         ├── storage.js          # Bộ nhớ đệm đọc localStorage và định dạng dữ liệu
@@ -81,7 +81,7 @@ hk-store/
         ├── fashion-features.js # Yêu thích, xem nhanh, lịch sử đã xem
         ├── chatbot.js          # Chatbot tư vấn sản phẩm
         ├── ui.js               # Header, Footer, Modal, Toast dùng chung
-        └── pages/              # Controller riêng cho từng trang HTML (gồm admin-page.js)
+        └── pages/              # Controller riêng cho từng trang HTML
 ```
 
 ---
