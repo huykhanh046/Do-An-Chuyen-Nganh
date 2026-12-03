@@ -9,10 +9,10 @@ Dự án Đồ án Chuyên ngành xây dựng hệ thống bán hàng thời tra
 
 ## Công nghệ sử dụng
 
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript, Google Fonts (Montserrat). Đồng bộ dữ liệu nền theo cơ chế Stale-While-Revalidate (hiển thị từ bộ nhớ đệm trước, cập nhật từ API ở nền).
-- **Backend:** Node.js, Express.js, mysql2/promise, xác thực mật khẩu bằng scrypt, phiên đăng nhập bằng Bearer Token (HMAC-SHA256) và phân quyền RBAC (admin / customer).
-- **Cơ sở dữ liệu:** MySQL 8.0+ / MariaDB 10.11+ / TiDB Cloud Serverless (15 bảng chuẩn hóa, bộ mã utf8mb4).
-- **Triển khai:** Vercel (Frontend), Render (Backend API), TiDB Cloud (MySQL Cloud).
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript, Google Fonts (Montserrat). Đồng bộ dữ liệu nền theo cơ chế Stale-While-Revalidate.
+- **Backend:** Node.js, Express.js, mysql2/promise, xác thực mật khẩu bằng scrypt, phiên đăng nhập bằng Bearer Token và phân quyền RBAC.
+- **Cơ sở dữ liệu:** MySQL 8.0+ / MariaDB 10.11+ / TiDB Cloud Serverless (15 bảng chuẩn hóa).
+- **Triển khai:** Vercel (Frontend), Render (Backend API), TiDB Cloud.
 
 ---
 
