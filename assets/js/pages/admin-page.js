@@ -8,6 +8,7 @@
   const UI = HKStore.UI;
 
   const TAB_ORDER = ["overview", "products", "orders", "users", "cms", "promos"];
+  const SIDEBAR_COLLAPSE_KEY = "hkstore_admin_sidebar_collapsed";
   let currentTab = "";
 
   async function initAdminPage() {
@@ -44,8 +45,138 @@
     }
   }
 
+  function positionActiveNavPill(instant = false) {
+    const navEl = document.getElementById("admin-sidebar-nav");
+    const pillEl = document.getElementById("admin-nav-active-pill");
+    if (!navEl || !pillEl) return;
+
+    const activeItem = navEl.querySelector(".js-admin-nav-item.active");
+    if (!activeItem) {
+      pillEl.classList.remove("is-ready");
+      return;
+    }
+
+    const navRect = navEl.getBoundingClientRect();
+    const itemRect = activeItem.getBoundingClientRect();
+    const top = itemRect.top - navRect.top + navEl.scrollTop;
+    const height = itemRect.height;
+
+    if (instant) {
+      pillEl.classList.add("no-transition");
+    } else {
+      pillEl.classList.remove("no-transition");
+    }
+
+    pillEl.style.height = `${height}px`;
+    pillEl.style.transform = `translateY(${top}px)`;
+    pillEl.classList.add("is-ready");
+
+    if (instant) {
+      void pillEl.offsetHeight;
+      pillEl.classList.remove("no-transition");
+    }
+  }
+
   function setupSidebar() {
+    const sidebarEl = document.getElementById("admin-sidebar");
+    const headerEl = document.getElementById("admin-sidebar-header");
+    const toggleBtn = document.getElementById("btn-sidebar-toggle");
+    const navEl = document.getElementById("admin-sidebar-nav");
     const navItems = document.querySelectorAll(".js-admin-nav-item");
+
+    const applyCollapsedState = (collapsed, persist = true) => {
+      if (!sidebarEl) return;
+      const isCollapsed = Boolean(collapsed);
+      sidebarEl.setAttribute("data-collapsed", isCollapsed ? "true" : "false");
+
+      if (toggleBtn) {
+        toggleBtn.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+        toggleBtn.setAttribute("aria-label", isCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng");
+      }
+
+      if (headerEl) {
+        if (isCollapsed) {
+          headerEl.setAttribute("role", "button");
+          headerEl.setAttribute("tabindex", "0");
+          headerEl.setAttribute("aria-label", "Mở rộng thanh điều hướng");
+          headerEl.setAttribute("title", "Mở rộng thanh điều hướng");
+        } else {
+          headerEl.removeAttribute("role");
+          headerEl.removeAttribute("tabindex");
+          headerEl.removeAttribute("aria-label");
+          headerEl.removeAttribute("title");
+        }
+      }
+
+      navItems.forEach((item) => {
+        const label = item.getAttribute("data-label") || "";
+        if (isCollapsed && label) {
+          item.setAttribute("title", label);
+        } else {
+          item.removeAttribute("title");
+        }
+      });
+
+      if (persist) {
+        try {
+          window.localStorage.setItem(SIDEBAR_COLLAPSE_KEY, isCollapsed ? "1" : "0");
+        } catch (err) {}
+      }
+
+      window.requestAnimationFrame(() => positionActiveNavPill(true));
+    };
+
+    let savedCollapsed = false;
+    try {
+      savedCollapsed = window.localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === "1";
+    } catch (err) {}
+    applyCollapsedState(savedCollapsed, false);
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isCurrentlyCollapsed = sidebarEl && sidebarEl.getAttribute("data-collapsed") === "true";
+        applyCollapsedState(!isCurrentlyCollapsed, true);
+      });
+    }
+
+    if (headerEl) {
+      headerEl.addEventListener("click", () => {
+        if (sidebarEl && sidebarEl.getAttribute("data-collapsed") === "true") {
+          applyCollapsedState(false, true);
+        }
+      });
+      headerEl.addEventListener("keydown", (e) => {
+        if (
+          sidebarEl &&
+          sidebarEl.getAttribute("data-collapsed") === "true" &&
+          (e.key === "Enter" || e.key === " ")
+        ) {
+          e.preventDefault();
+          applyCollapsedState(false, true);
+        }
+      });
+    }
+
+    if (navEl) {
+      let scrollTimer = null;
+      navEl.addEventListener(
+        "scroll",
+        () => {
+          navEl.classList.add("is-scrolling");
+          if (scrollTimer) window.clearTimeout(scrollTimer);
+          scrollTimer = window.setTimeout(() => {
+            navEl.classList.remove("is-scrolling");
+          }, 650);
+        },
+        { passive: true }
+      );
+    }
+
+    window.addEventListener("resize", () => {
+      positionActiveNavPill(true);
+    });
+
     navItems.forEach((item) => {
       item.addEventListener("click", () => {
         const tab = item.getAttribute("data-tab");
@@ -62,27 +193,31 @@
   }
 
   function switchTab(tabKey, isInitial = false) {
-    const prevIdx = TAB_ORDER.indexOf(currentTab);
-    const nextIdx = TAB_ORDER.indexOf(tabKey);
-    const direction = prevIdx === -1 || nextIdx >= prevIdx ? 1 : -1;
     currentTab = tabKey;
 
     document.querySelectorAll(".js-admin-nav-item").forEach((item) => {
       if (item.getAttribute("data-tab") === tabKey) {
         item.classList.add("active");
+        item.setAttribute("aria-current", "page");
       } else {
         item.classList.remove("active");
+        item.removeAttribute("aria-current");
       }
     });
 
+    positionActiveNavPill(isInitial);
+    if (!isInitial) {
+      window.scrollTo(0, 0);
+    }
+
     const titleEl = document.getElementById("admin-header-title");
     if (titleEl) {
-      if (tabKey === "overview") titleEl.textContent = "TỔNG QUAN HỆ THỐNG";
-      if (tabKey === "products") titleEl.textContent = "QUẢN LÝ SẢN PHẨM & TỒN KHO";
-      if (tabKey === "orders") titleEl.textContent = "QUẢN LÝ ĐƠN HÀNG";
-      if (tabKey === "users") titleEl.textContent = "DỮ LIỆU NGƯỜI DÙNG & TIẾP CẬN";
-      if (tabKey === "cms") titleEl.textContent = "CMS QUẢN LÝ BANNER & LOOKBOOK";
-      if (tabKey === "promos") titleEl.textContent = "QUẢN LÝ FLASH SALE, TRƯNG BÀY & VOUCHER";
+      if (tabKey === "overview") titleEl.textContent = "Tổng quan hệ thống";
+      if (tabKey === "products") titleEl.textContent = "Sản phẩm & Tồn kho";
+      if (tabKey === "orders") titleEl.textContent = "Quản lý đơn hàng";
+      if (tabKey === "users") titleEl.textContent = "Dữ liệu người dùng";
+      if (tabKey === "cms") titleEl.textContent = "Quản lý Banner & Lookbook";
+      if (tabKey === "promos") titleEl.textContent = "Flash Sale, Trưng bày & Voucher";
     }
 
     const renderTabData = () => {
@@ -97,15 +232,13 @@
     const allPanes = document.querySelectorAll(".js-admin-tab-content");
     const activePane = document.getElementById(`admin-pane-${tabKey}`);
 
-    if (isInitial || !UI.switchTabPane) {
-      allPanes.forEach((pane) => {
-        pane.style.display = pane === activePane ? "block" : "none";
-      });
-      renderTabData();
-      if (activePane && UI.initScrollReveals) UI.initScrollReveals(activePane);
-    } else {
-      UI.switchTabPane(allPanes, activePane, direction, renderTabData);
-    }
+    allPanes.forEach((pane) => {
+      pane.classList.remove("aui-panel-leaving", "aui-panel-entering", "active");
+      pane.style.display = pane === activePane ? "block" : "none";
+      pane.inert = false;
+    });
+    renderTabData();
+    if (activePane && UI.initScrollReveals) UI.initScrollReveals(activePane);
   }
 
   function renderOverviewTab() {
@@ -161,7 +294,7 @@
             <td><code>${Storage.escapeHTML(v.sku)}</code></td>
             <td>${Storage.escapeHTML(v.size)}</td>
             <td>${Storage.escapeHTML(v.colorName)}</td>
-            <td><span class="badge" style="background:#000; color:#fff;">HẾT HÀNG (0)</span></td>
+            <td><span class="badge" style="background:#FEF2F2; color:#B91C1C; border:1px solid #FECACA;">Hết hàng (0)</span></td>
           </tr>
         `
           )
@@ -413,13 +546,13 @@
             <td>${(p.variants || []).length} biến thể</td>
             <td>
               <strong>${totalStock}</strong> cái
-              ${totalStock === 0 ? '<span class="badge" style="background:#000; color:#fff; margin-left: 4px;">Hết</span>' : ""}
+              ${totalStock === 0 ? '<span class="badge" style="background:#FEF2F2; color:#B91C1C; border:1px solid #FECACA; margin-left: 4px;">Hết</span>' : ""}
             </td>
             <td>
               ${
                 isArchived
-                  ? '<span class="badge" style="background: #9E9E9E; color: #fff;">Lưu trữ</span>'
-                  : '<span class="badge" style="background: #2E7D32; color: #fff;">Đang bán</span>'
+                  ? '<span class="badge" style="background: #F4F4F5; color: #52525B; border: 1px solid #E4E4E7;">Lưu trữ</span>'
+                  : '<span class="badge" style="background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0;">Đang bán</span>'
               }
             </td>
             <td>

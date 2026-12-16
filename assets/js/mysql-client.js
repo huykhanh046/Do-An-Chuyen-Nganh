@@ -571,26 +571,31 @@ window.HKStore = window.HKStore || {};
       const badge = document.getElementById("mysql-db-status-indicator");
       if (!badge) return;
 
+      const applyStyle = (bg, border, text) => {
+        if (!badge.parentElement) return;
+        badge.parentElement.style.backgroundColor = bg;
+        badge.parentElement.style.borderColor = border;
+        badge.parentElement.style.color = text;
+      };
+
       if (knownOnline === true) {
         badge.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981; margin-right:6px;"></span>MySQL 8.0 (Online)`;
-        badge.parentElement.style.backgroundColor = "#065f46";
-        badge.parentElement.style.borderColor = "#10b981";
+        applyStyle("#ECFDF5", "#A7F3D0", "#065F46");
         return;
       }
 
-      badge.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#f59e0b; margin-right:6px;"></span>MySQL (Kiểm tra...)`;
+      badge.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#f59e0b; margin-right:6px;"></span>MySQL (Đang kiểm tra...)`;
+      applyStyle("#FFFBEB", "#FDE68A", "#92400E");
 
       const health = await this.checkConnection();
       if (health.ok) {
         MySQLClient.isOnline = true;
         badge.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981; margin-right:6px;"></span>MySQL 8.0 (Online)`;
-        badge.parentElement.style.backgroundColor = "#065f46";
-        badge.parentElement.style.borderColor = "#10b981";
+        applyStyle("#ECFDF5", "#A7F3D0", "#065F46");
       } else {
         MySQLClient.isOnline = false;
         badge.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#ef4444; margin-right:6px;"></span>MySQL (Offline)`;
-        badge.parentElement.style.backgroundColor = "#1f2937";
-        badge.parentElement.style.borderColor = "#4b5563";
+        applyStyle("#FEF2F2", "#FECACA", "#991B1B");
       }
     },
 
