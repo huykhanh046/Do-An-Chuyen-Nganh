@@ -99,27 +99,16 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
     const root = document.createElement("div");
     root.id = "hk-chatbot-root";
     root.innerHTML = `
-      <button type="button" id="hk-chatbot-launcher" class="hk-chatbot-launcher" aria-label="Mở Trợ lý AI HK Store">
-        <div class="hk-chatbot-launcher-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2 2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
-            <rect x="4" y="8" width="16" height="12" rx="3"/>
-            <circle cx="9" cy="13" r="1.5" fill="currentColor"/>
-            <circle cx="15" cy="13" r="1.5" fill="currentColor"/>
-            <path d="M10 17h4"/>
-          </svg>
-          <span class="hk-chatbot-launcher-dot" title="Trực tuyến"></span>
-        </div>
-        <div class="hk-chatbot-launcher-text">
-          <span class="hk-chatbot-launcher-title">HK Store AI</span>
-          <span class="hk-chatbot-launcher-sub">Hotline : 0965 811 846</span>
-        </div>
+      <button type="button" id="hk-chatbot-launcher" class="hk-chatbot-launcher" aria-label="Mở Trợ lý AI HK Store" title="HK Store AI - Tư vấn sản phẩm">
+        <img src="assets/images/hk-chatbot-logo.png" alt="HK Store AI" class="hk-chatbot-launcher-logo" />
       </button>
 
       <div id="hk-chatbot-window" class="hk-chatbot-window" role="dialog" aria-modal="false" aria-label="HK Store AI Chatbot">
         <div class="hk-chatbot-header">
           <div class="hk-chatbot-brand">
-            <div class="hk-chatbot-avatar">HK</div>
+            <div class="hk-chatbot-avatar">
+              <img src="assets/images/hk-chatbot-logo.png" alt="HK Store AI" class="hk-chatbot-avatar-logo" />
+            </div>
             <div class="hk-chatbot-header-info">
               <div class="hk-chatbot-header-title">
                 <span>HK Store AI</span>

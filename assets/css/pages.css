@@ -2,7 +2,7 @@
   position: relative;
   background-color: #111111;
   color: #FFFFFF;
-  height: clamp(460px, calc(100vh - 205px), 600px);
+  height: clamp(520px, calc(100vh - 181px), 896px);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -38,12 +38,12 @@
 .hero-arrow {
   position: absolute;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(-50%) scale(0.92);
   z-index: 6;
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background-color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.94);
   color: #111111;
   border: none;
   display: inline-flex;
@@ -51,7 +51,16 @@
   justify-content: center;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
   cursor: pointer;
-  transition: transform 220ms var(--ease-out), background-color 180ms ease, box-shadow 220ms ease;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms var(--ease-out), background-color 180ms ease, box-shadow 220ms ease;
+}
+
+.hero-banner:hover .hero-arrow,
+.hero-banner:focus-within .hero-arrow {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
 }
 
 .hero-arrow svg {
@@ -68,14 +77,14 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hero-arrow:hover {
+  .hero-banner:hover .hero-arrow:hover {
     transform: translateY(-50%) scale(1.08);
     background-color: #FFFFFF;
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
   }
 }
 
-.hero-arrow:active {
+.hero-banner:hover .hero-arrow:active {
   transform: translateY(-50%) scale(0.95);
 }
 

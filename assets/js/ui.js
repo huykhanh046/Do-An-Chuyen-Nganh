@@ -24,10 +24,11 @@ window.HKStore = window.HKStore || {};
 
     injectChatbotCSS: function () {
       if (document.getElementById("hk-chatbot-css")) return;
+      if (document.querySelector('link[href*="chatbot.css"]')) return;
       const link = document.createElement("link");
       link.id = "hk-chatbot-css";
       link.rel = "stylesheet";
-      link.href = "assets/css/chatbot.css?v=20261110v13";
+      link.href = "assets/css/chatbot.css?v=20261219v11";
       document.head.appendChild(link);
     },
 

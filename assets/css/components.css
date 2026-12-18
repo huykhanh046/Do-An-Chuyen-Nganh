@@ -1295,7 +1295,7 @@
   background-color: #FFFFFF;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border-bottom: 1px solid #EFEFEF;
+  border-bottom: 1px solid #F0F0F0;
 }
 
 .navbar.navbar-swe.navbar-scrolled {
@@ -1304,11 +1304,13 @@
 }
 
 .navbar-top-row {
+  max-width: 1240px;
   display: grid;
-  grid-template-columns: 1fr minmax(320px, 460px) 1fr;
+  grid-template-columns: 1fr minmax(320px, 430px) 1fr;
   align-items: center;
-  height: 68px;
-  gap: 20px;
+  height: 84px;
+  padding-top: 18px;
+  gap: 24px;
 }
 
 .navbar-left-group {
@@ -1345,7 +1347,7 @@
 .swe-search-form {
   display: flex;
   align-items: stretch;
-  background-color: #FAFAFA;
+  background-color: #FFFFFF;
   border: 1px solid #E5E5E5;
   border-radius: 3px;
   padding: 0;
@@ -1393,27 +1395,32 @@
 
 .swe-header-actions {
   justify-self: end;
-  gap: 12px;
+  gap: 14px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 .swe-account-btn {
   gap: 9px;
-  padding: 4px 8px;
+  padding: 4px 6px;
   min-height: 40px;
   text-align: left;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .swe-account-text {
   display: flex;
   flex-direction: column;
   line-height: 1.25;
+  white-space: nowrap;
 }
 
 .swe-account-sub {
   font-size: 0.72rem;
   font-weight: 400;
   color: #6E6E6E;
-  max-width: 135px;
+  max-width: 145px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1426,6 +1433,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  white-space: nowrap;
 }
 
 .swe-chevron {
@@ -1435,8 +1443,10 @@
 
 .swe-cart-btn {
   gap: 8px;
-  padding: 4px 8px;
+  padding: 4px 6px;
   min-height: 40px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .swe-cart-icon-wrap {
@@ -1467,23 +1477,27 @@
   font-size: 0.78rem;
   font-weight: 500;
   color: #222222;
+  white-space: nowrap;
 }
 
 .navbar-nav-row {
   background-color: #FFFFFF;
-  border-top: 1px solid #F5F5F5;
+  border-top: none;
+  padding-top: 16px;
+  padding-bottom: 14px;
 }
 
 .navbar-nav-inner {
+  max-width: 1240px;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 44px;
+  min-height: 42px;
 }
 
 .swe-nav-menu {
   justify-content: center;
-  gap: 8px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
@@ -1492,8 +1506,8 @@
   font-weight: 400;
   text-transform: lowercase;
   letter-spacing: 0.01em;
-  color: #3A3A3A;
-  padding: 8px 13px;
+  color: #3D3D3D;
+  padding: 7px 6px;
 }
 
 .swe-nav-menu .nav-link:hover,
@@ -1503,7 +1517,7 @@
 }
 
 .swe-nav-menu .nav-link.active::after {
-  bottom: 2px;
+  bottom: 0;
   height: 1.5px;
 }
 
