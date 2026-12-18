@@ -795,27 +795,12 @@ window.HKStore = window.HKStore || {};
 
       let variantsPreviewHtml = "";
       if (enableSecondImg && variants.length > 0) {
-        const colorMap = new Map();
         const inStockSizes = new Set();
         variants.forEach((v) => {
-          if (v.colorName && !colorMap.has(v.colorName)) {
-            colorMap.set(v.colorName, v.colorCode || "#111111");
-          }
           if ((Number(v.stock) || 0) > 0 && v.size) {
             inStockSizes.add(v.size);
           }
         });
-
-        const colorEntries = Array.from(colorMap.entries());
-        const visibleColors = colorEntries.slice(0, 4);
-        const extraColors = colorEntries.length - visibleColors.length;
-
-        const dotsHtml = visibleColors
-          .map(
-            ([cName, cCode]) =>
-              `<span class="card-color-dot" style="background-color: ${Storage.escapeHTML(cCode)};" title="${Storage.escapeHTML(cName)}"></span>`
-          )
-          .join("");
 
         const sizesArr = Array.from(inStockSizes);
         const sizesText = isOutOfStock
@@ -824,14 +809,12 @@ window.HKStore = window.HKStore || {};
           ? sizesArr.join(" · ")
           : "";
 
-        variantsPreviewHtml = `
-          <div class="card-variants-preview">
-            <div class="card-color-dots">
-              ${dotsHtml}
-              ${extraColors > 0 ? `<span class="card-color-more">+${extraColors}</span>` : ""}
-            </div>
-            <span class="card-sizes-hint ${isOutOfStock ? "is-out" : ""}">${Storage.escapeHTML(sizesText)}</span>
-          </div>`;
+        if (sizesText) {
+          variantsPreviewHtml = `
+            <div class="card-variants-preview">
+              <span class="card-sizes-hint ${isOutOfStock ? "is-out" : ""}">${Storage.escapeHTML(sizesText)}</span>
+            </div>`;
+        }
       }
 
       return `

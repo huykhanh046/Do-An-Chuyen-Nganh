@@ -73,8 +73,22 @@ window.HKStore = window.HKStore || {};
               return false;
             }
 
-            if (hasColorFilter && !colors.includes(v.colorName) && !colors.includes(v.colorCode)) {
-              return false;
+            if (hasColorFilter) {
+              const variantColorNorm = Storage.normalizeText(v.colorName || "");
+              const variantWords = variantColorNorm.split(/\s+/).filter(Boolean);
+              const colorMatched = colors.some((c) => {
+                const filterNorm = Storage.normalizeText(c);
+                if (!filterNorm) return false;
+                return (
+                  variantColorNorm === filterNorm ||
+                  variantColorNorm.startsWith(filterNorm + " ") ||
+                  variantWords.includes(filterNorm) ||
+                  (v.colorCode && String(v.colorCode).toLowerCase() === String(c).toLowerCase())
+                );
+              });
+              if (!colorMatched) {
+                return false;
+              }
             }
 
             if (inStockOnly && (Number(v.stock) || 0) <= 0) {

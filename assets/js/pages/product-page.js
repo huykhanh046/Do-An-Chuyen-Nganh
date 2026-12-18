@@ -37,11 +37,6 @@
     renderProductDetail();
     renderProductReviews();
     renderRelatedProducts();
-
-    const recentSection = document.getElementById("hk-recently-viewed-detail");
-    if (recentSection && HKStore.Features && HKStore.Features.renderRecentlyViewedSection) {
-      HKStore.Features.renderRecentlyViewedSection(recentSection, currentProduct.id);
-    }
   }
 
   function renderNotFound(message) {

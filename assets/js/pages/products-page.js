@@ -40,11 +40,6 @@
     setupEventListeners();
     setupQuickCategoryPills();
     applyFilterAndRender();
-
-    const recentSection = document.getElementById("hk-recently-viewed-catalog");
-    if (recentSection && HKStore.Features && HKStore.Features.renderRecentlyViewedSection) {
-      HKStore.Features.renderRecentlyViewedSection(recentSection, null);
-    }
   }
 
   function loadStateFromUrl() {
