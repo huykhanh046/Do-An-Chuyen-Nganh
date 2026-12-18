@@ -48,11 +48,11 @@
   max-width: calc(100vw - 32px);
   height: 620px;
   max-height: calc(100vh - 110px);
-  background-color: #121212;
-  color: #E5E5E5;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: #FFFFFF;
+  color: #18181B;
+  border: 1px solid #E5E7EB;
   border-radius: 16px;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.16), 0 4px 16px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
   z-index: 1260;
@@ -81,8 +81,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 14px;
-  background-color: #171717;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: #FFFFFF;
+  border-bottom: 1px solid #EAECEF;
   flex-shrink: 0;
 }
 
@@ -93,11 +93,12 @@
 }
 
 .hk-chatbot-avatar {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   padding: 3px;
   border-radius: 50%;
   background-color: #FFFFFF;
+  border: 1px solid #E5E7EB;
   color: #111111;
   display: flex;
   align-items: center;
@@ -121,10 +122,10 @@
 .hk-chatbot-header-title {
   font-family: var(--font-heading);
   font-size: 0.88rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #FFFFFF;
+  color: #111111;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -133,19 +134,21 @@
 .hk-chatbot-header-badge {
   font-size: 0.62rem;
   font-weight: 700;
-  padding: 1px 6px;
+  padding: 2px 6px;
   border-radius: 4px;
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #D4D4D4;
+  background-color: #F4F4F5;
+  color: #52525B;
+  border: 1px solid #E4E4E7;
   letter-spacing: 0.04em;
 }
 
 .hk-chatbot-status {
   font-size: 0.72rem;
-  color: #10B981;
+  font-weight: 500;
+  color: #059669;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   margin-top: 2px;
 }
 
@@ -167,10 +170,10 @@
 .hk-chatbot-icon-btn {
   background: none;
   border: none;
-  color: #A3A3A3;
+  color: #71717A;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -179,8 +182,8 @@
 }
 
 .hk-chatbot-icon-btn:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #FFFFFF;
+  background-color: #F4F4F5;
+  color: #111111;
 }
 
 .hk-chatbot-icon-btn:active {
@@ -190,8 +193,8 @@
 .hk-chatbot-settings-panel {
   display: none;
   padding: 14px;
-  background-color: #1A1A1A;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: #F9FAFB;
+  border-bottom: 1px solid #EAECEF;
   font-size: 0.82rem;
   flex-shrink: 0;
 }
@@ -202,7 +205,7 @@
 
 .hk-chatbot-settings-title {
   font-weight: 700;
-  color: #FFFFFF;
+  color: #111111;
   margin-bottom: 8px;
   text-transform: uppercase;
   font-size: 0.78rem;
@@ -216,32 +219,33 @@
 .hk-chatbot-settings-label {
   display: block;
   font-size: 0.72rem;
-  color: #A3A3A3;
+  font-weight: 600;
+  color: #52525B;
   margin-bottom: 4px;
 }
 
 .hk-chatbot-settings-input {
   width: 100%;
-  background-color: #111111;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background-color: #FFFFFF;
+  border: 1px solid #D4D4D8;
   border-radius: 6px;
   padding: 6px 10px;
-  color: #FFFFFF;
+  color: #111111;
   font-size: 0.78rem;
   font-family: var(--font-family);
 }
 
 .hk-chatbot-settings-input:focus {
   outline: none;
-  border-color: #FFFFFF;
+  border-color: #111111;
 }
 
 .hk-chatbot-settings-btn {
-  background-color: #FFFFFF;
-  color: #111111;
+  background-color: #111111;
+  color: #FFFFFF;
   border: none;
   border-radius: 6px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.75rem;
   padding: 6px 12px;
   cursor: pointer;
@@ -249,16 +253,16 @@
 }
 
 .hk-chatbot-settings-btn:hover {
-  background-color: #E5E5E5;
+  background-color: #27272A;
 }
 
 .hk-chatbot-pills-bar {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
-  background-color: #151515;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 9px 12px;
+  background-color: #FAFAFA;
+  border-bottom: 1px solid #EAECEF;
   overflow-x: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -271,21 +275,21 @@
 
 .hk-chatbot-pill {
   white-space: nowrap;
-  background-color: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #D4D4D4;
+  background-color: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  color: #27272A;
   font-size: 0.74rem;
-  font-weight: 600;
+  font-weight: 400;
   border-radius: 999px;
-  padding: 4px 10px;
+  padding: 5px 11px;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   user-select: none;
 }
 
 .hk-chatbot-pill:hover {
-  background-color: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.3);
+  background-color: #111111;
+  border-color: #111111;
   color: #FFFFFF;
 }
 
@@ -297,6 +301,7 @@
   flex-grow: 1;
   overflow-y: auto;
   padding: 16px 14px;
+  background-color: #F8F9FA;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -308,7 +313,7 @@
 }
 
 .hk-chatbot-messages::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.16);
+  background-color: rgba(17, 17, 17, 0.16);
   border-radius: 3px;
 }
 
@@ -336,22 +341,24 @@
   padding: 10px 14px;
   border-radius: 14px;
   font-size: 0.86rem;
+  font-weight: 400;
   line-height: 1.55;
   word-break: break-word;
 }
 
 .hk-chat-msg-user .hk-chat-bubble {
-  background-color: #FFFFFF;
-  color: #111111;
-  border-bottom-right-radius: 3px;
-  font-weight: 500;
+  background-color: #111111;
+  color: #FFFFFF;
+  border-bottom-right-radius: 4px;
+  font-weight: 400;
 }
 
 .hk-chat-msg-assistant .hk-chat-bubble {
-  background-color: #1D1D1D;
-  color: #EAEAEA;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-bottom-left-radius: 3px;
+  background-color: #FFFFFF;
+  color: #27272A;
+  border: 1px solid #E5E7EB;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .hk-chat-bubble p {
@@ -372,18 +379,19 @@
 }
 
 .hk-chat-bubble strong {
-  color: #FFFFFF;
-  font-weight: 700;
+  color: inherit;
+  font-weight: 400;
 }
 
 .hk-chat-msg-user .hk-chat-bubble strong {
-  color: #000000;
+  color: #FFFFFF;
+  font-weight: 400;
 }
 
 .hk-chat-msg-time {
   font-size: 0.65rem;
-  color: #737373;
-  margin-top: 3px;
+  color: #71717A;
+  margin-top: 4px;
   padding: 0 2px;
 }
 
@@ -395,8 +403,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background-color: #141414;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: #F9FAFB;
+  border: 1px solid #E5E7EB;
   border-radius: 8px;
   padding: 8px;
   margin-top: 8px;
@@ -406,8 +414,8 @@
 }
 
 .hk-chat-product-card:hover {
-  border-color: rgba(255, 255, 255, 0.35);
-  background-color: #1A1A1A;
+  border-color: #111111;
+  background-color: #FFFFFF;
 }
 
 .hk-chat-product-thumb {
@@ -415,7 +423,7 @@
   height: 50px;
   object-fit: cover;
   border-radius: 6px;
-  background-color: #262626;
+  background-color: #F3F4F6;
   flex-shrink: 0;
 }
 
@@ -429,7 +437,7 @@
 .hk-chat-product-title {
   font-weight: 700;
   font-size: 0.8rem;
-  color: #FFFFFF;
+  color: #111111;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -437,20 +445,21 @@
 
 .hk-chat-product-price {
   font-size: 0.78rem;
-  font-weight: 600;
-  color: #10B981;
+  font-weight: 700;
+  color: #059669;
 }
 
 .hk-chat-product-btn {
   font-size: 0.7rem;
-  color: #A3A3A3;
+  font-weight: 600;
+  color: #52525B;
   margin-left: auto;
   white-space: nowrap;
 }
 
 .hk-chat-tracking-card {
-  background-color: #16181A;
-  border: 1px solid #2A3644;
+  background-color: #F8FAFC;
+  border: 1px solid #DBEAFE;
   border-radius: 8px;
   padding: 10px;
   margin-top: 8px;
@@ -466,14 +475,15 @@
 .hk-chat-tracking-carrier {
   font-weight: 600;
   font-size: 0.78rem;
-  color: #60A5FA;
+  color: #1D4ED8;
 }
 
 .hk-chat-tracking-code {
   font-family: var(--font-family);
   font-weight: 700;
   font-size: 0.8rem;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: #EFF6FF;
+  color: #1E3A8A;
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -483,17 +493,17 @@
   align-items: center;
   gap: 4px;
   margin-top: 6px;
-  background-color: #2563EB;
+  background-color: #111111;
   color: #FFFFFF;
   padding: 4px 10px;
-  border-radius: 4px;
+  border-radius: 5px;
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 
 .hk-chat-tracking-btn:hover {
-  background-color: #1D4ED8;
+  background-color: #27272A;
 }
 
 .hk-chat-typing {
@@ -501,17 +511,17 @@
   align-items: center;
   gap: 4px;
   padding: 10px 14px;
-  background-color: #1D1D1D;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: #FFFFFF;
+  border: 1px solid #E5E7EB;
   border-radius: 14px;
-  border-bottom-left-radius: 3px;
+  border-bottom-left-radius: 4px;
   width: fit-content;
 }
 
 .hk-chat-typing-dot {
   width: 6px;
   height: 6px;
-  background-color: #A3A3A3;
+  background-color: #71717A;
   border-radius: 50%;
   animation: auiTypingBounce 1.2s infinite ease-in-out;
 }
@@ -529,8 +539,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 6px 12px;
-  background-color: #1E1E1E;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: #F4F4F5;
+  border-top: 1px solid #E4E4E7;
   font-size: 0.74rem;
   flex-shrink: 0;
 }
@@ -543,7 +553,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #FFFFFF;
+  color: #111111;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -554,7 +564,7 @@
 .hk-chat-attachment-remove {
   background: none;
   border: none;
-  color: #EF4444;
+  color: #DC2626;
   font-size: 1rem;
   cursor: pointer;
   padding: 0 4px;
@@ -562,8 +572,8 @@
 
 .hk-chatbot-footer {
   padding: 10px 12px;
-  background-color: #171717;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: #FFFFFF;
+  border-top: 1px solid #EAECEF;
   flex-shrink: 0;
 }
 
@@ -571,36 +581,37 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background-color: #111111;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 8px;
+  background-color: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  border-radius: 10px;
   padding: 4px 6px 4px 10px;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .hk-chatbot-form:focus-within {
-  border-color: rgba(255, 255, 255, 0.45);
+  background-color: #FFFFFF;
+  border-color: #111111;
 }
 
 .hk-chatbot-input {
   flex-grow: 1;
   background: none;
   border: none;
-  color: #FFFFFF;
+  color: #111111;
   font-size: 0.86rem;
   outline: none;
   padding: 6px 0;
 }
 
 .hk-chatbot-input::placeholder {
-  color: #737373;
+  color: #71717A;
   font-size: 0.82rem;
 }
 
 .hk-chatbot-attach-btn {
   background: none;
   border: none;
-  color: #A3A3A3;
+  color: #71717A;
   width: 32px;
   height: 32px;
   border-radius: 6px;
@@ -613,16 +624,16 @@
 }
 
 .hk-chatbot-attach-btn:hover {
-  color: #FFFFFF;
+  color: #111111;
 }
 
 .hk-chatbot-send-btn {
-  background-color: #FFFFFF;
-  color: #111111;
+  background-color: #111111;
+  color: #FFFFFF;
   border: none;
   width: 34px;
   height: 34px;
-  border-radius: 6px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -632,7 +643,7 @@
 }
 
 .hk-chatbot-send-btn:hover {
-  background-color: #E5E5E5;
+  background-color: #27272A;
 }
 
 .hk-chatbot-send-btn:active {

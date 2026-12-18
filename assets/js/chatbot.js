@@ -16,13 +16,13 @@ window.HKStore = window.HKStore || {};
 
   const DEFAULT_GREETING = {
     role: "assistant",
-    content: `Chào bạn! Tôi là **HK Store AI Assistant** — Trợ lý thời trang thông minh.
+    content: `Chào bạn! Tôi là HK Store AI Assistant — Trợ lý thời trang thông minh.
 
 Tôi có thể hỗ trợ bạn:
-• **Tư vấn size chuẩn:** Dựa theo chiều cao & cân nặng (Form Boxy & Oversize).
-• **Khám phá sản phẩm:** Gợi ý mẫu áo thun, hoodie, quần cargo mới nhất & bán chạy.
-• **Tra cứu đơn hàng:** Kiểm tra tình trạng xử lý và mã vận đơn giao hàng.
-• **Phân tích Lookbook & PDF:** Đính kèm file qua nút kẹp giấy để AI phân tích.
+• Tư vấn size chuẩn: Dựa theo chiều cao & cân nặng (Form Boxy & Oversize).
+• Khám phá sản phẩm: Gợi ý mẫu áo thun, hoodie, quần cargo mới nhất & bán chạy.
+• Tra cứu đơn hàng: Kiểm tra tình trạng xử lý và mã vận đơn giao hàng.
+• Phân tích Lookbook & PDF: Đính kèm file qua nút kẹp giấy để AI phân tích.
 
 Bạn cần tư vấn phong cách gì hôm nay?`,
     time: "Vừa xong"
@@ -160,11 +160,11 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
         </div>
 
         <div class="hk-chatbot-pills-bar">
-          <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Tư vấn chọn size Form Boxy">👕 Tư vấn size</button>
-          <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Gợi ý sản phẩm Streetwear bán chạy nhất">🔥 Bán chạy nhất</button>
-          <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Tra cứu mã vận đơn đơn hàng">📦 Tra cứu vận đơn</button>
-          <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Chất liệu Cotton Heavyweight 250gsm có gì nổi bật?">🧵 Chất liệu Cotton</button>
-          <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Chính sách đổi trả 15 ngày và phí vận chuyển">🔄 Đổi trả &amp; Ship</button>
+          <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Tư vấn chọn size Form Boxy">Tư vấn size</button>
+          <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Gợi ý sản phẩm Streetwear bán chạy nhất">Bán chạy nhất</button>
+          <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Tra cứu mã vận đơn đơn hàng">Tra cứu vận đơn</button>
+          <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Chất liệu Cotton Heavyweight 250gsm có gì nổi bật?">Chất liệu Cotton</button>
+          <button type="button" class="hk-chatbot-pill js-chatbot-pill" data-prompt="Chính sách đổi trả 15 ngày và phí vận chuyển">Đổi trả &amp; Ship</button>
         </div>
 
         <div id="hk-chatbot-messages" class="hk-chatbot-messages"></div>
@@ -402,9 +402,16 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
 
   function formatMarkdown(text) {
     if (!text) return "";
-    let str = Storage.escapeHTML(text);
+    let cleaned = String(text)
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, "")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\n[ \t]+/g, "\n")
+      .trim();
 
-    str = str.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    let str = Storage.escapeHTML(cleaned);
+
+    str = str.replace(/\*\*(.*?)\*\*/g, "$1");
+    str = str.replace(/\*(.*?)\*/g, "$1");
 
     str = str.replace(/^[•\-]\s+(.*)$/gm, "<li>$1</li>");
     str = str.replace(/(<li>.*<\/li>)/s, "<ul>$1</ul>");
@@ -435,7 +442,7 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
           <span class="hk-chat-tracking-carrier">${Storage.escapeHTML(t.carrierName)}</span>
           <span class="hk-chat-tracking-code">${Storage.escapeHTML(t.code)}</span>
         </div>
-        <div style="font-size: 0.74rem; color: #A3A3A3;">Đơn hàng #${Storage.escapeHTML(t.orderId)} · ${Storage.escapeHTML(t.status)}</div>
+        <div style="font-size: 0.74rem; color: #52525B;">Đơn hàng #${Storage.escapeHTML(t.orderId)} · ${Storage.escapeHTML(t.status)}</div>
         <a href="${Storage.escapeHTML(t.url)}" target="_blank" rel="noopener noreferrer" class="hk-chat-tracking-btn">
           <span>Tra cứu lịch trình trực tiếp</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
@@ -501,11 +508,11 @@ Bạn cần tư vấn phong cách gì hôm nay?`,
 
     if (file) {
       return {
-        content: `📄 **Đã tiếp nhận & phân tích tài liệu: ${Storage.escapeHTML(file.name)}**
+        content: `Đã tiếp nhận & phân tích tài liệu: ${Storage.escapeHTML(file.name)}
 
-• **Kích thước file:** ${(file.size / 1024).toFixed(1)} KB
-• **Loại tài liệu:** ${file.type || "Tài liệu kỹ thuật / Lookbook Streetwear"}
-• **Nhận định từ HK Store AI:** Bản thiết kế phù hợp với phong cách Tối giản đường phố (Streetwear Minimalist). Form dáng chủ đạo có tỷ lệ rũ vai tốt, phù hợp nhất khi gia công trên chất liệu **100% Heavyweight Cotton 250gsm - 430gsm** dệt kép.
+• Kích thước file: ${(file.size / 1024).toFixed(1)} KB
+• Loại tài liệu: ${file.type || "Tài liệu kỹ thuật / Lookbook Streetwear"}
+• Nhận định từ HK Store AI: Bản thiết kế phù hợp với phong cách Tối giản đường phố (Streetwear Minimalist). Form dáng chủ đạo có tỷ lệ rũ vai tốt, phù hợp nhất khi gia công trên chất liệu 100% Heavyweight Cotton 250gsm - 430gsm dệt kép.
 
 Bạn có muốn tôi so sánh thông số này với các sản phẩm đang có sẵn trong kho không?`
       };
@@ -521,7 +528,7 @@ Bạn có muốn tôi so sánh thông số này với các sản phẩm đang c�
 
       if (matchOrder && matchOrder.trackingCode) {
         return {
-          content: `📦 **Tìm thấy thông tin vận chuyển cho đơn hàng #${matchOrder.id}:**`,
+          content: `Tìm thấy thông tin vận chuyển cho đơn hàng #${matchOrder.id}:`,
           trackingCard: {
             orderId: matchOrder.id,
             status: matchOrder.statusName || matchOrder.status || "Đang giao hàng",
@@ -534,19 +541,19 @@ Bạn có muốn tôi so sánh thông số này với các sản phẩm đang c�
 
       if (q.includes("dh-") || q.includes("vận đơn")) {
         return {
-          content: `📦 **Tra cứu đơn hàng:**
+          content: `Tra cứu đơn hàng:
 
-Nếu bạn đã đặt hàng, vui lòng nhập chính xác **Mã đơn hàng** (ví dụ: \`DH-20261109-1234\`) hoặc truy cập mục **[Lịch sử đơn hàng](account.html?tab=orders)** để xem chi tiết mã vận đơn và lộ trình nhé!`
+Nếu bạn đã đặt hàng, vui lòng nhập chính xác Mã đơn hàng (ví dụ: DH-20261109-1234) hoặc truy cập mục Lịch sử đơn hàng trong trang Tài khoản để xem chi tiết mã vận đơn và lộ trình nhé!`
         };
       }
 
       return {
-        content: `🚚 **Chính sách Giao nhận & Vận đơn tại HK Store:**
+        content: `Chính sách Giao nhận & Vận đơn tại HK Store:
 
-• **Freeship 100%:** Cho mọi đơn hàng từ **500.000đ** trên toàn quốc.
-• **Thời gian giao hàng:** 1 - 2 ngày (Nội thành) và 2 - 4 ngày (Toàn quốc).
-• **Đối tác vận chuyển chính:** Giao Hàng Tiết Kiệm (GHTK), Viettel Post, VNPost, GHN.
-• **Theo dõi lịch trình:** Mỗi đơn hàng đều được cung cấp mã vận đơn trực tiếp ngay khi kho xác nhận xuất xưởng.`
+• Freeship 100%: Cho mọi đơn hàng từ 500.000đ trên toàn quốc.
+• Thời gian giao hàng: 1 - 2 ngày (Nội thành) và 2 - 4 ngày (Toàn quốc).
+• Đối tác vận chuyển chính: Giao Hàng Tiết Kiệm (GHTK), Viettel Post, VNPost, GHN.
+• Theo dõi lịch trình: Mỗi đơn hàng đều được cung cấp mã vận đơn trực tiếp ngay khi kho xác nhận xuất xưởng.`
       };
     }
 
@@ -574,22 +581,22 @@ Nếu bạn đã đặt hàng, vui lòng nhập chính xác **Mã đơn hàng** 
         }
 
         return {
-          content: `📏 **Gợi ý Size dành riêng cho bạn:**
+          content: `Gợi ý Size dành riêng cho bạn:
 
-Dựa theo chỉ số của bạn (${h > 0 ? h + "cm" : ""} ${w > 0 ? w + "kg" : ""}), kích thước phù hợp nhất là **SIZE ${recSize}**.
-• **Đặc điểm:** ${advice}
-• **Lưu ý:** Form áo của HK Store là **Boxy & Oversize** tiêu chuẩn (ngang rộng, chiều dài vừa chấm thắt lưng). Nếu bạn thích mặc thụng nhiều chuẩn đường phố, hãy chọn nhích thêm 1 size nhé!`
+Dựa theo chỉ số của bạn (${h > 0 ? h + "cm" : ""} ${w > 0 ? w + "kg" : ""}), kích thước phù hợp nhất là SIZE ${recSize}.
+• Đặc điểm: ${advice}
+• Lưu ý: Form áo của HK Store là Boxy & Oversize tiêu chuẩn (ngang rộng, chiều dài vừa chấm thắt lưng). Nếu bạn thích mặc thụng nhiều chuẩn đường phố, hãy chọn nhích thêm 1 size nhé!`
         };
       }
 
       return {
-        content: `👕 **Bảng Size Chuẩn Form Boxy & Oversize HK Store:**
+        content: `Bảng Size Chuẩn Form Boxy & Oversize HK Store:
 
-• **Size M:** Cao 1m55 - 1m68 | Cân nặng 48kg - 58kg (Vừa vặn, thoải mái)
-• **Size L:** Cao 1m68 - 1m77 | Cân nặng 59kg - 72kg (Độ rũ vai chuẩn streetwear)
-• **Size XL:** Cao 1m78 - 1m88 | Cân nặng 73kg - 88kg (Oversize phóng khoáng)
+• Size M: Cao 1m55 - 1m68 | Cân nặng 48kg - 58kg (Vừa vặn, thoải mái)
+• Size L: Cao 1m68 - 1m77 | Cân nặng 59kg - 72kg (Độ rũ vai chuẩn streetwear)
+• Size XL: Cao 1m78 - 1m88 | Cân nặng 73kg - 88kg (Oversize phóng khoáng)
 
-*Bạn có thể gõ ngay chiều cao và cân nặng (ví dụ: "cao 1m72 nặng 65kg") để tôi tư vấn chuẩn xác nhất nhé!*`
+Bạn có thể gõ ngay chiều cao và cân nặng (ví dụ: "cao 1m72 nặng 65kg") để tôi tư vấn chuẩn xác nhất nhé!`
       };
     }
 
@@ -615,9 +622,9 @@ Dựa theo chỉ số của bạn (${h > 0 ? h + "cm" : ""} ${w > 0 ? w + "kg" :
       const topProduct = matched[0] || allProducts[0];
       if (topProduct) {
         return {
-          content: `🔥 **Gợi ý mẫu Streetwear đang được ưa chuộng nhất:**
+          content: `Gợi ý mẫu Streetwear đang được ưa chuộng nhất:
 
-Sản phẩm **${topProduct.name}** được dệt từ chất liệu định lượng cao, đứng form và cực kỳ dễ phối đồ hàng ngày:`,
+Sản phẩm ${topProduct.name} được dệt từ chất liệu định lượng cao, đứng form và cực kỳ dễ phối đồ hàng ngày:`,
           productCard: topProduct
         };
       }
@@ -625,32 +632,32 @@ Sản phẩm **${topProduct.name}** được dệt từ chất liệu định l�
 
     if (q.includes("chất liệu") || q.includes("vải") || q.includes("cotton") || q.includes("xuất xứ")) {
       return {
-        content: `🧵 **Chất liệu & Tiêu chuẩn hoàn thiện HK Store:**
+        content: `Chất liệu & Tiêu chuẩn hoàn thiện HK Store:
 
-• **100% Cotton Heavyweight:** Định lượng 250gsm - 430gsm dệt kép 2 mặt siêu dày dặn, không bai dão cổ áo sau khi giặt.
-• **Xử lý bề mặt Compact:** Giảm xù lông 98%, thấm hút mồ hôi tối ưu.
-• **Form dáng:** Thiết kế Boxy & Oversize độc quyền, cắt may chuẩn chỉnh cho vóc dáng người Việt.`
+• 100% Cotton Heavyweight: Định lượng 250gsm - 430gsm dệt kép 2 mặt siêu dày dặn, không bai dão cổ áo sau khi giặt.
+• Xử lý bề mặt Compact: Giảm xù lông 98%, thấm hút mồ hôi tối ưu.
+• Form dáng: Thiết kế Boxy & Oversize độc quyền, cắt may chuẩn chỉnh cho vóc dáng người Việt.`
       };
     }
 
     if (q.includes("đổi trả") || q.includes("bảo hành") || q.includes("địa chỉ") || q.includes("cửa hàng") || q.includes("showroom")) {
       return {
-        content: `📍 **Thông tin Cửa hàng & Chính sách Đổi trả:**
+        content: `Thông tin Cửa hàng & Chính sách Đổi trả:
 
-• **Địa chỉ Showroom:** 126 Thanh Vinh 10, Phường Hoà Khánh Bắc, Thành Phố Đà Nẵng.
-• **Hotline hỗ trợ:** 0965 811 846 (09:00 - 21:00 hàng ngày).
-• **Chính sách đổi trả:** Trong vòng **15 ngày** kể từ khi nhận hàng nếu sản phẩm còn nguyên tem mác, hỗ trợ đổi size tận nơi nhanh chóng.`
+• Địa chỉ Showroom: 126 Thanh Vinh 10, Phường Hoà Khánh Bắc, Thành Phố Đà Nẵng.
+• Hotline hỗ trợ: 0965 811 846 (09:00 - 21:00 hàng ngày).
+• Chính sách đổi trả: Trong vòng 15 ngày kể từ khi nhận hàng nếu sản phẩm còn nguyên tem mác, hỗ trợ đổi size tận nơi nhanh chóng.`
       };
     }
 
     return {
-      content: `Tôi đã ghi nhận câu hỏi của bạn về **"${Storage.escapeHTML(rawQuery)}"**.
+      content: `Tôi đã ghi nhận câu hỏi của bạn về "${Storage.escapeHTML(rawQuery)}".
 
 Tôi có thể hỗ trợ nhanh cho bạn:
-1. Gợi ý chọn **Size chuẩn** theo chiều cao / cân nặng.
-2. Giới thiệu các mẫu **Áo thun Form Boxy & Quần Cargo** đang thịnh hành.
-3. Tra cứu **Mã vận đơn giao hàng** đơn hàng của bạn.
-4. Bạn cũng có thể bấm vào biểu tượng kẹp giấy 📎 để tải lên file **PDF Lookbook** hoặc bảng thông số kỹ thuật để tôi phân tích nhé!`
+1. Gợi ý chọn Size chuẩn theo chiều cao / cân nặng.
+2. Giới thiệu các mẫu Áo thun Form Boxy & Quần Cargo đang thịnh hành.
+3. Tra cứu Mã vận đơn giao hàng đơn hàng của bạn.
+4. Bạn cũng có thể bấm vào nút đính kèm bên dưới để tải lên file PDF Lookbook hoặc bảng thông số kỹ thuật để tôi phân tích nhé!`
     };
   }
 
@@ -694,7 +701,7 @@ Tôi có thể hỗ trợ nhanh cho bạn:
       state.isThinking = false;
       state.messages.push({
         role: "assistant",
-        content: fallback.content + "\n\n*(Lưu ý: Đã chuyển sang chế độ dự phòng do LangGraph local backend chưa khởi động)*",
+        content: fallback.content + "\n\n(Lưu ý: Đã chuyển sang chế độ dự phòng do LangGraph local backend chưa khởi động)",
         productCard: fallback.productCard,
         trackingCard: fallback.trackingCard,
         time: getCurrentTime()
