@@ -12,7 +12,7 @@ const SESSION_SECRET = hasConfiguredSecret ? envSecret : crypto.randomBytes(32).
 if (!hasConfiguredSecret && process.env.NODE_ENV !== "test") {
   console.warn(
     "[SECURITY WARNING] Biến môi trường SESSION_SECRET chưa được cấu hình (>= 16 ký tự). " +
-      "Hệ thống đang dùng khóa ngẫu nhiên tạm thời cho phiên hiện tại (token sẽ hết hiệu lực khi server khởi động lại)."
+    "Hệ thống đang dùng khóa ngẫu nhiên tạm thời cho phiên hiện tại."
   );
 }
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -457,7 +457,7 @@ function parseImagesJson(rawJson, fallbackThumb) {
       if (Array.isArray(parsed)) {
         images = parsed.filter((x) => typeof x === "string" && x.trim() !== "");
       }
-    } catch (e) {}
+    } catch (e) { }
   }
   if (images.length === 0 && fallbackThumb) {
     images = [fallbackThumb];
@@ -564,7 +564,7 @@ function mapReviewRow(r) {
       const yyyy = d.getFullYear();
       dateLabel = `${dd}/${mm}/${yyyy}`;
     }
-  } catch (e) {}
+  } catch (e) { }
   return {
     id: String(r.id),
     productId: String(r.product_id),
@@ -764,7 +764,7 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
          ORDER BY fs.ends_at ASC, fs.id ASC`
       );
       activeFlashSales = fsRows.map(mapFlashSaleRow);
-    } catch (fsErr) {}
+    } catch (fsErr) { }
 
     let homeShowcases = { new_arrivals: [], best_sellers: [] };
     try {
@@ -780,7 +780,7 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
         if (mapped.section === "new_arrivals") homeShowcases.new_arrivals.push(mapped);
         else if (mapped.section === "best_sellers") homeShowcases.best_sellers.push(mapped);
       });
-    } catch (hsErr) {}
+    } catch (hsErr) { }
 
     let currentUser = null;
     let cart = [];
@@ -2211,7 +2211,7 @@ app.post("/api/orders", attachOptionalAuth, requireAuth, async (req, res) => {
             message: "Yêu cầu đặt hàng trùng lặp đã được nhận diện — trả về đơn hàng đã tạo trước đó."
           });
         }
-      } catch (lookupErr) {}
+      } catch (lookupErr) { }
     }
     if (err.statusCode) {
       return res.status(err.statusCode).json({ status: "error", message: err.message });
@@ -2277,7 +2277,7 @@ app.post("/api/orders/:id/cancel", attachOptionalAuth, requireAuth, async (req, 
                  WHERE product_id = ? AND is_active = 1 AND starts_at <= NOW() AND ends_at >= NOW()`,
                 [Number(it.quantity) || 0, it.product_id]
               );
-            } catch (fsRestockErr) {}
+            } catch (fsRestockErr) { }
           }
         }
       }
@@ -2382,8 +2382,8 @@ app.put("/api/orders/:id/status", attachOptionalAuth, requireAuth, requireAdmin,
         nextStatus === "shipping"
           ? "Đã chuyển sang Đang giao hàng!"
           : nextStatus === "delivered"
-          ? "Đã xác nhận Giao thành công!"
-          : "Đã cập nhật trạng thái đơn hàng."
+            ? "Đã xác nhận Giao thành công!"
+            : "Đã cập nhật trạng thái đơn hàng."
     });
   } catch (err) {
     sendServerError(res, "PUT /api/orders/:id/status", err);
@@ -3518,8 +3518,8 @@ app.post("/api/admin/vouchers", attachOptionalAuth, requireAuth, requireAdmin, a
       (safeType === "percent"
         ? `Giảm ${numVal}%${numMax ? ` (tối đa ${numMax.toLocaleString("vi-VN")}₫)` : ""}`
         : safeType === "freeship"
-        ? "Miễn phí vận chuyển"
-        : `Giảm ${numVal.toLocaleString("vi-VN")}₫`);
+          ? "Miễn phí vận chuyển"
+          : `Giảm ${numVal.toLocaleString("vi-VN")}₫`);
 
     const ins = await db.query(
       `INSERT INTO vouchers (code, title, discount_type, discount_value, max_discount, min_order_amount, usage_limit, used_count, starts_at, ends_at, is_active)

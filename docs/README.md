@@ -53,7 +53,7 @@ docs/
 
 ---
 
-## 2. Danh mục 16 Sơ đồ & Mockup (Hướng dẫn Chèn vào Báo cáo Word)
+## 2. Danh mục 16 Sơ đồ & Mockup
 
 Mỗi sơ đồ đều có sẵn **tệp nguồn chỉnh sửa được** (`.mmd` hoặc `.svg`), **tệp vector** (`.svg`) và **ảnh PNG độ phân giải cao nền trắng** (`.png`) để chèn trực tiếp vào báo cáo Word mà không bị vỡ chữ:
 
@@ -78,7 +78,7 @@ Mỗi sơ đồ đều có sẵn **tệp nguồn chỉnh sửa được** (`.mmd
 
 ---
 
-## 3. Phạm vi Hiện tại (AS-IS) & Các Giới hạn Minh bạch
+## 3. Phạm vi Hiện tại  & Các Giới hạn Minh bạch
 
 Để bảo đảm tính trung thực học thuật (đồng bộ với `security/AUDIT_SUMMARY.md`), báo cáo ghi nhận rõ 5 giới hạn biết trước ở phiên bản đồ án hiện tại:
 1. **Thanh toán & Hoàn tiền cổng VNPay / MoMo:** Hỗ trợ đầy đủ tạo giao dịch ký số (`HMAC-SHA512` / `HMAC-SHA256`), IPN kiểm tra chữ ký/số tiền/trùng lặp và chế độ **Live** khi cấu hình khóa merchant; trong môi trường không nạp khóa merchant thật, hệ thống chạy **Sandbox nội bộ** qua cùng pipeline IPN và `POST /api/payments/refund` ghi nhận mã hoàn tiền ký số trong CSDL thay vì gọi trực tiếp ngân hàng thật.

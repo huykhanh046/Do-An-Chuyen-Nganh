@@ -1,11 +1,11 @@
-# Quy tắc Nghiệp vụ (Business Rules) — HK Store
+# Quy tắc Nghiệp vụ — HK Store
 
 - **Commit tham chiếu:** `350b8a5`
 - **Nguồn đối chiếu:** `server/index.js`, `database_setup.sql`, `assets/js/orders.js`, `assets/js/cart.js`, `assets/js/pages/checkout-page.js`.
 
 ---
 
-## 1. Quy tắc Tồn kho & Biến thể Sản phẩm (Inventory Rules)
+## 1. Quy tắc Tồn kho & Biến thể Sản phẩm
 
 | Mã BR | Quy tắc nghiệp vụ | Triển khai thực tế |
 |---|---|---|
@@ -17,7 +17,7 @@
 
 ---
 
-## 2. Quy tắc Đơn hàng, Phí vận chuyển & Idempotency (Order Rules)
+## 2. Quy tắc Đơn hàng, Phí vận chuyển & Idempotency
 
 | Mã BR | Quy tắc nghiệp vụ | Triển khai thực tế |
 |---|---|---|
@@ -29,7 +29,7 @@
 
 ---
 
-## 3. Quy tắc Thanh toán & Hoàn tiền (Payment & Refund Rules)
+## 3. Quy tắc Thanh toán & Hoàn tiền
 
 | Mã BR | Quy tắc nghiệp vụ | Triển khai thực tế |
 |---|---|---|
@@ -41,7 +41,7 @@
 
 ---
 
-## 4. Quy tắc Khuyến mãi: Flash Sale & Voucher (Promotion Rules)
+## 4. Quy tắc Khuyến mãi: Flash Sale & Voucher
 
 | Mã BR | Quy tắc nghiệp vụ | Triển khai thực tế |
 |---|---|---|

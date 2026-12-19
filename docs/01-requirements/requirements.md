@@ -19,7 +19,7 @@ Các cửa hàng thời trang nội địa (Local Brand / Streetwear) thường 
 
 ---
 
-## 2. Danh sách Tác nhân (Actors) & Hệ thống bên ngoài
+## 2. Danh sách Tác nhân & Hệ thống bên ngoài
 
 | Mã Actor | Tên tác nhân | Loại | Vai trò & quyền hạn thực tế trong mã nguồn |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Các cửa hàng thời trang nội địa (Local Brand / Streetwear) thường 
 
 ---
 
-## 3. Yêu cầu Chức năng (Functional Requirements — FR)
+## 3. Yêu cầu Chức năng
 
 | Mã FR | Phân hệ | Mô tả yêu cầu chức năng | Đường dẫn API / Trang thực tế |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Các cửa hàng thời trang nội địa (Local Brand / Streetwear) thường 
 
 ---
 
-## 4. Yêu cầu Phi chức năng (Non-Functional Requirements — NFR)
+## 4. Yêu cầu Phi chức năng
 
 | Mã NFR | Nhóm chất lượng | Tiêu chuẩn & hiện trạng thực tế trong hệ thống |
 |---|---|---|

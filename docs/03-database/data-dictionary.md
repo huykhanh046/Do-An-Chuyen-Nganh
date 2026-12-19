@@ -150,7 +150,7 @@
 
 ---
 
-## 8. Bảng `order_items` — Chi tiết mặt hàng trong đơn (Snapshot)
+## 8. Bảng `order_items` — Chi tiết mặt hàng trong đơn
 
 | Cột | Kiểu dữ liệu | NULL | Mặc định | Ràng buộc | Mô tả |
 |---|---|---|---|---|---|
@@ -198,7 +198,7 @@
 
 ---
 
-## 11. Bảng `cms_banners` — Quản trị Banner & Lookbook (CMS)
+## 11. Bảng `cms_banners` — Quản trị Banner & Lookbook
 
 | Cột | Kiểu dữ liệu | NULL | Mặc định | Ràng buộc | Mô tả |
 |---|---|---|---|---|---|

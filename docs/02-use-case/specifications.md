@@ -61,7 +61,7 @@
 
 ---
 
-## UC03 — Kiểm tra điều kiện & Áp dụng Mã giảm giá (Voucher)
+## UC03 — Kiểm tra điều kiện & Áp dụng Mã giảm giá
 
 | Thuộc tính | Nội dung |
 |---|---|
@@ -158,7 +158,7 @@
 
 ---
 
-## UC07 — Hoàn tiền giao dịch qua Cổng thanh toán (Admin)
+## UC07 — Hoàn tiền giao dịch qua Cổng thanh toán
 
 | Thuộc tính | Nội dung |
 |---|---|

@@ -4,8 +4,6 @@
 - **Audited Repository:** `https://github.com/huykhanh046/Do-An-Chuyen-Nganh.git`
 - **Audit Scope:** Express Backend (`server/index.js`, `server/db.js`), Frontend (`assets/js/`), MySQL/TiDB Data Access, Deployment Config (`vercel.json`, `_headers`), and Automated Security Tests (`tests/`).
 
-> **Lưu ý quan trọng:** Báo cáo này phản ánh trung thực trạng thái bảo mật thực tế của mã nguồn hiện tại — phân tách rõ hạng mục **PASS** (đã khắc phục và kiểm chứng bằng test tự động) và **PARTIAL / KNOWN LIMITATION** (còn giới hạn kiến trúc trong phạm vi đồ án / demo). Không xem tài liệu này là chứng nhận hệ thống an toàn tuyệt đối trong môi trường thương mại thực tế.
-
 ---
 
 ## Results Matrix (Honest Assessment)
