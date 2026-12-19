@@ -8,7 +8,7 @@ Tài liệu này quy định các nguyên tắc bắt buộc khi phát triển, 
 
 | Ngày | Commit | Nội dung cập nhật |
 |---|---|---|
-| `2026-11-08` | `1ab43f2` | Khởi tạo bộ quy tắc bảo mật ban đầu từ khung kiểm tra `vibe-check`. |
+| `2026-11-08` | `1ab43f2` | Khởi tạo bộ quy tắc bảo mật ban đầu. |
 | `2026-11-24` | `7427e4d` | Gỡ bỏ các quy tắc dư thừa không áp dụng sau khi chuẩn hóa CSDL MySQL. |
 | `2026-12-02` | Hiện tại | Biên soạn lại toàn bộ quy tắc theo đúng kiến trúc thực tế của HK Store (HTML/CSS/Vanilla JS, Node.js/Express, MySQL/TiDB Cloud, VNPay/MoMo, Vercel/Render) và loại bỏ mọi nội dung ngoài phạm vi dự án. |
 
