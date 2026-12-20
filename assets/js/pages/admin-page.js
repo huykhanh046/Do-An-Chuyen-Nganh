@@ -461,7 +461,7 @@
             const meta = DEFAULT_COLLECTIONS_META.find((m) => m.slug === slug);
             list.push({ id: slug, slug, name: (meta && meta.label) || slug, imageUrl: dataUrl });
           }
-          Storage.setRaw("hkstore_v1_categories", list);
+          Storage.setRaw("hkstore_v1_categories", list, { silentCache: true });
           try {
             sessionStorage.removeItem("hkstore_v1_last_sync_at");
           } catch (e) {}
@@ -484,7 +484,7 @@
     if (HKStore.MySQL && typeof HKStore.MySQL.fetchCategories === "function") {
       HKStore.MySQL.fetchCategories().then((res) => {
         if (res && res.ok && Array.isArray(res.data.categories)) {
-          Storage.setRaw("hkstore_v1_categories", res.data.categories);
+          Storage.setRaw("hkstore_v1_categories", res.data.categories, { silentCache: true });
           if (currentTab === "products") renderCollectionsMediaCard();
         }
       });
@@ -492,7 +492,7 @@
     const allStored = Storage.get(Storage.KEYS.PRODUCTS, []);
     const cleanList = allStored.filter((p) => p.status !== "archived");
     if (cleanList.length !== allStored.length) {
-      Storage.set(Storage.KEYS.PRODUCTS, cleanList);
+      Storage.set(Storage.KEYS.PRODUCTS, cleanList, { silentCache: true });
     }
 
     const list = cleanList;

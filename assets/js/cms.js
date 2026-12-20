@@ -32,6 +32,10 @@ window.HKStore = window.HKStore || {};
   ];
 
   function readList(key, fallback) {
+    if (HK.Storage && typeof HK.Storage.get === "function") {
+      const cached = HK.Storage.get(key, null);
+      if (Array.isArray(cached)) return cached;
+    }
     try {
       const raw = localStorage.getItem(key);
       if (raw) {
@@ -43,6 +47,10 @@ window.HKStore = window.HKStore || {};
   }
 
   function saveList(key, list) {
+    if (HK.Storage && typeof HK.Storage.setRaw === "function") {
+      HK.Storage.setRaw(key, list, { silentCache: true });
+      return;
+    }
     try {
       localStorage.setItem(key, JSON.stringify(list));
     } catch (e) {}

@@ -15,12 +15,68 @@ window.HKStore = window.HKStore || {};
     USER_CART_PREFIX: PREFIX + "cart_"
   };
 
+  const EVICTABLE_CACHE_KEYS = [
+    "hkstore_v1_cms_banners",
+    "hkstore_v1_categories",
+    KEYS.PRODUCTS,
+    "hkstore_v1_reviews",
+    KEYS.ORDERS,
+    KEYS.USERS,
+    "hkstore_v1_flash_sales",
+    "hkstore_v1_home_showcases"
+  ];
+
+  const memoryCache = new Map();
+
+  function isQuotaError(err) {
+    return Boolean(
+      err &&
+        (err.name === "QuotaExceededError" ||
+          err.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+          err.code === 22 ||
+          err.code === 1014)
+    );
+  }
+
+  function isEvictableKey(key) {
+    return EVICTABLE_CACHE_KEYS.includes(key);
+  }
+
   const Storage = {
     KEYS: KEYS,
 
+    getRawString: function (key) {
+      if (memoryCache.has(key)) {
+        return memoryCache.get(key);
+      }
+      try {
+        return localStorage.getItem(key);
+      } catch (err) {
+        return null;
+      }
+    },
+
+    freeCacheSpace: function (exceptKey) {
+      let freed = false;
+      EVICTABLE_CACHE_KEYS.forEach((cacheKey) => {
+        if (cacheKey === exceptKey) return;
+        try {
+          const existing = localStorage.getItem(cacheKey);
+          if (existing !== null) {
+            if (!memoryCache.has(cacheKey)) {
+              memoryCache.set(cacheKey, existing);
+            }
+            localStorage.removeItem(cacheKey);
+            freed = true;
+          }
+        } catch (err) {}
+      });
+      return freed;
+    },
+
     get: function (key, defaultValue) {
       try {
-        const raw = localStorage.getItem(key);
+        const raw = memoryCache.has(key) ? memoryCache.get(key) : localStorage.getItem(key);
         if (raw === null || raw === undefined) {
           return defaultValue !== undefined ? defaultValue : null;
         }
@@ -31,24 +87,55 @@ window.HKStore = window.HKStore || {};
       }
     },
 
-    setRaw: function (key, value) {
+    setRaw: function (key, value, options) {
+      const opts = options || {};
+      let serialized;
       try {
-        localStorage.setItem(key, JSON.stringify(value));
+        serialized = JSON.stringify(value);
+      } catch (err) {
+        console.error(`[HKStore.Storage] Lỗi tuần tự hóa key "${key}":`, err);
+        return false;
+      }
+
+      memoryCache.set(key, serialized);
+
+      try {
+        localStorage.setItem(key, serialized);
         return true;
       } catch (err) {
-        console.error(`[HKStore.Storage] Lỗi khi ghi key "${key}":`, err);
-        if (err.name === "QuotaExceededError" || err.code === 22) {
-          if (HK.UI && HK.UI.showToast) {
-            HK.UI.showToast("Bộ nhớ trình duyệt (localStorage) đã đầy!", "error");
-          } else {
-            alert("Bộ nhớ trình duyệt đã đầy!");
+        if (isQuotaError(err)) {
+          const isOnline = Boolean(HK.MySQL && HK.MySQL.isOnline);
+          if (opts.silentCache || (isOnline && isEvictableKey(key))) {
+            try {
+              localStorage.removeItem(key);
+            } catch (removeErr) {}
+            return true;
+          }
+
+          Storage.freeCacheSpace(key);
+          try {
+            localStorage.setItem(key, serialized);
+            return true;
+          } catch (retryErr) {
+            if (isEvictableKey(key)) {
+              try {
+                localStorage.removeItem(key);
+              } catch (removeErr) {}
+              return true;
+            }
+            console.error(`[HKStore.Storage] Lỗi khi ghi key "${key}":`, retryErr);
+            if (!opts.silent && HK.UI && HK.UI.showToast) {
+              HK.UI.showToast("Bộ nhớ trình duyệt (localStorage) đã đầy!", "error");
+            }
+            return false;
           }
         }
+        console.error(`[HKStore.Storage] Lỗi khi ghi key "${key}":`, err);
         return false;
       }
     },
 
-    set: function (key, value) {
+    set: function (key, value, options) {
       if (
         Array.isArray(value) &&
         (key === KEYS.PRODUCTS || key === KEYS.ORDERS || key === KEYS.USERS)
@@ -82,10 +169,11 @@ window.HKStore = window.HKStore || {};
         });
       }
 
-      return Storage.setRaw(key, value);
+      return Storage.setRaw(key, value, options);
     },
 
     remove: function (key) {
+      memoryCache.delete(key);
       try {
         localStorage.removeItem(key);
         return true;

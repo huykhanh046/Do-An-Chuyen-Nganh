@@ -53,11 +53,29 @@ window.HKStore = window.HKStore || {};
     }
   }
 
+  function readCachedRaw(key) {
+    if (HK.Storage && typeof HK.Storage.getRawString === "function") {
+      return HK.Storage.getRawString(key) || "";
+    }
+    try {
+      return localStorage.getItem(key) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
   function setToken(token) {
     try {
       if (token) localStorage.setItem(TOKEN_KEY, token);
       else localStorage.removeItem(TOKEN_KEY);
-    } catch (e) {}
+    } catch (e) {
+      if (token && HK.Storage && typeof HK.Storage.freeCacheSpace === "function") {
+        HK.Storage.freeCacheSpace(TOKEN_KEY);
+        try {
+          localStorage.setItem(TOKEN_KEY, token);
+        } catch (retryErr) {}
+      }
+    }
   }
 
   async function apiFetch(endpoint, options = {}, timeoutMs = 15000) {
@@ -157,47 +175,47 @@ window.HKStore = window.HKStore || {};
         let sessionChanged = false;
 
         if (Storage) {
-          const prevProducts = localStorage.getItem(Storage.KEYS.PRODUCTS) || "";
-          const prevSession = localStorage.getItem(Storage.KEYS.SESSION) || "";
-          const prevOrders = localStorage.getItem(Storage.KEYS.ORDERS) || "";
+          const prevProducts = readCachedRaw(Storage.KEYS.PRODUCTS);
+          const prevSession = readCachedRaw(Storage.KEYS.SESSION);
+          const prevOrders = readCachedRaw(Storage.KEYS.ORDERS);
 
           if (Array.isArray(payload.products)) {
-            Storage.setRaw(Storage.KEYS.PRODUCTS, payload.products);
-            if ((localStorage.getItem(Storage.KEYS.PRODUCTS) || "") !== prevProducts) {
+            Storage.setRaw(Storage.KEYS.PRODUCTS, payload.products, { silentCache: true });
+            if (readCachedRaw(Storage.KEYS.PRODUCTS) !== prevProducts) {
               dataChanged = true;
             }
           }
 
           if (payload.reviews && typeof payload.reviews === "object") {
-            Storage.setRaw(REVIEWS_KEY, payload.reviews);
+            Storage.setRaw(REVIEWS_KEY, payload.reviews, { silentCache: true });
           }
 
           if (Array.isArray(payload.cmsBanners)) {
-            const prevBanners = localStorage.getItem(CMS_BANNERS_KEY) || "";
-            Storage.setRaw(CMS_BANNERS_KEY, payload.cmsBanners);
-            if ((localStorage.getItem(CMS_BANNERS_KEY) || "") !== prevBanners) {
+            const prevBanners = readCachedRaw(CMS_BANNERS_KEY);
+            Storage.setRaw(CMS_BANNERS_KEY, payload.cmsBanners, { silentCache: true });
+            if (readCachedRaw(CMS_BANNERS_KEY) !== prevBanners) {
               dataChanged = true;
             }
           }
 
           if (Array.isArray(payload.categories)) {
-            const prevCats = localStorage.getItem(CATEGORIES_KEY) || "";
-            Storage.setRaw(CATEGORIES_KEY, payload.categories);
-            if ((localStorage.getItem(CATEGORIES_KEY) || "") !== prevCats) {
+            const prevCats = readCachedRaw(CATEGORIES_KEY);
+            Storage.setRaw(CATEGORIES_KEY, payload.categories, { silentCache: true });
+            if (readCachedRaw(CATEGORIES_KEY) !== prevCats) {
               dataChanged = true;
             }
           }
           if (Array.isArray(payload.flashSales)) {
-            const prevFs = localStorage.getItem("hkstore_v1_flash_sales") || "";
-            Storage.setRaw("hkstore_v1_flash_sales", payload.flashSales);
-            if ((localStorage.getItem("hkstore_v1_flash_sales") || "") !== prevFs) {
+            const prevFs = readCachedRaw("hkstore_v1_flash_sales");
+            Storage.setRaw("hkstore_v1_flash_sales", payload.flashSales, { silentCache: true });
+            if (readCachedRaw("hkstore_v1_flash_sales") !== prevFs) {
               dataChanged = true;
             }
           }
           if (payload.homeShowcases && typeof payload.homeShowcases === "object") {
-            const prevHs = localStorage.getItem("hkstore_v1_home_showcases") || "";
-            Storage.setRaw("hkstore_v1_home_showcases", payload.homeShowcases);
-            if ((localStorage.getItem("hkstore_v1_home_showcases") || "") !== prevHs) {
+            const prevHs = readCachedRaw("hkstore_v1_home_showcases");
+            Storage.setRaw("hkstore_v1_home_showcases", payload.homeShowcases, { silentCache: true });
+            if (readCachedRaw("hkstore_v1_home_showcases") !== prevHs) {
               dataChanged = true;
             }
           }
@@ -230,27 +248,27 @@ window.HKStore = window.HKStore || {};
 
             if (Array.isArray(payload.cart)) {
               const cartKey = Storage.KEYS.USER_CART_PREFIX + payload.currentUser.id;
-              const prevCart = localStorage.getItem(cartKey) || "";
-              Storage.setRaw(cartKey, payload.cart);
-              if ((localStorage.getItem(cartKey) || "") !== prevCart) {
+              const prevCart = readCachedRaw(cartKey);
+              Storage.setRaw(cartKey, payload.cart, { silentCache: true });
+              if (readCachedRaw(cartKey) !== prevCart) {
                 dataChanged = true;
               }
             }
             if (Array.isArray(payload.wishlist)) {
-              Storage.setRaw(WISHLIST_KEY, payload.wishlist);
+              Storage.setRaw(WISHLIST_KEY, payload.wishlist, { silentCache: true });
             }
             if (Array.isArray(payload.orders)) {
-              Storage.setRaw(Storage.KEYS.ORDERS, payload.orders);
-              if ((localStorage.getItem(Storage.KEYS.ORDERS) || "") !== prevOrders) {
+              Storage.setRaw(Storage.KEYS.ORDERS, payload.orders, { silentCache: true });
+              if (readCachedRaw(Storage.KEYS.ORDERS) !== prevOrders) {
                 dataChanged = true;
               }
             }
             if (Array.isArray(payload.users)) {
-              Storage.setRaw(Storage.KEYS.USERS, payload.users);
+              Storage.setRaw(Storage.KEYS.USERS, payload.users, { silentCache: true });
             }
           }
 
-          Storage.setRaw(Storage.KEYS.INITIALIZED, true);
+          Storage.setRaw(Storage.KEYS.INITIALIZED, true, { silentCache: true });
         }
 
         if (HK.Cart && typeof HK.Cart.updateBadge === "function") {
@@ -440,7 +458,7 @@ window.HKStore = window.HKStore || {};
     fetchActiveFlashSales: async function () {
       const res = await apiFetch("/flash-sales/active", { method: "GET" });
       if (res && res.ok && res.data && Array.isArray(res.data.flashSales) && HK.Storage) {
-        HK.Storage.setRaw("hkstore_v1_flash_sales", res.data.flashSales);
+        HK.Storage.setRaw("hkstore_v1_flash_sales", res.data.flashSales, { silentCache: true });
       }
       return res;
     },
@@ -495,7 +513,7 @@ window.HKStore = window.HKStore || {};
     fetchHomeShowcases: async function () {
       const res = await apiFetch("/home-showcases", { method: "GET" });
       if (res && res.ok && res.data && res.data.homeShowcases && HK.Storage) {
-        HK.Storage.setRaw("hkstore_v1_home_showcases", res.data.homeShowcases);
+        HK.Storage.setRaw("hkstore_v1_home_showcases", res.data.homeShowcases, { silentCache: true });
       }
       return res;
     },

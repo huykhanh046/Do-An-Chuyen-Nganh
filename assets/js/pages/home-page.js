@@ -27,7 +27,7 @@
     if (HKStore.MySQL && typeof HKStore.MySQL.fetchCategories === "function") {
       HKStore.MySQL.fetchCategories().then((res) => {
         if (res && res.ok && Array.isArray(res.data.categories)) {
-          Storage.setRaw("hkstore_v1_categories", res.data.categories);
+          Storage.setRaw("hkstore_v1_categories", res.data.categories, { silentCache: true });
           applyCollectionImages();
         }
       });

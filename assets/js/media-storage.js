@@ -210,11 +210,23 @@ window.HKStore = window.HKStore || {};
         }
       }
 
+      let inlineResult = optimized;
+      if (
+        inlineResult.mimeType !== "image/svg+xml" &&
+        inlineResult.dataUrl &&
+        inlineResult.dataUrl.length > 420000
+      ) {
+        inlineResult = await optimizeImageFile(file, 900, 0.72);
+        if (inlineResult.dataUrl && inlineResult.dataUrl.length > 420000) {
+          inlineResult = await optimizeImageFile(file, 720, 0.62);
+        }
+      }
+
       return {
-        url: optimized.dataUrl,
+        url: inlineResult.dataUrl,
         provider: "smart_webp_hd",
-        width: optimized.width,
-        height: optimized.height
+        width: inlineResult.width,
+        height: inlineResult.height
       };
     },
 
