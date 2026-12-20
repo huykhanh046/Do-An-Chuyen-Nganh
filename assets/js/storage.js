@@ -109,10 +109,16 @@ window.HKStore = window.HKStore || {};
             try {
               localStorage.removeItem(key);
             } catch (removeErr) {}
+            try {
+              sessionStorage.removeItem("hkstore_v1_last_sync_at");
+            } catch (ssErr) {}
             return true;
           }
 
           Storage.freeCacheSpace(key);
+          try {
+            sessionStorage.removeItem("hkstore_v1_last_sync_at");
+          } catch (ssErr) {}
           try {
             localStorage.setItem(key, serialized);
             return true;

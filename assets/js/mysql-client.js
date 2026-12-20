@@ -152,7 +152,12 @@ window.HKStore = window.HKStore || {};
     hydrate: async function (force = false) {
       if (hydratePromise && !force) return hydratePromise;
 
-      if (!force && getLastSyncAt() && Date.now() - getLastSyncAt() < SYNC_TTL_MS) {
+      const hasCoreCache = Boolean(
+        readCachedRaw(HK.Storage && HK.Storage.KEYS ? HK.Storage.KEYS.PRODUCTS : "hkstore_v1_products") &&
+          readCachedRaw(CATEGORIES_KEY) &&
+          readCachedRaw(CMS_BANNERS_KEY)
+      );
+      if (!force && hasCoreCache && getLastSyncAt() && Date.now() - getLastSyncAt() < SYNC_TTL_MS) {
         MySQLClient.isOnline = true;
         return true;
       }
@@ -160,7 +165,7 @@ window.HKStore = window.HKStore || {};
       hydratePromise = (async () => {
         const cfg = getConfig();
         const isRemoteHttps = /^https:\/\//i.test(cfg.apiUrl || "");
-        const res = await apiFetch("/bootstrap", { method: "GET" }, isRemoteHttps ? 10000 : 2500);
+        const res = await apiFetch("/bootstrap", { method: "GET" }, isRemoteHttps ? 30000 : 4000);
         if (!res.ok || !res.data || res.data.status !== "ok") {
           MySQLClient.isOnline = false;
           hydratePromise = null;
@@ -168,7 +173,6 @@ window.HKStore = window.HKStore || {};
         }
 
         MySQLClient.isOnline = true;
-        setLastSyncAt(Date.now());
         const payload = res.data;
         const Storage = HK.Storage;
         let dataChanged = false;
@@ -269,6 +273,14 @@ window.HKStore = window.HKStore || {};
           }
 
           Storage.setRaw(Storage.KEYS.INITIALIZED, true, { silentCache: true });
+
+          try {
+            if (localStorage.getItem(Storage.KEYS.PRODUCTS) !== null) {
+              setLastSyncAt(Date.now());
+            } else {
+              sessionStorage.removeItem(LAST_SYNC_KEY);
+            }
+          } catch (e) {}
         }
 
         if (HK.Cart && typeof HK.Cart.updateBadge === "function") {

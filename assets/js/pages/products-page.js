@@ -40,6 +40,10 @@
     setupEventListeners();
     setupQuickCategoryPills();
     applyFilterAndRender();
+
+    window.addEventListener("hkstore:mysql-synced", () => {
+      applyFilterAndRender();
+    });
   }
 
   function loadStateFromUrl() {

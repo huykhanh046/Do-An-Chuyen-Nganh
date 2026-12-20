@@ -24,18 +24,28 @@
       return;
     }
 
-    currentProduct = Products.getById(productId);
-    if (!currentProduct || currentProduct.status === "archived") {
-      renderNotFound("Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.");
-      return;
+    function loadAndRenderProduct() {
+      currentProduct = Products.getById(productId);
+      if (!currentProduct || currentProduct.status === "archived") {
+        renderNotFound("Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.");
+        return;
+      }
+
+      if (HKStore.Features && HKStore.Features.recordRecentlyViewed) {
+        HKStore.Features.recordRecentlyViewed(currentProduct.id);
+      }
+
+      renderProductDetail();
+      renderRelatedProducts();
     }
 
-    if (HKStore.Features && HKStore.Features.recordRecentlyViewed) {
-      HKStore.Features.recordRecentlyViewed(currentProduct.id);
-    }
+    loadAndRenderProduct();
 
-    renderProductDetail();
-    renderRelatedProducts();
+    window.addEventListener("hkstore:mysql-synced", (e) => {
+      if (!currentProduct || (e && e.detail && e.detail.changed)) {
+        loadAndRenderProduct();
+      }
+    });
   }
 
   function renderNotFound(message) {
