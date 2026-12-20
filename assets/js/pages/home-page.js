@@ -19,24 +19,30 @@
     renderBestSellers();
     syncActiveFlashSales();
 
-    if (HKStore.CMS && typeof HKStore.CMS.refreshFromServer === "function") {
-      HKStore.CMS.refreshFromServer(false).then((ok) => {
-        if (ok) applyCmsBanners();
-      });
-    }
-    if (HKStore.MySQL && typeof HKStore.MySQL.fetchCategories === "function") {
-      HKStore.MySQL.fetchCategories().then((res) => {
-        if (res && res.ok && Array.isArray(res.data.categories)) {
-          Storage.setRaw("hkstore_v1_categories", res.data.categories, { silentCache: true });
-          applyCollectionImages();
-        }
-      });
-    }
-    if (HKStore.MySQL && typeof HKStore.MySQL.fetchHomeShowcases === "function") {
-      HKStore.MySQL.fetchHomeShowcases().then((res) => {
-        if (res && res.ok) {
-          renderNewArrivals();
-          renderBestSellers();
+    if (HKStore.MySQL && HKStore.MySQL.syncPromise) {
+      HKStore.MySQL.syncPromise.then((ok) => {
+        if (!ok) {
+          if (HKStore.CMS && typeof HKStore.CMS.refreshFromServer === "function") {
+            HKStore.CMS.refreshFromServer(false).then((cmsOk) => {
+              if (cmsOk) applyCmsBanners();
+            });
+          }
+          if (HKStore.MySQL && typeof HKStore.MySQL.fetchCategories === "function") {
+            HKStore.MySQL.fetchCategories().then((res) => {
+              if (res && res.ok && Array.isArray(res.data.categories)) {
+                Storage.setRaw("hkstore_v1_categories", res.data.categories, { silentCache: true });
+                applyCollectionImages();
+              }
+            });
+          }
+          if (HKStore.MySQL && typeof HKStore.MySQL.fetchHomeShowcases === "function") {
+            HKStore.MySQL.fetchHomeShowcases().then((res) => {
+              if (res && res.ok) {
+                renderNewArrivals();
+                renderBestSellers();
+              }
+            });
+          }
         }
       });
     }

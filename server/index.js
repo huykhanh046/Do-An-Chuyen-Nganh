@@ -435,7 +435,7 @@ function mapUserRow(u) {
   };
 }
 
-function mapVariantRow(v) {
+function mapVariantRow(v, options = {}) {
   return {
     id: String(v.id),
     productId: String(v.product_id),
@@ -445,7 +445,7 @@ function mapVariantRow(v) {
     colorCode: v.color_code || "#111111",
     price: Number(v.price) || 0,
     stock: Number(v.stock_quantity) || 0,
-    imageUrl: v.image_url || ""
+    imageUrl: options.omitImage ? "" : v.image_url || ""
   };
 }
 
@@ -468,7 +468,9 @@ function parseImagesJson(rawJson, fallbackThumb) {
   return images;
 }
 
-function mapProductRow(p, variants = []) {
+function mapProductRow(p, variants = [], options = {}) {
+  const allImages = parseImagesJson(p.images_json, p.thumbnail_url);
+  const images = options.summaryImages ? [allImages[0]] : allImages;
   return {
     id: String(p.id),
     name: p.name || "",
@@ -481,8 +483,10 @@ function mapProductRow(p, variants = []) {
     material: p.material || "100% Cotton định lượng cao",
     fit: p.fit || "Boxy Oversize",
     description: p.description || "",
-    images: parseImagesJson(p.images_json, p.thumbnail_url),
-    variants: variants.map(mapVariantRow),
+    images,
+    imageCount: allImages.length,
+    hasMoreImages: options.summaryImages ? allImages.length > 1 : false,
+    variants: variants.map((v) => mapVariantRow(v, { omitImage: options.omitVariantImages })),
     status: p.is_active ? "active" : "archived",
     rating: Number(p.rating) || 5.0,
     reviewCount: Number(p.review_count) || 0,
@@ -594,7 +598,7 @@ function isValidVietnamesePhone(phone) {
   return !cleaned || /^(0|\+84)[0-9]{9,10}$/.test(cleaned);
 }
 
-async function fetchAllProductsWithVariants(connOrDb = db) {
+async function fetchAllProductsWithVariants(connOrDb = db, options = {}) {
   const products = await connOrDb.query(
     `SELECT p.*, c.name AS category_name, c.slug AS category_slug
      FROM products p
@@ -607,7 +611,7 @@ async function fetchAllProductsWithVariants(connOrDb = db) {
     if (!byProd[v.product_id]) byProd[v.product_id] = [];
     byProd[v.product_id].push(v);
   });
-  return products.map((p) => mapProductRow(p, byProd[p.id] || []));
+  return products.map((p) => mapProductRow(p, byProd[p.id] || [], options));
 }
 
 async function fetchProductById(productId, connOrDb = db) {
@@ -737,7 +741,10 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
   try {
     await ensureCmsReady();
     const categories = await db.query("SELECT id, name, slug, description, image_url FROM categories ORDER BY id ASC");
-    const products = await fetchAllProductsWithVariants();
+    const products = await fetchAllProductsWithVariants(db, {
+      summaryImages: true,
+      omitVariantImages: true
+    });
 
     const reviewRows = await db.query("SELECT * FROM product_reviews ORDER BY created_at DESC, id DESC");
     const reviewsMap = {};
@@ -757,26 +764,26 @@ app.get("/api/bootstrap", attachOptionalAuth, async (req, res) => {
     let activeFlashSales = [];
     try {
       const fsRows = await db.query(
-        `SELECT fs.*, p.name AS product_name, p.base_price, p.thumbnail_url, p.images_json
+        `SELECT fs.*, p.name AS product_name, p.base_price, p.thumbnail_url
          FROM flash_sales fs
          INNER JOIN products p ON p.id = fs.product_id AND p.is_active = 1
          WHERE fs.is_active = 1 AND fs.starts_at <= NOW() AND fs.ends_at >= NOW()
          ORDER BY fs.ends_at ASC, fs.id ASC`
       );
-      activeFlashSales = fsRows.map(mapFlashSaleRow);
+      activeFlashSales = fsRows.map((r) => mapFlashSaleRow(r, { omitImage: true }));
     } catch (fsErr) { }
 
     let homeShowcases = { new_arrivals: [], best_sellers: [] };
     try {
       const hsRows = await db.query(
-        `SELECT hs.*, p.name AS product_name, p.base_price, p.original_price, p.badge, p.thumbnail_url, p.images_json
+        `SELECT hs.*, p.name AS product_name, p.base_price, p.original_price, p.badge
          FROM home_showcases hs
          INNER JOIN products p ON p.id = hs.product_id AND p.is_active = 1
          WHERE hs.is_active = 1
          ORDER BY hs.sort_order ASC, hs.id ASC`
       );
       hsRows.forEach((r) => {
-        const mapped = mapHomeShowcaseRow(r);
+        const mapped = mapHomeShowcaseRow(r, { omitImage: true });
         if (mapped.section === "new_arrivals") homeShowcases.new_arrivals.push(mapped);
         else if (mapped.section === "best_sellers") homeShowcases.best_sellers.push(mapped);
       });
@@ -1414,7 +1421,11 @@ app.put("/api/categories/:slug/image", attachOptionalAuth, requireAuth, requireA
 
 app.get("/api/products", async (req, res) => {
   try {
-    const result = await fetchAllProductsWithVariants();
+    const isSummary = req.query && (req.query.summary === "1" || req.query.summary === "true");
+    const result = await fetchAllProductsWithVariants(
+      db,
+      isSummary ? { summaryImages: true, omitVariantImages: true } : {}
+    );
     res.json({ status: "ok", products: result });
   } catch (err) {
     sendServerError(res, "GET /api/products", err);
@@ -3252,15 +3263,15 @@ app.post("/api/vouchers/validate", async (req, res) => {
   }
 });
 
-function mapFlashSaleRow(fs) {
-  const imgs = parseImagesJson(fs.images_json, fs.thumbnail_url);
+function mapFlashSaleRow(fs, options = {}) {
+  const imgs = options.omitImage ? [] : parseImagesJson(fs.images_json, fs.thumbnail_url);
   const limit = Number(fs.flash_stock_limit) || 0;
   const sold = Number(fs.flash_sold_count) || 0;
   return {
     id: String(fs.id),
     productId: String(fs.product_id),
     productName: fs.product_name || "",
-    image: imgs[0],
+    image: options.omitImage ? "" : imgs[0],
     title: fs.title || "FLASH SALE",
     originalPrice: Number(fs.base_price) || 0,
     salePrice: Number(fs.sale_price) || 0,
@@ -3602,14 +3613,14 @@ app.delete("/api/admin/vouchers/:id", attachOptionalAuth, requireAuth, requireAd
   }
 });
 
-function mapHomeShowcaseRow(r) {
-  const imgs = parseImagesJson(r.images_json, r.thumbnail_url);
+function mapHomeShowcaseRow(r, options = {}) {
+  const imgs = options.omitImage ? [] : parseImagesJson(r.images_json, r.thumbnail_url);
   return {
     id: String(r.id),
     section: r.section === "best_sellers" ? "best_sellers" : "new_arrivals",
     productId: String(r.product_id),
     productName: r.product_name || "",
-    image: imgs[0],
+    image: options.omitImage ? "" : imgs[0],
     price: Number(r.base_price) || 0,
     originalPrice: r.original_price !== null && r.original_price !== undefined ? Number(r.original_price) : null,
     badge: r.badge || null,

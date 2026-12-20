@@ -569,13 +569,42 @@ window.HKStore = window.HKStore || {};
       }
 
       const mainImg = root.querySelector("#js-qv-main-img");
-      root.querySelectorAll(".js-qv-thumb").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          root.querySelectorAll(".js-qv-thumb").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          if (mainImg) mainImg.src = btn.getAttribute("data-img");
+      function bindQvThumbs(scopeEl) {
+        scopeEl.querySelectorAll(".js-qv-thumb").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            root.querySelectorAll(".js-qv-thumb").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            if (mainImg) mainImg.src = btn.getAttribute("data-img");
+          });
         });
-      });
+      }
+      bindQvThumbs(root);
+
+      const qvNeedsFull =
+        product.hasMoreImages || (Number(product.imageCount) || 0) > images.length;
+      if (qvNeedsFull && HK.MySQL && typeof HK.MySQL.fetchProductDetail === "function") {
+        HK.MySQL.fetchProductDetail(product.id).then((res) => {
+          if (!res || !res.ok || !res.data || !res.data.product) return;
+          const fullImgs = Array.isArray(res.data.product.images) ? res.data.product.images : [];
+          if (fullImgs.length <= 1 || !document.body.contains(root)) return;
+          const galleryEl = root.querySelector(".hk-qv-gallery") || (mainImg && mainImg.parentElement);
+          if (!galleryEl) return;
+          const oldThumbs = galleryEl.querySelector(".hk-qv-thumbs");
+          if (oldThumbs) oldThumbs.remove();
+          const thumbsWrap = document.createElement("div");
+          thumbsWrap.className = "hk-qv-thumbs";
+          thumbsWrap.innerHTML = fullImgs
+            .map(
+              (img, i) => `
+              <button type="button" class="hk-qv-thumb ${i === 0 ? "active" : ""} js-qv-thumb" data-img="${img}" aria-label="Ảnh ${i + 1}">
+                <img src="${img}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/images/error-404.svg'" />
+              </button>`
+            )
+            .join("");
+          galleryEl.appendChild(thumbsWrap);
+          bindQvThumbs(thumbsWrap);
+        });
+      }
 
       const stockEl = root.querySelector("#js-qv-stock");
       const addBtn = root.querySelector("#js-qv-add-cart");

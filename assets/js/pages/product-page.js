@@ -37,6 +37,40 @@
 
       renderProductDetail();
       renderRelatedProducts();
+
+      const needsFullImages =
+        currentProduct &&
+        (currentProduct.hasMoreImages ||
+          (Number(currentProduct.imageCount) || 0) > (currentProduct.images || []).length);
+      if (needsFullImages && HKStore.MySQL && typeof HKStore.MySQL.fetchProductDetail === "function") {
+        const targetId = currentProduct.id;
+        HKStore.MySQL.fetchProductDetail(targetId).then((res) => {
+          if (res && res.ok && res.data && res.data.product && currentProduct && String(currentProduct.id) === String(targetId)) {
+            const fullImages = Array.isArray(res.data.product.images) ? res.data.product.images : [];
+            if (fullImages.length > (currentProduct.images || []).length) {
+              currentProduct = { ...currentProduct, images: fullImages, hasMoreImages: false };
+              const thumbsWrap = document.getElementById("detail-thumbs-wrap");
+              if (thumbsWrap) {
+                thumbsWrap.innerHTML = fullImages
+                  .map(
+                    (img, idx) => `
+                  <button type="button" class="thumb-item ${idx === 0 ? "active" : ""}" data-img="${img}" aria-label="Xem ảnh ${idx + 1}" aria-pressed="${idx === 0 ? "true" : "false"}">
+                    <img src="${img}" alt="${Storage.escapeHTML(currentProduct.name)} - Ảnh ${idx + 1}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/images/error-404.svg'" />
+                  </button>`
+                  )
+                  .join("");
+                thumbsWrap.querySelectorAll(".thumb-item").forEach((thumb) => {
+                  thumb.addEventListener("click", () => {
+                    const nextSrc = thumb.getAttribute("data-img");
+                    if (thumb.classList.contains("active")) return;
+                    swapMainGalleryImage(nextSrc);
+                  });
+                });
+              }
+            }
+          }
+        });
+      }
     }
 
     loadAndRenderProduct();

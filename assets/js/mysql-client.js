@@ -122,6 +122,7 @@ window.HKStore = window.HKStore || {};
   }
 
   let hydratePromise = null;
+  const productDetailCache = new Map();
   const LAST_SYNC_KEY = "hkstore_v1_last_sync_at";
   const SYNC_TTL_MS = 15000;
 
@@ -384,14 +385,43 @@ window.HKStore = window.HKStore || {};
       const isEdit = Boolean(productData && productData.id && /^\d+$/.test(String(productData.id)));
       const endpoint = isEdit ? `/products/${encodeURIComponent(productData.id)}` : "/products";
       const method = isEdit ? "PUT" : "POST";
-      return await apiFetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method,
         body: JSON.stringify(productData)
       });
+      if (res && res.ok && isEdit) {
+        productDetailCache.delete(String(productData.id));
+      }
+      return res;
+    },
+
+    fetchProductDetail: async function (idOrSlug, force = false) {
+      const key = String(idOrSlug || "").trim();
+      if (!key) return { ok: false, status: 400, data: {} };
+      if (!force && productDetailCache.has(key)) {
+        return { ok: true, status: 200, networkError: false, data: { status: "ok", product: productDetailCache.get(key) } };
+      }
+      const res = await apiFetch(`/products/${encodeURIComponent(key)}`, { method: "GET" }, 20000);
+      if (res && res.ok && res.data && res.data.product) {
+        productDetailCache.set(String(res.data.product.id), res.data.product);
+        if (res.data.product.slug) {
+          productDetailCache.set(String(res.data.product.slug), res.data.product);
+        }
+      }
+      return res;
+    },
+
+    clearProductDetailCache: function (id) {
+      if (id) productDetailCache.delete(String(id));
+      else productDetailCache.clear();
     },
 
     deleteProduct: async function (productId) {
-      return await apiFetch(`/products/${encodeURIComponent(productId)}`, { method: "DELETE" });
+      const res = await apiFetch(`/products/${encodeURIComponent(productId)}`, { method: "DELETE" });
+      if (res && res.ok) {
+        productDetailCache.delete(String(productId));
+      }
+      return res;
     },
 
     addCartItem: async function (productId, variantId, quantity) {

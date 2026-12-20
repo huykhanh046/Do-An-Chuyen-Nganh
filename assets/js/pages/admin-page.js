@@ -1012,6 +1012,42 @@ window.HK_SEED_DATA = {
     }
 
     renderImagesPreviewGrid();
+
+    if (
+      isEdit &&
+      prod &&
+      (prod.hasMoreImages || (Number(prod.imageCount) || 0) > (prod.images || []).length) &&
+      HKStore.MySQL &&
+      typeof HKStore.MySQL.fetchProductDetail === "function"
+    ) {
+      const confirmBtn = modal && modal.element ? modal.element.querySelector(".js-modal-confirm") : null;
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Đang tải đủ ảnh...";
+      }
+      if (uploadStatusEl) {
+        uploadStatusEl.textContent = "Đang tải đầy đủ bộ ảnh sản phẩm từ máy chủ...";
+        uploadStatusEl.style.color = "#475569";
+      }
+      HKStore.MySQL.fetchProductDetail(prod.id, true).then((res) => {
+        if (res && res.ok && res.data && res.data.product && Array.isArray(res.data.product.images)) {
+          setImagesArrayToTextarea(res.data.product.images);
+          if (uploadStatusEl) {
+            uploadStatusEl.textContent = `Đã tải đủ ${res.data.product.images.length} ảnh gốc của sản phẩm.`;
+            uploadStatusEl.style.color = "#1B6E32";
+          }
+          if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = "Lưu sản phẩm";
+          }
+        } else {
+          if (uploadStatusEl) {
+            uploadStatusEl.textContent = "Không tải được đủ ảnh gốc, vui lòng đóng và mở lại để tránh mất ảnh.";
+            uploadStatusEl.style.color = "#C62828";
+          }
+        }
+      });
+    }
   }
 
   async function saveProductFromModal(existingId, modal) {
