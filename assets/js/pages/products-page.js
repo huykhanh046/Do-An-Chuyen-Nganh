@@ -16,7 +16,7 @@
     inStockOnly: false,
     sortBy: "newest",
     page: 1,
-    pageSize: 9
+    pageSize: 12
   };
 
   const CATEGORY_TITLES = {
